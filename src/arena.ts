@@ -47,12 +47,13 @@ function piece(g: T.BufferGeometry, x: number, y: number, z: number, color: numb
 function cone(x: number, y: number, z: number, r: number, t: number, h: number, c: number, n = 10) {
   piece(new T.CylinderGeometry(t, r, h, n), x, y, z, c);
 }
+const edgeLimit = 88;
 const floating: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
 const pads: { x: number; y: number; z: number; r: number }[] = [];
 function island(x: number, y: number, z: number, r: number) {
   const start = chunks.length;
   pads.push({ x, y, z, r });
-  const h = Math.min(9, r * 0.56);
+  const h = y ? 3.5 : 9;
   cone(x, y - h * 0.64, z, r * 0.56, r, h, 0x785370, 32);
   cone(x, y - h * 0.17, z, r * 0.98, r, h * 0.24, 0xb26e46, 32);
   cone(x, y - h * 0.05, z, r, r, h * 0.1, y ? 0xa3dd48 : 0x74cf69, 32);
@@ -60,7 +61,7 @@ function island(x: number, y: number, z: number, r: number) {
     const a = i * 2.4,
       u = x + Math.cos(a) * r * 0.81,
       w = z + Math.sin(a) * r * 0.81;
-    cone(u, y - h * 0.68, w, 0.2, h * 0.86, h * (0.8 + rand()), 0x614c69, 6);
+    cone(u, y - h * 0.68, w, 0.2, h * 0.51, h * (0.48 + rand() * 0.4), 0x614c69, 6);
   }
   if (y) {
     const m = new T.Mesh(
@@ -75,7 +76,7 @@ island(0, 0, 0, 90);
 for (let i = 0; i < 16; i++) {
   const a = (i * tau) / 16,
     d = i % 2 ? 63 : 33;
-  island(Math.sin(a) * d, i % 2 ? 8 : 16 + (i % 8) * 2, Math.cos(a) * d, i % 2 ? 11 : 9);
+  island(Math.sin(a) * d, i % 2 ? 10 : 16 + (i % 8) * 2, Math.cos(a) * d, i % 2 ? 11 : 9);
 }
 for (let i = 0; i < 115; i++) {
   const a = rand() * tau,
@@ -147,6 +148,25 @@ function mesh(g: T.BufferGeometry, c: number) {
   scene.add(m);
   return m;
 }
+
+function warningRing() {
+  const group = new T.Group();
+  for (const radius of [3, 6]) {
+    const ring = new T.Mesh(
+      new T.RingGeometry(radius - 0.17, radius, 48),
+      new T.MeshBasicMaterial({
+        color: radius === 3 ? 0xff2835 : 0xffad28,
+        transparent: true,
+        opacity: 0.9,
+        side: T.DoubleSide,
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    group.add(ring);
+  }
+  scene.add(group);
+  return group;
+}
 function rider(name: string, i: number) {
   const type = i % 3,
     n = i === 0 ? 'Alba' : names[type],
@@ -193,6 +213,9 @@ function rider(name: string, i: number) {
     i,
     type,
     body,
+    previous: new V(),
+    ignore: new Float64Array(8),
+    danger: warningRing(),
     wings,
     pose: rig(body, n),
     stride: 0,
@@ -274,6 +297,7 @@ const eggs: {
     vy: number;
     vx: number;
     vz: number;
+    owner?: Rider;
     lock: number;
     bounces: number;
   }[] = [],
@@ -284,7 +308,7 @@ function floor(p: T.Vector3, y = p.y) {
     if (a.y <= y + 0.01 && a.y > h && Math.hypot(a.x - p.x, a.z - p.z) < a.r) h = a.y;
   return h;
 }
-function drop(p: T.Vector3, type: number, source?: Rider) {
+function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
   const obj = mesh(new T.SphereGeometry(0.85, 14, 12), colors[type]);
   obj.scale.y = 1.35;
   obj.add(badge(type));
@@ -304,15 +328,16 @@ function drop(p: T.Vector3, type: number, source?: Rider) {
     dust.emit(obj.position, colors[type], 34, 6, 0.67);
     dust.emit(obj.position, 0xfff7ce, 24, 7, 0.85, 1);
   }
-  const speed = source ? 7.2 + rand() * 1.8 : 0;
+  const speed = source ? 15 + rand() * 3 : 0;
   eggs.push({
     obj,
     type,
     life: 19,
-    vy: source ? 5 + rand() * 3 : 0,
+    owner,
+    vy: source ? 8 + rand() * 2 : 0,
     vx: speed * Math.cos(heading),
     vz: speed * Math.sin(heading),
-    lock: source ? 0.49 : 0,
+    lock: source ? 0.39 : 0,
     bounces: source ? 2 : 0,
   });
 }
@@ -419,6 +444,8 @@ function spawn(a: Rider, initial = false) {
     d = initial ? 22 : 48;
   a.p.set(Math.sin(angle) * d, 0, Math.cos(angle) * d);
   a.v.setScalar(0);
+  a.ignore.fill(0);
+  a.previous.copy(a.p);
   a.body.rotation.set(0, angle + Math.PI, 0);
   a.body.scale.setScalar(0.78);
   a.stride = a.tuck = a.combo = a.celebrate = 0;
@@ -497,7 +524,7 @@ function kill(a: Rider, b: Rider) {
     keys.delete('KeyF');
     keys.delete('flap');
   }
-  drop(b.p, b.power < 0 ? b.type : b.power, a);
+  drop(b.p, b.power < 0 ? b.type : b.power, a, b);
   equip(b, -1);
   b.meteor = false;
   b.dive = false;
@@ -515,7 +542,7 @@ function kill(a: Rider, b: Rider) {
   }
   if (b === me) sound('lost');
   if (a === me) tip('+' + points + ' · Derribaste a ' + b.name);
-  if (b === me) tip(a.name + ' te derribó · Regresas en 2 s');
+  if (b === me) tip('¡Escapa con tu huevo! · ' + (pad.active ? 'Palanca izquierda' : 'WASD'));
 }
 function seconds(n: number) {
   return (Math.ceil(n * 10) / 10).toFixed(1) + ' s';
@@ -558,6 +585,47 @@ function power(a: Rider, dir: T.Vector3) {
   }
 }
 
+// Tops use the ground test. Resolve walls and ceilings separately.
+function walls(p: T.Vector3, oldY: number, height: number, radius: number, v: T.Vector3) {
+  for (const q of pads) {
+    if (!q.y || oldY >= q.y - 0.01 || p.y + height <= q.y - 4) continue;
+    const dx = p.x - q.x,
+      dz = p.z - q.z,
+      d = Math.hypot(dx, dz);
+    if (d >= q.r + radius) continue;
+    if (oldY + height <= q.y - 4 + 0.001 && v.y > 0) {
+      p.y = q.y - 4 - height;
+      v.y = -1.8;
+      continue;
+    }
+    const x = d ? dx / d : 1,
+      z = d ? dz / d : 0;
+    p.x = q.x + x * (q.r + radius);
+    p.z = q.z + z * (q.r + radius);
+    const inward = Math.min(0, v.x * x + v.z * z);
+    v.x -= x * inward;
+    v.z -= z * inward;
+  }
+}
+function blocked(a: T.Vector3, b: T.Vector3) {
+  return pads.some(q => {
+    if (!q.y || Math.min(a.y, b.y) >= q.y - 0.01 || Math.max(a.y, b.y) < q.y - 4) return false;
+    const t = T.MathUtils.clamp((q.y - 2 - a.y) / (b.y - a.y || 0.001), 0, 1);
+    return Math.hypot(a.x + (b.x - a.x) * t - q.x, a.z + (b.z - a.z) * t - q.z) < q.r;
+  });
+}
+function shock(a: Rider) {
+  for (const b of players) {
+    if (a === b || b.dead || b.safe || a.ignore[b.i] > simTime || blocked(a.p, b.p)) continue;
+    const dist = a.p.distanceTo(b.p);
+    if (dist <= 3) kill(a, b);
+    else if (dist < 6) {
+      b.v.addScaledVector(b.p.clone().sub(a.p).normalize(), 17);
+      b.v.y = Math.max(b.v.y, 7);
+      a.ignore[b.i] = b.ignore[a.i] = simTime + 0.35;
+    }
+  }
+}
 function move(a: Rider, dt: number) {
   if (a.dead) {
     a.dead -= dt;
@@ -693,9 +761,10 @@ function move(a: Rider, dt: number) {
   const prev = p.y;
   p.addScaledVector(v, dt);
   const dist = Math.hypot(p.x, p.z);
-  if (dist > 88) {
-    p.x *= 88 / dist;
-    p.z *= 88 / dist;
+  walls(p, prev, 3.4, 0.72, v);
+  if (dist > edgeLimit) {
+    p.x *= edgeLimit / dist;
+    p.z *= edgeLimit / dist;
   }
 
   const h = floor(p, prev);
@@ -713,9 +782,9 @@ function move(a: Rider, dt: number) {
     a.energy = Math.min(100, a.energy + dt * (sprint ? 32 : 85));
     a.combo = 0;
     if (a.meteor) {
-      burst(p, 0xff5312, 8);
+      burst(p, 0xff5312, 6);
       dust.emit(p, 0xff9233, 65, 13, 1.25, 2);
-      for (const b of players) if (b !== a && p.distanceTo(b.p) < 8) kill(a, b);
+      shock(a);
     }
     a.meteor = false;
     a.dive = false;
@@ -788,6 +857,49 @@ function move(a: Rider, dt: number) {
     cam.updateProjectionMatrix();
   }
 }
+
+const contactHeight = 2.55;
+function duel(a: Rider, b: Rider) {
+  if (a.dead || b.dead || a.safe || b.safe || a.ignore[b.i] > simTime) return;
+  const top = a.p.y > b.p.y ? a : b,
+    low = top === a ? b : a;
+  const gap = top.p.y - low.p.y,
+    old = top.previous.y - low.previous.y;
+  if (gap > contactHeight || blocked(a.p, b.p)) return;
+  // Interpolate both trajectories at the instant the feet cross the helmet.
+  if (old >= contactHeight && old > gap && top.v.y <= -3 && !top.ground) {
+    const t = (old - contactHeight) / (old - gap);
+    const d = Math.hypot(
+      T.MathUtils.lerp(a.previous.x - b.previous.x, a.p.x - b.p.x, t),
+      T.MathUtils.lerp(a.previous.z - b.previous.z, a.p.z - b.p.z, t)
+    );
+    if (d <= (top.dive ? 1.85 : 1.45)) {
+      kill(top, low);
+      if (!top.meteor) {
+        top.v.y = 13;
+        top.dive = false;
+        top.energy = Math.min(100, top.energy + 24);
+      }
+      return;
+    }
+  }
+  const dx = a.p.x - b.p.x,
+    dz = a.p.z - b.p.z,
+    d = Math.hypot(dx, dz);
+  if (d > 2.2) return;
+  const normal = new V(d ? dx / d : 1, 0, d ? dz / d : 0);
+  a.ignore[b.i] = b.ignore[a.i] = simTime + 0.35;
+  for (const rider of [a, b]) {
+    const sign = rider === a ? 1 : -1;
+    rider.v.addScaledVector(normal, sign * 11 - rider.v.dot(normal));
+    rider.p.addScaledVector(normal, sign * (2.22 - d) * 0.5);
+    walls(rider.p, rider.p.y, 3.4, 0.72, rider.v);
+  }
+  if (a === me || b === me) {
+    sound('bounce', 0, 1.6);
+    dust.emit(me.p, 0xffec91, 14, 4, 0.45, 0, 1);
+  }
+}
 function step(dt: number) {
   time -= dt;
   simTime += dt;
@@ -795,58 +907,64 @@ function step(dt: number) {
   dust.tick(dt);
   notice -= dt;
   if (notice < 0) el('tip').textContent = '';
+
+  for (const a of players) a.previous.copy(a.p);
   for (const a of players) move(a, dt);
-  for (const a of players)
-    for (const b of players) {
-      if (a.i >= b.i || a.dead || b.dead || a.safe || b.safe) continue;
-      const top = a.p.y > b.p.y ? a : b,
-        low = top === a ? b : a;
-      const d = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z),
-        dy = top.p.y - low.p.y;
-      if (d > (top === me && top.dive ? 2.8 : 2.24) || dy > 3.05) continue;
-      if (dy > 0.7) {
-        kill(top, low);
-        if (!top.meteor) {
-          top.v.y = 13;
-          top.dive = false;
-          top.energy = Math.min(100, top.energy + 24);
-        }
-      } else {
-        const push = a.p
-          .clone()
-          .sub(b.p)
-          .setY(0)
-          .normalize()
-          .multiplyScalar((2.26 - d) * 0.5);
-        a.p.add(push);
-        b.p.sub(push);
-      }
-    }
+  for (const a of players) for (const b of players) if (a.i < b.i) duel(a, b);
   for (let i = eggs.length - 1; i >= 0; i--) {
     const e = eggs[i],
       p = e.obj.position;
     e.life -= dt;
 
     e.lock = Math.max(0, e.lock - dt);
+
+    if (e.owner?.dead && e.life > 17.55) {
+      const input = new V();
+      if (e.owner === me) {
+        const key = (k: string) => Number(keys.has(k));
+        yaw -= (pad.turn + key('KeyE') - key('KeyQ')) * dt * 2.6;
+        input
+          .set(pad.x + key('KeyD') - key('KeyA'), 0, pad.z + key('KeyS') - key('KeyW'))
+          .clampLength(0, 1)
+          .applyAxisAngle(new V(0, 1, 0), yaw);
+      } else
+        input
+          .set(-e.vz, 0, e.vx)
+          .normalize()
+          .multiplyScalar(e.owner.i % 2 ? 0.43 : -0.43);
+      const v = new V(e.vx, 0, e.vz).addScaledVector(input, dt * 12).clampLength(0, 17);
+      e.vx = v.x;
+      e.vz = v.z;
+    }
     p.x += e.vx * dt;
     p.z += e.vz * dt;
     const edge = Math.hypot(p.x, p.z);
-    if (edge > 88) {
-      p.x *= 88 / edge;
-      p.z *= 88 / edge;
+    if (edge > edgeLimit) {
+      p.x *= edgeLimit / edge;
+      p.z *= edgeLimit / edge;
       e.vx *= -0.5;
       e.vz *= -0.5;
     }
-    const ground = floor(p, p.y - 1.1) + 1.1;
+
+    const last = p.y - 1.1;
+    const ground = floor(p, last) + 1.1;
     e.vy -= dt * 23;
     p.y += e.vy * dt;
+
+    const eggVel = new V(e.vx, e.vy, e.vz);
+    p.y -= 1.1;
+    walls(p, last, 2.2, 0.55, eggVel);
+    p.y += 1.1;
+    e.vx = eggVel.x;
+    e.vy = eggVel.y;
+    e.vz = eggVel.z;
     if (p.y <= ground) {
       p.y = ground;
       if (e.bounces && e.vy < -1) {
         e.vy = Math.min(4, -e.vy * 0.43);
         e.bounces--;
-        e.vx *= 0.45;
-        e.vz *= 0.45;
+        e.vx *= 0.67;
+        e.vz *= 0.67;
         if (me.p.distanceTo(p) < 20) sound('bounce', 0, 1 - me.p.distanceTo(p) / 21);
       } else e.vy = e.vx = e.vz = 0;
     } else {
@@ -856,12 +974,12 @@ function step(dt: number) {
     }
     if (e.lock) continue;
 
-    let nearest = 3.4,
+    let nearest = e.owner && e.life > 17.55 ? 2.5 : 3.4,
       a: Rider | undefined;
     for (const b of players) {
       if (b.dead) continue;
       const distance = Math.hypot(b.p.x - p.x, b.p.y + 1.25 - p.y, b.p.z - p.z);
-      if (distance < nearest) {
+      if (distance < nearest && !blocked(b.p, p)) {
         nearest = distance;
         a = b;
       }
@@ -990,7 +1108,10 @@ function draw(t: number) {
       b.dead ||
       b.safe ||
       b === me ||
-      dy <= 0.7 ||
+      dy < contactHeight ||
+      me.safe > 0 ||
+      me.ignore[b.i] > simTime ||
+      blocked(me.p, b.p) ||
       dy > 32 ||
       d >= nearest ||
       floor(me.p) > b.p.y + 0.1
@@ -1000,11 +1121,13 @@ function draw(t: number) {
     marker.visible = true;
     marker.position.copy(b.p);
     marker.position.y += 0.15;
-    marker.material.color.setHex(d <= 2.8 ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
+    marker.material.color.setHex(d <= 1.85 ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
   }
 
   for (const a of players) {
     const { p, body } = a;
+    a.danger.visible = a.meteor && !a.dead;
+    if (a.danger.visible) a.danger.position.set(p.x, floor(p) + 0.13, p.z);
     a.art(a.power, active(a), t);
 
     const win = mode === 'end' && me.score === leader.score && a === me;
@@ -1037,7 +1160,9 @@ function draw(t: number) {
     a.shadow.visible = !a.dead;
     a.shadow.position.set(p.x, floor(p) + 0.12, p.z);
   }
-  const p = me.p;
+
+  const escape = me.dead ? eggs.find(e => e.owner === me && e.life > 16.6) : undefined;
+  const p = escape?.obj.position ?? me.p;
   cam.position.set(
     p.x + Math.sin(yaw) * 10,
     p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
@@ -1069,7 +1194,9 @@ function draw(t: number) {
     running = active(me),
     wait = me.cd > 0;
   const state = me.dead
-    ? 'Reapareciendo'
+    ? escape && escape.life > 17.55
+      ? '¡Gira el huevo!'
+      : 'Reapareciendo'
     : id < 0
       ? 'Come un huevo'
       : running
