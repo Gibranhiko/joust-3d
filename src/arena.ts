@@ -4,6 +4,7 @@ import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
 import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
+import { poofs } from './poof';
 import { livingEgg } from './escape';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -243,6 +244,8 @@ function rider(name: string, i: number) {
     pending: -1,
     tornado: 0,
     cd: 0,
+    changed: -1,
+    reborn: -1,
     dead: 0,
     safe: 0,
     ground: true,
@@ -307,7 +310,10 @@ function pickup(a: Rider, id: number) {
   if (a === me) tip('+5 · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
 }
 
-const dust = sparks(scene);
+const dust = sparks(scene),
+  smoke = poofs(scene);
+let visualTime = 0;
+const swapAt = 0.1;
 let drama = 0,
   beatAge = 1,
   simTime = 0,
@@ -339,7 +345,8 @@ function floor(p: T.Vector3, y = p.y) {
 function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
   const obj = mesh(new T.SphereGeometry(0.85, 14, 12), colors[type]);
   obj.scale.y = 1.35;
-  obj.add(badge(type));
+  if (owner !== me) obj.add(badge(type));
+  obj.visible = !owner;
   obj.position.copy(p);
   obj.position.y += 1.25;
 
@@ -353,8 +360,9 @@ function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
           ? Math.atan2(d.z, d.x)
           : Math.atan2(p.z - source.p.z, p.x - source.p.x)) +
       (rand() - 0.5) * 1.45;
-    dust.emit(obj.position, colors[type], 34, 6, 0.67);
-    dust.emit(obj.position, 0xfff7ce, 24, 7, 0.85, 1);
+    dust.emit(obj.position, colors[type], 18, 6, 0.52);
+    dust.emit(obj.position, 0xfff7ce, 12, 7, 0.85, 1);
+    if (owner) dust.emit(obj.position, colors[owner.type], 10, 6, 0.85, 1);
   }
   const speed = source ? 21 + rand() * 4 : 0;
   eggs.push({
@@ -477,6 +485,7 @@ function spawn(a: Rider, initial = false) {
   const angle = initial ? (a.i * tau) / players.length : rand() * tau,
     d = initial ? 22 : 48;
   a.p.set(Math.sin(angle) * d, 0, Math.cos(angle) * d);
+  a.changed = a.reborn = -1;
   a.v.setScalar(0);
   a.ignore.fill(0);
   a.previous.copy(a.p);
@@ -539,6 +548,7 @@ function reset() {
   cam.fov = 64;
   cam.updateProjectionMatrix();
 
+  smoke.clear();
   dust.clear();
   drama = 0;
   simTime = 0;
@@ -570,7 +580,15 @@ function kill(a: Rider, b: Rider) {
 
   a.score += points;
   if (a !== me) a.rest = 1.5 + rand();
-  b.dead = 2.4;
+
+  b.dead = 1;
+  b.changed = visualTime;
+  b.reborn = -1;
+  smoke.spawn(b.p, visualTime + 0.045);
+  const range = b.p.distanceTo(me.p);
+  if (a === me || b === me || range < 22)
+    sound('poof', 0, a === me || b === me ? 1 : 0.45 * (1 - range / 22));
+
   if (b === me) {
     keys.delete('KeyF');
     keys.delete('flap');
@@ -704,7 +722,6 @@ function shock(a: Rider) {
 }
 function move(a: Rider, dt: number) {
   if (a.dead) {
-    a.dead = Math.max(1, a.dead - dt);
     return;
   }
   const { v, p } = a,
@@ -1004,6 +1021,8 @@ function hatch(e: EscapeEgg, captured: boolean) {
     a.ground = a.p.y <= floor(a.p) + 0.02;
     walls(a.p, a.p.y, 3.4, 0.72, a.v);
     a.previous.copy(a.p);
+    a.reborn = visualTime;
+    smoke.spawn(a.p, visualTime, true);
     a.score += 5;
     a.celebrate = 0.34;
     dust.emit(a.p, 0xfff0af, 36, 6, 0.83, 1, 1);
@@ -1180,7 +1199,7 @@ function step(dt: number) {
       }
       pickup(a, e.type);
       absorbs.push({ obj: e.obj, from: p.clone(), to: a, age: 0 });
-      e.obj.children[0].visible = false;
+      for (const child of e.obj.children) child.visible = false;
       if (e.obj.material instanceof T.Material) {
         e.obj.material.transparent = true;
         e.obj.material.opacity = 0.65;
@@ -1351,23 +1370,35 @@ function draw(t: number) {
     const win = mode === 'end' && me.score === leader.score && a === me;
     const pace = Math.hypot(a.v.x, a.v.z);
     a.pose(t + a.i, a.stride, pace, a.ground, a.tuck, Math.sin(a.celebrate * 9.24), win);
-    body.visible = a.dead > 2.29 || (!a.dead && (!a.safe || Math.sin(t * 20) > -0.35));
-    if (a.dead > 2.29) {
-      const f = (a.dead - 2.29) / 0.11;
-      body.scale.set(1.1 - 0.32 * f, 0.12 + 0.66 * f, 1.1 - 0.32 * f);
-    }
 
-    const wing = win
-      ? Math.sin(t * 19) * 0.75
-      : a.dive
-        ? -0.93
-        : a.ground
-          ? -0.56 - 0.024 * pace + 0.06 * Math.sin(t * 4)
-          : a === me
-            ? beatAge < 0.21
-              ? Math.sin(beatAge * 30) * 0.82
-              : 0.08 * Math.sin(t * 4)
-            : Math.sin(t * 16) * 0.58;
+    const elapsed = visualTime - a.changed;
+    const hatchAge = a.reborn < 0 ? 10 : visualTime - a.reborn;
+    body.visible = a.dead
+      ? elapsed < swapAt
+      : !a.safe || hatchAge < 0.5 || Math.sin(t * 20) > -0.35;
+    if (a.dead && body.visible) {
+      const f = T.MathUtils.smoothstep(elapsed, 0, 0.078);
+      body.scale.set(0.78 + 0.24 * f, 0.78 - 0.7 * f, 0.78 + 0.24 * f);
+    } else if (!a.dead && hatchAge < 0.38) {
+      const grow = T.MathUtils.smoothstep(hatchAge, 0, 0.19);
+      body.scale.setScalar(
+        0.78 * (0.12 + 0.88 * grow) + 0.1 * Math.sin((Math.PI * hatchAge) / 0.38)
+      );
+    }
+    const wing =
+      hatchAge < 0.38
+        ? 0.42 + Math.sin(hatchAge * 11) * 0.5
+        : win
+          ? Math.sin(t * 19) * 0.75
+          : a.dive
+            ? -0.93
+            : a.ground
+              ? -0.56 - 0.024 * pace + 0.06 * Math.sin(t * 4)
+              : a === me
+                ? beatAge < 0.21
+                  ? Math.sin(beatAge * 30) * 0.82
+                  : 0.08 * Math.sin(t * 4)
+                : Math.sin(t * 16) * 0.58;
     a.wings.forEach(
       (w, i) => (w.rotation.z = (i ? 1 : -1) * (wing + 0.4 * Math.sin(a.celebrate * 10)))
     );
@@ -1379,11 +1410,21 @@ function draw(t: number) {
     a.shadow.position.set(p.x, floor(p) + 0.12, p.z);
   }
 
+  smoke.draw(visualTime);
+  for (const e of eggs)
+    if (e.owner) {
+      const reveal = visualTime - e.owner.changed - swapAt;
+      e.obj.visible = reveal >= 0;
+      if (e.obj.visible && reveal < 0.08) {
+        const f = 0.35 + 0.65 * T.MathUtils.smoothstep(reveal, 0, 0.08);
+        e.obj.scale.set(f, 1.35 * f, f);
+      }
+    }
   const escape = me.dead ? eggs.find(e => e.owner === me) : undefined;
   document.body.classList.toggle('eggMode', !!escape);
   const p = escape ? focus : me.p;
   if (escape) {
-    me.shadow.visible = true;
+    me.shadow.visible = escape.obj.visible;
     const point = escape.obj.position;
     me.shadow.position.set(point.x, floor(point, point.y - 1.06) + 0.12, point.z);
   }
@@ -1605,6 +1646,7 @@ let last = performance.now(),
   lastEnd = last;
 function frame(now: number) {
   let dt = Math.min(0.1, (now - last) / 1000);
+  if (mode === 'play') visualTime += (now - last) / 1000;
   last = now;
   poll();
 
@@ -1613,7 +1655,7 @@ function frame(now: number) {
     drama > 0.37 || reward > 0.49,
     me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
     time < 30,
-    !!me.dead,
+    me.dead ? (eggs.some(e => e.owner === me && e.age >= 3) ? 1.55 : 1.4) : 1,
     Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );
   while (mode === 'play' && dt > 0) {

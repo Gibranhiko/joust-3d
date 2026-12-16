@@ -71,7 +71,7 @@ export function mix(
   slow: boolean,
   speed: number,
   last: boolean,
-  egg: boolean,
+  tempo: number,
   water: number
 ) {
   if (!ctx) return;
@@ -82,13 +82,14 @@ export function mix(
   falls.gain.setTargetAtTime(play ? 0.25 * water : 0, t, 0.18);
   wind.gain.setTargetAtTime(play ? Math.min(0.29, speed * 0.006) : 0, t, 0.09);
 
-  const rate = play && egg ? 1.12 : 1;
-  if (player.playbackRate !== rate) {
+  const target = play ? tempo : 1;
+  const diff = target - player.playbackRate;
+  if (Math.abs(diff) > 0.0001) {
     player.preservesPitch = true;
-    player.playbackRate = rate;
+    player.playbackRate = Math.abs(diff) < 0.012 ? target : player.playbackRate + 0.27 * diff;
   }
   const beat = Math.floor((player.currentTime * 92) / 30);
-  if (beat !== pulse && (last || egg) && play) hiss(5300, 2400, 0.073, 0.075);
+  if (beat !== pulse && (last || tempo > 1) && play) hiss(5300, 2400, 0.073, 0.075);
   pulse = beat;
 }
 export function rumble(strong = false) {
@@ -182,6 +183,11 @@ export function sound(name: string, id = 0, gain = 1) {
     case 'hatch':
       hiss(3500, 600, 0.26, 0.62);
       notes([440, 554, 659, 880, 1108], 0.22);
+      break;
+
+    case 'poof':
+      wave(560, 135, 0.3, 0.33 * gain, 0.042);
+      wave(2300, 340, 0.37, 0.58 * gain, 0.052, true);
       break;
     case 'lost':
       wave(245, 1130, 0.34, 0.2);

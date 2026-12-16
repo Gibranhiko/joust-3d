@@ -1,35 +1,6 @@
 import * as T from 'three';
 
-// Children share geometry and materials across eggs.
-const round = new T.SphereGeometry(1, 12, 8);
-const ink = new T.MeshBasicMaterial({ color: 0x192039 });
-const white = new T.MeshBasicMaterial({ color: 0xfff9de });
-const gold = new T.MeshBasicMaterial({ color: 0xffdb53 });
-const face = new T.Group();
-function part(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  mat: T.Material,
-  rot = 0
-) {
-  const m = new T.Mesh(round, mat);
-  m.position.set(x, y, z);
-  m.scale.set(w, h, d);
-  m.rotation.z = rot;
-  face.add(m);
-}
-for (const side of [-1, 1]) {
-  part(0.29 * side, 0.12, 0.76, 0.215, 0.254, 0.11, white);
-  part(0.28 * side, 0.13, 0.85, 0.121, 0.179, 0.054, ink);
-  part(0.28 * side - 0.04, 0.19, 0.9, 0.038, 0.042, 0.02, white);
-  part(0.29 * side, 0.43, 0.69, 0.185, 0.036, 0.035, ink, -side * 0.34);
-}
-part(0, -0.14, 0.85, 0.095, 0.084, 0.035, ink);
-part(0, 0.78, 0.32, 0.14, 0.165, 0.1, gold);
+import { sweat } from './poof';
 const crackGeo = new T.BufferGeometry().setFromPoints(
   [
     [-0.17, 0.85, 0.24],
@@ -43,9 +14,11 @@ const crackGeo = new T.BufferGeometry().setFromPoints(
 );
 const crack = new T.Line(crackGeo, new T.LineBasicMaterial({ color: 0x311534 }));
 export function livingEgg(obj: T.Mesh, hero: boolean) {
-  const eyes = face.clone(),
+  const drop = new T.Sprite(sweat),
     fracture = crack.clone();
-  obj.add(eyes, fracture);
+  obj.add(drop, fracture);
+  drop.renderOrder = 5;
+  const inv = new T.Quaternion();
   fracture.visible = false;
   const mat = obj.material as T.MeshStandardMaterial;
   mat.transparent = true;
@@ -74,7 +47,14 @@ export function livingEgg(obj: T.Mesh, hero: boolean) {
       ? time * 8
       : lean * 0.26 + wobble + (grounded ? 0 : 0.27 * Math.sin(time * 13));
     obj.rotation.x = grounded ? 0 : Math.max(-0.28, Math.min(0.28, vy * 0.05));
-    eyes.scale.y = danger ? 1.18 : 1;
+
+    drop.visible = !opening;
+    const tremble = Math.sin(time * (danger ? 32 : 6)) * (danger ? 0.095 : 0.032);
+    const height = 0.85 + tremble - 0.026 * Math.max(-6, Math.min(6, vy));
+    drop.position.set(0.86 * Math.cos(yaw), height, -0.86 * Math.sin(yaw));
+    drop.position.applyQuaternion(inv.copy(obj.quaternion).invert()).divide(obj.scale);
+    drop.scale.setScalar((danger ? 0.93 : 0.7) + tremble);
+
     fracture.visible = opening;
     mat.opacity = age >= 0 && age < 1.5 ? 0.775 + 0.225 * Math.cos(age * 15) : 1;
     mat.emissive.setHex(opening ? 0xffcd65 : hero ? 0xffc848 : 0xfff9e1);

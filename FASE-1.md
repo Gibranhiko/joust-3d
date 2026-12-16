@@ -47,3 +47,7 @@ La arena mide 225 m de diámetro. Las 70 plumas doradas dan 2 puntos y vuelven a
 Al caer derrotado sales disparado a 21–25 m/s. La música se acelera un 12 %. Al tocar tierra tienes cinco segundos para escapar, incluidos los primeros 1.5 s de protección. Apunta con WASD o la palanca izquierda y pulsa Espacio o A una vez por brinco. Mantener el botón no repite el salto. Usa el ratón o la palanca derecha para mirar alrededor.
 
 Si resistes, rompes el cascarón, sumas 5 puntos y vuelves al combate en el sitio del escape. Si te atrapan, el rival absorbe tu poder y reapareces en otra zona. La pantalla final incluye escapes y capturas de huevos controlados.
+
+## Versión 1.8 · Transformación
+
+La compresión del jinete y la nube de humo usan el tiempo visual para que la cámara lenta no prolongue la superposición. El cambio al huevo se produce a los 100 ms. La gota azul reacciona al salto y a rivales a menos de seis metros. Solo los huevos ajenos muestran el distintivo de poder. La música acelera a 1.40× al transformarte y a 1.55× en los dos últimos segundos de escape, y recupera su ritmo al salir.
