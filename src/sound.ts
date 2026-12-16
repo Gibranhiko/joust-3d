@@ -66,7 +66,14 @@ export function wake() {
 }
 let player: HTMLAudioElement;
 let pulse = -1;
-export function mix(play: boolean, slow: boolean, speed: number, last: boolean, water: number) {
+export function mix(
+  play: boolean,
+  slow: boolean,
+  speed: number,
+  last: boolean,
+  egg: boolean,
+  water: number
+) {
   if (!ctx) return;
   const t = ctx.currentTime;
   fx.gain.setTargetAtTime(vol('effects'), t, 0.04);
@@ -74,8 +81,14 @@ export function mix(play: boolean, slow: boolean, speed: number, last: boolean, 
   filter.frequency.setTargetAtTime(play && !slow ? 15000 : 920, t, 0.045);
   falls.gain.setTargetAtTime(play ? 0.25 * water : 0, t, 0.18);
   wind.gain.setTargetAtTime(play ? Math.min(0.29, speed * 0.006) : 0, t, 0.09);
+
+  const rate = play && egg ? 1.12 : 1;
+  if (player.playbackRate !== rate) {
+    player.preservesPitch = true;
+    player.playbackRate = rate;
+  }
   const beat = Math.floor((player.currentTime * 92) / 30);
-  if (beat !== pulse && last && play) hiss(5300, 2400, 0.073, 0.075);
+  if (beat !== pulse && (last || egg) && play) hiss(5300, 2400, 0.073, 0.075);
   pulse = beat;
 }
 export function rumble(strong = false) {
@@ -150,7 +163,28 @@ export function sound(name: string, id = 0, gain = 1) {
       wave(350, 1120, 0.23, 0.22, 0.09);
       rumble(true);
       break;
+
+    case 'hop':
+      wave(220, 635, 0.16, 0.21);
+      break;
+    case 'tap':
+      wave(380, 230, 0.09, 0.11);
+      break;
+    case 'exposed':
+      notes([520, 380], 0.16);
+      break;
+    case 'danger':
+      notes([620, 730], 0.13);
+      break;
+    case 'soon':
+      notes([587, 659, 740], 0.14);
+      break;
+    case 'hatch':
+      hiss(3500, 600, 0.26, 0.62);
+      notes([440, 554, 659, 880, 1108], 0.22);
+      break;
     case 'lost':
+      wave(245, 1130, 0.34, 0.2);
       notes([392, 294, 147]);
       break;
     case 'flap':

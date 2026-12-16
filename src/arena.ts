@@ -4,6 +4,7 @@ import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
 import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
+import { livingEgg } from './escape';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -269,6 +270,8 @@ const stats = {
   plumes: 0,
   crystals: 0,
   explore: 0,
+  escaped: 0,
+  caught: 0,
 };
 let reward = 0,
   shiftGround = false,
@@ -317,6 +320,12 @@ const eggs: {
     vx: number;
     vz: number;
     owner?: Rider;
+    age: number;
+    buffered: number;
+    jump: number;
+    grounded: boolean;
+    urgent: boolean;
+    pose?: ReturnType<typeof livingEgg>;
     lock: number;
     bounces: number;
   }[] = [],
@@ -347,16 +356,22 @@ function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
     dust.emit(obj.position, colors[type], 34, 6, 0.67);
     dust.emit(obj.position, 0xfff7ce, 24, 7, 0.85, 1);
   }
-  const speed = source ? 15 + rand() * 3 : 0;
+  const speed = source ? 21 + rand() * 4 : 0;
   eggs.push({
     obj,
     type,
     life: 19,
     owner,
-    vy: source ? 8 + rand() * 2 : 0,
+    age: -1,
+    buffered: 0,
+    jump: 0,
+    grounded: false,
+    urgent: false,
+    pose: owner ? livingEgg(obj, owner === me) : undefined,
+    vy: source ? 11.5 + rand() * 1.5 : 0,
     vx: speed * Math.cos(heading),
     vz: speed * Math.sin(heading),
-    lock: source ? 0.39 : 0,
+    lock: source ? 1.5 : 0,
     bounces: source ? 2 : 0,
   });
 }
@@ -421,7 +436,7 @@ function poll() {
     pause();
     return;
   }
-  if (!me.dead && pressed & 1) keys.add('flap');
+  if (pressed & 1) keys.add(me.dead ? 'hop' : 'flap');
   if (!me.dead && pressed & 4) keys.add('KeyF');
   if (pressed & 2048) {
     yaw = Math.PI + me.body.rotation.y;
@@ -487,6 +502,7 @@ function spawn(a: Rider, initial = false) {
   if (a === me) {
     beatAge = 1;
     keys.delete('flap');
+    keys.delete('hop');
     yaw = angle;
     pitch = 0.38;
     assist = 0;
@@ -512,6 +528,8 @@ function reset() {
     plumes: 0,
     crystals: 0,
     explore: 0,
+    escaped: 0,
+    caught: 0,
   });
   shiftGround = false;
   reward = finishTime = 0;
@@ -575,7 +593,16 @@ function kill(a: Rider, b: Rider) {
   }
   if (b === me) sound('lost');
   if (a === me) tip('+' + points + ' · Derribaste a ' + b.name);
-  if (b === me) tip('¡Escapa con tu huevo! · ' + (pad.active ? 'Palanca izquierda' : 'WASD'));
+
+  if (b === me) {
+    tip('');
+    pitch = 0.38;
+    assist = 0;
+    drama = reward = 0;
+    focus.copy(b.p);
+    focus.y += 1.2;
+    flash('eggBanner');
+  }
 }
 function seconds(n: number) {
   return (Math.ceil(n * 10) / 10).toFixed(1) + ' s';
@@ -677,8 +704,7 @@ function shock(a: Rider) {
 }
 function move(a: Rider, dt: number) {
   if (a.dead) {
-    a.dead -= dt;
-    if (a.dead <= 0) spawn(a);
+    a.dead = Math.max(1, a.dead - dt);
     return;
   }
   const { v, p } = a,
@@ -741,6 +767,7 @@ function move(a: Rider, dt: number) {
       collect = false,
       reach = a.power < 0 ? 24 : 9;
     for (const e of eggs) {
+      if (e.owner && e.lock) continue;
       const d = p.distanceTo(e.obj.position);
       if (d < reach) {
         reach = d;
@@ -767,6 +794,7 @@ function move(a: Rider, dt: number) {
     const dist = dir.length();
 
     dir.normalize();
+    if (collect && eggs.some(e => e.owner && e.obj.position === goal)) dir.multiplyScalar(0.72);
     flap = dy > (collect ? 2.3 : -4) && a.energy > (a.ground ? 65 : 5) && dist < 35;
     dive = dist < 3 && dy < -2;
     if (dive && !a.dive) a.rest = 1 + rand();
@@ -962,6 +990,99 @@ function duel(a: Rider, b: Rider) {
     dust.emit(me.p, 0xffec91, 14, 4, 0.45, 0, 1);
   }
 }
+
+const focus = new V();
+type EscapeEgg = (typeof eggs)[number];
+function hatch(e: EscapeEgg, captured: boolean) {
+  const a = e.owner!;
+  const p = e.obj.position,
+    view = yaw;
+  spawn(a);
+  if (!captured) {
+    a.p.copy(p);
+    a.p.y = Math.max(p.y - 1.1, floor(p, p.y - 1.08));
+    a.ground = a.p.y <= floor(a.p) + 0.02;
+    walls(a.p, a.p.y, 3.4, 0.72, a.v);
+    a.previous.copy(a.p);
+    a.score += 5;
+    a.celebrate = 0.34;
+    dust.emit(a.p, 0xfff0af, 36, 6, 0.83, 1, 1);
+    burst(a.p, 0xffda50, 3.8);
+    if (a === me) {
+      yaw = view;
+      stats.escaped++;
+      sound('hatch');
+      tip('¡Escapaste! · +5');
+    }
+  } else if (a === me) {
+    sound('lost');
+    tip('Te atraparon · Vuelves al combate');
+  }
+}
+function steer(e: EscapeEgg, dt: number) {
+  const p = e.obj.position,
+    hero = e.owner === me;
+  const input = new V();
+  let near = Infinity;
+  for (const b of players) {
+    if (b.dead) continue;
+    const d = p.distanceTo(b.p);
+    if (d >= near) continue;
+    near = d;
+    if (!hero) input.subVectors(p, b.p).setY(0).normalize();
+  }
+  if (hero) {
+    const key = (k: string) => Number(keys.has(k));
+    yaw -= (pad.turn + key('KeyE') - key('KeyQ')) * dt * 2.6;
+    pitch = T.MathUtils.clamp(pitch + pad.look * dt * 1.6, 0.1, 0.78);
+    input
+      .set(pad.x + key('KeyD') - key('KeyA'), 0, pad.z + key('KeyS') - key('KeyW'))
+      .clampLength(0, 1)
+      .applyAxisAngle(new V(0, 1, 0), yaw);
+    if (keys.delete('hop')) e.buffered = 0.145;
+    if (near < 6 && !e.urgent && e.age >= 1.5) sound('danger');
+  } else if (Math.hypot(p.x, p.z) > edgeLimit - 4) input.set(-p.x, 0, -p.z).normalize();
+  e.urgent = near < 6 && e.age >= 1.5;
+  e.jump = Math.max(0, e.jump - dt);
+  e.buffered = Math.max(0, e.buffered - dt);
+  if (e.age >= 0) {
+    const prev = e.age;
+    e.age += dt;
+    if (hero && prev < 1.5 && e.age >= 1.5) sound('exposed');
+    if (hero && prev < 4 && e.age >= 4) sound('soon');
+    if (e.age < 5 && e.grounded && !e.jump && (hero ? e.buffered > 0 : near < 32)) {
+      if (!hero) input.applyAxisAngle(new V(0, 1, 0), rand() - 0.5);
+      input.normalize();
+      e.vx = input.x * 5.5;
+      e.vz = input.z * 5.5;
+      e.vy = 5.55;
+      e.grounded = false;
+      e.jump = hero ? 0.34 : 0.54 + rand() * 0.22;
+      e.buffered = 0;
+      e.bounces = 0;
+      if (hero) sound('hop');
+      dust.emit(p, 0xffeaa0, 4, 2, 0.39);
+    } else if (e.age < 5 && !e.grounded && e.bounces === 0) {
+      e.vx += input.x * dt * 2;
+      e.vz += input.z * dt * 2;
+    }
+  }
+  e.lock = e.age < 1.5 || e.age >= 5 ? 1 : 0;
+  e.pose?.(
+    simTime,
+    e.age,
+    e.grounded,
+    e.vy,
+    input.x * Math.cos(yaw) - input.z * Math.sin(yaw),
+    e.urgent,
+    hero ? yaw : Math.atan2(input.x, input.z)
+  );
+  if (hero) {
+    const dest = p.clone();
+    if (e.age >= 0) dest.y = Math.max(p.y - 0.75, floor(p, p.y - 1.06) + 1.14);
+    focus.lerp(dest, 1 - Math.exp(-dt * 13));
+  }
+}
 function step(dt: number) {
   time -= dt;
   simTime += dt;
@@ -978,25 +1099,14 @@ function step(dt: number) {
       p = e.obj.position;
     e.life -= dt;
 
-    e.lock = Math.max(0, e.lock - dt);
-
-    if (e.owner?.dead && e.life > 17.55) {
-      const input = new V();
-      if (e.owner === me) {
-        const key = (k: string) => Number(keys.has(k));
-        yaw -= (pad.turn + key('KeyE') - key('KeyQ')) * dt * 2.6;
-        input
-          .set(pad.x + key('KeyD') - key('KeyA'), 0, pad.z + key('KeyS') - key('KeyW'))
-          .clampLength(0, 1)
-          .applyAxisAngle(new V(0, 1, 0), yaw);
-      } else
-        input
-          .set(-e.vz, 0, e.vx)
-          .normalize()
-          .multiplyScalar(e.owner.i % 2 ? 0.43 : -0.43);
-      const v = new V(e.vx, 0, e.vz).addScaledVector(input, dt * 12).clampLength(0, 17);
-      e.vx = v.x;
-      e.vz = v.z;
+    if (e.owner) {
+      steer(e, dt);
+      if (e.age >= 5.5) {
+        hatch(e, false);
+        dispose(e.obj);
+        eggs.splice(i, 1);
+        continue;
+      }
     }
     p.x += e.vx * dt;
     p.z += e.vz * dt;
@@ -1020,23 +1130,34 @@ function step(dt: number) {
     e.vx = eggVel.x;
     e.vy = eggVel.y;
     e.vz = eggVel.z;
-    if (p.y <= ground) {
+
+    if (p.y <= ground + (e.grounded ? 0.06 : 0) && e.vy <= 0) {
       p.y = ground;
+      if (e.owner && e.age < 0) {
+        e.age = 0;
+        e.vx *= 0.22;
+        e.vz *= 0.22;
+        if (e.owner === me) sound('land');
+      }
+      if (e.owner && !e.grounded && e.bounces === 0 && e.owner === me) sound('tap');
+      e.grounded = true;
       if (e.bounces && e.vy < -1) {
-        e.vy = Math.min(4, -e.vy * 0.43);
+        e.vy = Math.min(2.15, -e.vy * 0.32);
         e.bounces--;
         e.vx *= 0.67;
         e.vz *= 0.67;
         if (me.p.distanceTo(p) < 20) sound('bounce', 0, 1 - me.p.distanceTo(p) / 21);
       } else e.vy = e.vx = e.vz = 0;
     } else {
-      e.vx *= Math.exp(-dt * 0.64);
-      e.vz *= Math.exp(-dt * 0.64);
+      e.grounded = false;
+      const drag = e.age < 0 ? 0.59 : 1.1;
+      e.vx *= Math.exp(-dt * drag);
+      e.vz *= Math.exp(-dt * drag);
       if (e.bounces === 2) dust.emit(p, colors[e.type], 1, 0.6, 0.54);
     }
     if (e.lock) continue;
 
-    let nearest = e.owner && e.life > 17.55 ? 2.5 : 3.4,
+    let nearest = e.owner ? 1.93 : 3.4,
       a: Rider | undefined;
     for (const b of players) {
       if (b.dead) continue;
@@ -1053,6 +1174,10 @@ function step(dt: number) {
       a = undefined;
     }
     if (a) {
+      if (e.owner) {
+        if (a === me) stats.caught++;
+        hatch(e, true);
+      }
       pickup(a, e.type);
       absorbs.push({ obj: e.obj, from: p.clone(), to: a, age: 0 });
       e.obj.children[0].visible = false;
@@ -1062,7 +1187,7 @@ function step(dt: number) {
       }
       dust.emit(p, colors[e.type], 26, 5, 0.49, 0, 0, a.p);
     }
-    if (a || e.life <= 0) {
+    if (a || (!e.owner && e.life <= 0)) {
       if (!a) dispose(e.obj);
       eggs.splice(i, 1);
     }
@@ -1161,6 +1286,7 @@ stage.add(mascot);
 const endCam = new T.PerspectiveCamera(38, 1, 0.1, 40);
 function draw(t: number) {
   if (mode === 'end') {
+    document.body.classList.remove('eggMode');
     const win = leader.score === me.score;
     endCam.aspect = cam.aspect;
     endCam.updateProjectionMatrix();
@@ -1253,15 +1379,40 @@ function draw(t: number) {
     a.shadow.position.set(p.x, floor(p) + 0.12, p.z);
   }
 
-  const escape = me.dead ? eggs.find(e => e.owner === me && e.life > 16.6) : undefined;
-  const p = escape?.obj.position ?? me.p;
-  cam.position.set(
-    p.x + Math.sin(yaw) * 10,
-    p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
-    p.z + Math.cos(yaw) * 10
-  );
+  const escape = me.dead ? eggs.find(e => e.owner === me) : undefined;
+  document.body.classList.toggle('eggMode', !!escape);
+  const p = escape ? focus : me.p;
+  if (escape) {
+    me.shadow.visible = true;
+    const point = escape.obj.position;
+    me.shadow.position.set(point.x, floor(point, point.y - 1.06) + 0.12, point.z);
+  }
+  if (escape) {
+    const flight = escape.age < 0,
+      dist = flight ? 10 : 7.8;
+    cam.position.set(p.x + Math.sin(yaw) * dist, p.y + 3.1 + pitch * 6, p.z + Math.cos(yaw) * dist);
+    cam.lookAt(p.x - Math.sin(yaw) * 1.7, p.y + 0.3, p.z - Math.cos(yaw) * 1.7);
+    const left = Math.max(0, 5 - escape.age);
+    el('eggTime').textContent = flight
+      ? 'En el aire'
+      : escape.age >= 5
+        ? '¡Renaciendo!'
+        : seconds(left) + ' para renacer';
+    el('eggFill').style.width = (flight ? 100 : left * 20) + '%';
+    el('eggHint').textContent =
+      escape.age >= 5
+        ? '¡Lo lograste!'
+        : (escape.lock ? 'Protección · ' : escape.urgent ? '¡Cuidado! · ' : '') +
+          (pad.active ? 'Palanca + pulsa A' : 'WASD + pulsa Espacio');
+  } else {
+    cam.position.set(
+      p.x + Math.sin(yaw) * 10,
+      p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
+      p.z + Math.cos(yaw) * 10
+    );
+    cam.lookAt(p.x - Math.sin(yaw) * 5, p.y + 1.1, p.z - Math.cos(yaw) * 5);
+  }
   world.sight(cam.position, p);
-  cam.lookAt(p.x - Math.sin(yaw) * 5, p.y + 1.1, p.z - Math.cos(yaw) * 5);
   floating.forEach((m, i) => {
     const a = pads[i + 1],
       dx = a.x - p.x,
@@ -1287,9 +1438,7 @@ function draw(t: number) {
     running = active(me),
     wait = me.cd > 0;
   const state = me.dead
-    ? escape && escape.life > 17.55
-      ? '¡Gira el huevo!'
-      : 'Reapareciendo'
+    ? 'Modo huevo'
     : id < 0
       ? 'Come un huevo'
       : running
@@ -1375,6 +1524,8 @@ function results() {
     ['Derribos', stats.kills],
     ['Caídas', stats.falls],
     ['Huevos', stats.eggs],
+    ['Escapes', stats.escaped],
+    ['Capturas', stats.caught],
     ['Mejor combo', stats.best],
     ['Poderes usados', stats.uses],
     ['Altura máxima', Math.round(stats.height) + ' m'],
@@ -1426,7 +1577,7 @@ window.onkeydown = e => {
   if (e.code === 'KeyP' && mode === 'play') pause();
   else if (mode === 'play') {
     if (e.code === 'Tab') e.preventDefault();
-    if (e.code === 'Space' && !me.dead) keys.add('flap');
+    if (e.code === 'Space') keys.add(me.dead ? 'hop' : 'flap');
     if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
   } else if (mode === 'end' && e.code === 'Escape') menu();
   else if (mode === 'pause' && e.code === 'KeyR') restart(true);
@@ -1462,6 +1613,7 @@ function frame(now: number) {
     drama > 0.37 || reward > 0.49,
     me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
     time < 30,
+    !!me.dead,
     Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );
   while (mode === 'play' && dt > 0) {

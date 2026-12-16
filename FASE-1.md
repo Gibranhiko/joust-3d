@@ -41,3 +41,9 @@ Los huevos salen a 15–18 m/s y pueden atraparse tras 0.39 s. Si te derriban, u
 ## Versión 1.6
 
 La arena mide 225 m de diámetro. Las 70 plumas doradas dan 2 puntos y vuelven a aparecer tras 36 s. Los 10 cristales valen 8 y tardan 57 s. El minimapa marca las plumas, los cristales cercanos y el lago de las cascadas. La pantalla final separa los puntos de exploración de los de combate y huevos.
+
+## Versión 1.7 · ¡Modo huevo!
+
+Al caer derrotado sales disparado a 21–25 m/s. La música se acelera un 12 %. Al tocar tierra tienes cinco segundos para escapar, incluidos los primeros 1.5 s de protección. Apunta con WASD o la palanca izquierda y pulsa Espacio o A una vez por brinco. Mantener el botón no repite el salto. Usa el ratón o la palanca derecha para mirar alrededor.
+
+Si resistes, rompes el cascarón, sumas 5 puntos y vuelves al combate en el sitio del escape. Si te atrapan, el rival absorbe tu poder y reapareces en otra zona. La pantalla final incluye escapes y capturas de huevos controlados.

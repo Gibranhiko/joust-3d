@@ -464,10 +464,89 @@
           font-size: 16px;
         }
       }
+
+      #eggPanel,
+      #eggBanner,
+      .eggMode #status,
+      .eggMode #combo,
+      .eggMode #tip {
+        display: none;
+      }
+      .eggMode #eggPanel {
+        display: block;
+        left: 16px;
+        top: 16px;
+        padding: 12px 16px;
+      }
+      #eggPanel small {
+        color: #ffdb62;
+      }
+      #eggHint {
+        font-size: 12px;
+      }
+      #eggGauge {
+        background: #475378;
+        height: 7px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 8px 0;
+      }
+      #eggFill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff9766, #ffdb52);
+      }
+      .eggMode #eggBanner {
+        display: block;
+        position: absolute;
+        top: 26%;
+        width: 100%;
+        text-align: center;
+        color: #ffe070;
+        font: italic 1000 clamp(32px, 6vw, 74px) Arial;
+        text-shadow:
+          0 5px #bd572d,
+          0 8px #182b53;
+        opacity: 0;
+      }
+      .eggMode #eggBanner.pulse {
+        animation: eggPop 1.32s both;
+      }
+      @keyframes eggPop {
+        0% {
+          opacity: 0;
+          transform: scale(0.45);
+        }
+        14% {
+          opacity: 1;
+          transform: scale(1.14) rotate(-4deg);
+        }
+        30%,
+        77% {
+          opacity: 1;
+          transform: scale(1) rotate(-2deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-24px);
+        }
+      }
+      @media (max-width: 800px) {
+        #eggPanel {
+          transform-origin: top left;
+          transform: scale(0.75);
+        }
+      }
     </style>
   </head>
   <body>
     <div id="hud">
+      <div id="eggBanner">¡Modo huevo!</div>
+      <div class="box" id="eggPanel">
+        <small>¡MODO HUEVO!</small>
+        <div id="eggTime"></div>
+        <div id="eggGauge"><div id="eggFill"></div></div>
+        <div id="eggHint"></div>
+      </div>
       <div id="combo"></div>
       <div id="reward"></div>
       <div id="impact"></div>
@@ -493,7 +572,7 @@
     </div>
     <div id="cover">
       <article>
-        <small>V1.6 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
+        <small>V1.7 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
         <h1 id="title">EGGBOUND</h1>
         <div id="info">
           Cae sobre rivales y roba poderes. Busca plumas (+2) y cristales (+8).<br />Gana quien sume
@@ -512,8 +591,8 @@
           · poder &nbsp; Start · pausa
         </p>
         <p>
-          Cae desde arriba. Al perder, guía tu huevo con WASD o la palanca.<br />Tab / View ·
-          clasificación &nbsp; · &nbsp; Aterriza para recargar energía.
+          Como huevo, apunta y pulsa A o Espacio en cada brinco.<br />Tab / View · clasificación
+          &nbsp; · &nbsp; Aterriza para recargar energía.
         </p>
         <div id="mix">
           <label>Música <input type="range" id="music" value="60" /></label
