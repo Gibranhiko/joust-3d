@@ -3,6 +3,7 @@ import { badge, decorations, drawBadge } from './powerArt';
 import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
 import { rig } from './motion';
+import { valley, terrain, treasure, radius } from './valley';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -47,7 +48,7 @@ function piece(g: T.BufferGeometry, x: number, y: number, z: number, color: numb
 function cone(x: number, y: number, z: number, r: number, t: number, h: number, c: number, n = 10) {
   piece(new T.CylinderGeometry(t, r, h, n), x, y, z, c);
 }
-const edgeLimit = 88;
+const edgeLimit = radius - 2;
 const floating: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
 const pads: { x: number; y: number; z: number; r: number }[] = [];
 function island(x: number, y: number, z: number, r: number) {
@@ -72,23 +73,31 @@ function island(x: number, y: number, z: number, r: number) {
     scene.add(m);
   }
 }
-island(0, 0, 0, 90);
+island(0, 0, 0, radius);
 for (let i = 0; i < 16; i++) {
   const a = (i * tau) / 16,
     d = i % 2 ? 63 : 33;
   island(Math.sin(a) * d, i % 2 ? 10 : 16 + (i % 8) * 2, Math.cos(a) * d, i % 2 ? 11 : 9);
 }
-for (let i = 0; i < 115; i++) {
+
+island(0, 15, -87, 16);
+const world = valley(scene),
+  items = treasure(scene, pads);
+for (let i = 0; i < 185; i++) {
   const a = rand() * tau,
-    r = 12 + rand() * 75,
+    r = 13 + rand() * 94,
     x = Math.sin(a) * r,
     z = Math.cos(a) * r;
+
+  if ((z < -52 && Math.abs(x) < 23) || items.some(o => Math.hypot(o.p.x - x, o.p.z - z) < 3.2))
+    continue;
+  const base = terrain(x, z);
   const h = r > 70 ? 2 + rand() * 5 : 0.25 + rand() * 0.55;
-  cone(x, h * 0.36, z, h * 0.105, h * 0.09, h * 0.72, 0x944542);
+  cone(x, base + h * 0.36, z, h * 0.105, h * 0.09, h * 0.72, 0x944542);
   for (let j = 0; j < 3; j++)
     cone(
       x,
-      h * (0.68 + 0.28 * j),
+      base + h * (0.68 + 0.28 * j),
       z,
       h * (0.51 - j * 0.085),
       0,
@@ -99,7 +108,7 @@ for (let i = 0; i < 115; i++) {
 }
 for (let i = 0; i < 100; i++) {
   const a = i * 2.4,
-    d = 110 + rand() * 100;
+    d = 137 + rand() * 100;
   piece(
     new T.IcosahedronGeometry(1, 1).scale(19, 7, 11),
     Math.sin(a) * d,
@@ -250,7 +259,17 @@ const players = ['Tú', 'Cobre', 'Volt', 'Menta', 'Fénix', 'Lila', 'Pico', 'Sol
   me = players[0];
 type Rider = typeof me;
 
-const stats = { kills: 0, falls: 0, eggs: 0, best: 0, height: 0, uses: 0 };
+const stats = {
+  kills: 0,
+  falls: 0,
+  eggs: 0,
+  best: 0,
+  height: 0,
+  uses: 0,
+  plumes: 0,
+  crystals: 0,
+  explore: 0,
+};
 let reward = 0,
   shiftGround = false,
   finishTime = 0;
@@ -303,7 +322,7 @@ const eggs: {
   }[] = [],
   effects: { obj: T.Mesh; life: number; r: number }[] = [];
 function floor(p: T.Vector3, y = p.y) {
-  let h = 0;
+  let h = terrain(p.x, p.z);
   for (const a of pads)
     if (a.y <= y + 0.01 && a.y > h && Math.hypot(a.x - p.x, a.z - p.z) < a.r) h = a.y;
   return h;
@@ -476,10 +495,24 @@ function spawn(a: Rider, initial = false) {
 }
 function reset() {
   time = 300;
+  for (const item of items) {
+    item.wait = 0;
+    item.model.visible = true;
+  }
   el('points').textContent = '';
   el('combo').textContent = '';
   document.querySelectorAll('.pulse').forEach(item => item.classList.remove('pulse'));
-  Object.assign(stats, { kills: 0, falls: 0, eggs: 0, best: 0, height: 0, uses: 0 });
+  Object.assign(stats, {
+    kills: 0,
+    falls: 0,
+    eggs: 0,
+    best: 0,
+    height: 0,
+    uses: 0,
+    plumes: 0,
+    crystals: 0,
+    explore: 0,
+  });
   shiftGround = false;
   reward = finishTime = 0;
   keys.clear();
@@ -587,6 +620,21 @@ function power(a: Rider, dir: T.Vector3) {
 
 // Tops use the ground test. Resolve walls and ceilings separately.
 function walls(p: T.Vector3, oldY: number, height: number, radius: number, v: T.Vector3) {
+  if (oldY < 12.8 && p.z < -76)
+    for (const rock of world.pillars) {
+      const x = p.x - rock.x,
+        z = p.z - rock.z,
+        d = Math.hypot(x, z);
+      if (d < rock.r + radius) {
+        const nx = d ? x / d : 1,
+          nz = d ? z / d : 0,
+          inward = Math.min(0, v.x * nx + v.z * nz);
+        p.x = rock.x + nx * (rock.r + radius);
+        p.z = rock.z + nz * (rock.r + radius);
+        v.x -= nx * inward;
+        v.z -= nz * inward;
+      }
+    }
   for (const q of pads) {
     if (!q.y || oldY >= q.y - 0.01 || p.y + height <= q.y - 4) continue;
     const dx = p.x - q.x,
@@ -608,6 +656,7 @@ function walls(p: T.Vector3, oldY: number, height: number, radius: number, v: T.
   }
 }
 function blocked(a: T.Vector3, b: T.Vector3) {
+  if (Math.min(a.y, b.y) < 13 && world.occluded(a, b)) return true;
   return pads.some(q => {
     if (!q.y || Math.min(a.y, b.y) >= q.y - 0.01 || Math.max(a.y, b.y) < q.y - 4) return false;
     const t = T.MathUtils.clamp((q.y - 2 - a.y) / (b.y - a.y || 0.001), 0, 1);
@@ -699,13 +748,26 @@ function move(a: Rider, dt: number) {
         collect = true;
       }
     }
+
+    if (!collect) {
+      let best = a.i <= 2 ? 72 : 7;
+      for (const o of items) {
+        if (o.wait) continue;
+        const cost = p.distanceTo(o.p) / (o.gem ? 1.45 : 1);
+        if (cost < best) {
+          best = cost;
+          goal = o.p;
+          collect = true;
+        }
+      }
+    }
     dir.subVectors(goal, p);
     const dy = dir.y;
     dir.y = 0;
     const dist = dir.length();
 
     dir.normalize();
-    flap = dy > (collect ? 1 : -4) && a.energy > (a.ground ? 65 : 5) && dist < 35;
+    flap = dy > (collect ? 2.3 : -4) && a.energy > (a.ground ? 65 : 5) && dist < 35;
     dive = dist < 3 && dy < -2;
     if (dive && !a.dive) a.rest = 1 + rand();
     use =
@@ -774,7 +836,7 @@ function move(a: Rider, dt: number) {
     dust.emit(p, 0xffe5a2, 12, 2.8, 0.55);
     if (a === me && !a.meteor) sound('land');
   }
-  a.ground = p.y <= h && v.y <= 0;
+  a.ground = p.y <= h + (a.ground ? 0.21 : 0) && v.y <= 0;
   if (a.ground) {
     if (a === me && (keys.has('ShiftLeft') || keys.has('ShiftRight'))) shiftGround = true;
     p.y = h;
@@ -1006,6 +1068,29 @@ function step(dt: number) {
     }
   }
 
+  for (const o of items) {
+    if (o.wait > 0) {
+      o.wait = Math.max(0, o.wait - dt);
+      o.model.visible = o.wait === 0;
+      continue;
+    }
+    for (const a of players) {
+      if (a.dead || Math.hypot(a.p.x - o.p.x, a.p.y + 1.4 - o.p.y, a.p.z - o.p.z) > 2.55) continue;
+      const value = o.gem ? 8 : 2;
+      a.score += value;
+      o.wait = o.gem ? 57 : 36;
+      o.model.visible = false;
+      dust.emit(o.p, o.gem ? 0x78ffff : 0xffd12f, 16, 4, 0.47, 0, 0, a.p);
+      if (a === me) {
+        stats.explore += value;
+        if (o.gem) stats.crystals++;
+        else stats.plumes++;
+        sound(o.gem ? 'crystal' : 'feather', stats.plumes % 5);
+        tip(o.gem ? '+8 · Cristal celeste' : '+2 · Pluma dorada');
+      }
+      break;
+    }
+  }
   for (let i = absorbs.length - 1; i >= 0; i--) {
     const e = absorbs[i];
     e.age += dt;
@@ -1098,6 +1183,13 @@ function draw(t: number) {
     renderer.render(stage, endCam);
     return;
   }
+
+  world.update(t);
+  for (const o of items) {
+    if (o.wait) continue;
+    o.model.position.y = o.p.y + 0.21 * Math.sin(t * 3 + o.p.x);
+    o.model.rotation.y = t * 1.85 + o.p.z;
+  }
   marker.visible = false;
   let nearest = 10;
   for (const b of players) {
@@ -1168,6 +1260,7 @@ function draw(t: number) {
     p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
     p.z + Math.cos(yaw) * 10
   );
+  world.sight(cam.position, p);
   cam.lookAt(p.x - Math.sin(yaw) * 5, p.y + 1.1, p.z - Math.cos(yaw) * 5);
   floating.forEach((m, i) => {
     const a = pads[i + 1],
@@ -1236,11 +1329,16 @@ function draw(t: number) {
   ctx.rotate(yaw);
   function dot(x: number, z: number, r: number, c: string) {
     ctx.beginPath();
-    ctx.arc(x * 0.82, z * 0.82, r, 0, tau);
+    ctx.arc(x * 0.65, z * 0.65, r, 0, tau);
     ctx.fillStyle = c;
     ctx.fill();
   }
-  for (const a of pads.slice(1)) dot(a.x, a.z, a.r * 0.82, '#ffffff33');
+  for (const a of pads.slice(1)) dot(a.x, a.z, a.r * 0.65, '#ffffff33');
+
+  dot(0, -70, 5, '#24a5ea');
+  for (const o of items)
+    if (!o.wait && (!o.gem || o.p.distanceTo(me.p) < 23))
+      dot(o.p.x, o.p.z, o.gem ? 2.4 : 1.15, o.gem ? '#5bfcff' : '#ffdb55');
   for (const e of eggs) dot(e.obj.position.x, e.obj.position.z, 2, '#8df9fa');
   for (const a of players)
     if (!a.dead && a !== me) dot(a.p.x, a.p.z, 3, a === leader ? 'gold' : '#ff7860');
@@ -1280,6 +1378,10 @@ function results() {
     ['Mejor combo', stats.best],
     ['Poderes usados', stats.uses],
     ['Altura máxima', Math.round(stats.height) + ' m'],
+    ['Plumas', stats.plumes],
+    ['Cristales', stats.crystals],
+    ['Exploración', stats.explore + ' pts'],
+    ['Combate y huevos', me.score - stats.explore + ' pts'],
   ]
     .map(([label, value]) => '<div><strong>' + value + '</strong>' + label + '</div>')
     .join('');
@@ -1359,7 +1461,8 @@ function frame(now: number) {
     mode === 'play',
     drama > 0.37 || reward > 0.49,
     me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
-    time < 30
+    time < 30,
+    Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );
   while (mode === 'play' && dt > 0) {
     const part = Math.min(dt, 1 / 90);

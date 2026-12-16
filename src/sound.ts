@@ -4,7 +4,8 @@ let ctx: AudioContext,
   music: GainNode,
   filter: BiquadFilterNode,
   noise: AudioBuffer,
-  wind: GainNode;
+  wind: GainNode,
+  falls: GainNode;
 const slider = (id: string) => document.getElementById(id) as HTMLInputElement;
 const vol = (id: string) => Number(slider(id).value) / 100;
 for (const id of ['music', 'effects', 'rumble']) {
@@ -49,6 +50,11 @@ export function wake() {
     wind.gain.value = 0;
     low.frequency.value = 760;
     air.connect(low).connect(wind).connect(fx);
+    falls = ctx.createGain();
+    falls.gain.value = 0;
+    const rush = ctx.createBiquadFilter();
+    rush.frequency.value = 1700;
+    air.connect(rush).connect(falls).connect(fx);
     air.start();
     const track = new Audio(song);
     track.loop = true;
@@ -60,12 +66,13 @@ export function wake() {
 }
 let player: HTMLAudioElement;
 let pulse = -1;
-export function mix(play: boolean, slow: boolean, speed: number, last: boolean) {
+export function mix(play: boolean, slow: boolean, speed: number, last: boolean, water: number) {
   if (!ctx) return;
   const t = ctx.currentTime;
   fx.gain.setTargetAtTime(vol('effects'), t, 0.04);
   music.gain.setTargetAtTime(vol('music') * (play ? (slow ? 0.17 : 0.63) : 0.23), t, 0.055);
   filter.frequency.setTargetAtTime(play && !slow ? 15000 : 920, t, 0.045);
+  falls.gain.setTargetAtTime(play ? 0.25 * water : 0, t, 0.18);
   wind.gain.setTargetAtTime(play ? Math.min(0.29, speed * 0.006) : 0, t, 0.09);
   const beat = Math.floor((player.currentTime * 92) / 30);
   if (beat !== pulse && last && play) hiss(5300, 2400, 0.073, 0.075);
@@ -164,6 +171,12 @@ export function sound(name: string, id = 0, gain = 1) {
       break;
     case 'full':
       notes([587, 740], 0.065);
+      break;
+    case 'feather':
+      wave([587, 659, 740, 880, 988][id], 1175, 0.23, 0.16);
+      break;
+    case 'crystal':
+      notes([587, 880, 1175, 1480]);
       break;
     case 'pickup':
       notes(

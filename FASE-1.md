@@ -4,12 +4,12 @@ Con Node y las dependencias instaladas, usa `npm run dev`. La ruta principal abr
 
 ## Partida
 
-En cinco minutos compites con siete bots. Al chocar gana el jinete más alto. Si la diferencia es menor o igual a 0.7 m ambos se separan. Derribar da 10 puntos, o 20 si el rival lleva la corona. Cualquier jinete puede recoger el huevo por 5 puntos y sustituir su poder. Al reaparecer pierdes la habilidad y conservas los puntos.
+En cinco minutos compites con siete bots. Derriba al rival al descender sobre su casco. Los roces laterales hacen que ambos reboten. Derribar da 10 puntos, o 20 si el rival lleva la corona. Cualquier jinete puede recoger el huevo por 5 puntos y sustituir su poder. Al reaparecer pierdes la habilidad y conservas los puntos.
 
 - WASD para moverte. Ratón para dirigir la vista, Q y E para girar. Si el cursor queda libre, haz clic en el juego.
-- Mantén espacio para subir. Suelta para planear. Aterriza en tierra o plataformas para recuperar energía. Las plataformas permiten subir desde abajo.
+- Mantén espacio para subir. Suelta para planear. Aterriza en tierra o plataformas para recuperar energía. Las plataformas son sólidas. Rodea los bordes para subir.
 - Mantén Shift para picar y suelta para planear. El aro verde indica alineación horizontal dentro de 2.8 m. La cámara se inclina al picar y cede al movimiento manual. A mayor altura, mayor consumo de energía.
-- F o X activa el poder. Tornado tarda 4 s en recargar, Meteorito 3 s y Dash 2.5 s. El anillo indica la recarga. El poder permanece equipado hasta morir o cambiarlo. Si recoges otro huevo durante la acción, el último recogido se equipa al terminar. Un huevo igual restaura la carga. Tornado recupera menos energía a gran altura y te eleva. Meteorito se usa en el aire y golpea en un radio de ocho metros al aterrizar. Dash acelera en la dirección del movimiento.
+- F o X activa el poder. Tornado tarda 4 s en recargar, Meteorito 3 s y Dash 2.5 s. El anillo indica la recarga. El poder permanece equipado hasta morir o cambiarlo. Si recoges otro huevo durante la acción, el último recogido se equipa al terminar. Un huevo igual restaura la carga. Tornado recupera menos energía a gran altura y te eleva. Meteorito se usa en el aire y al aterrizar derriba hasta 3 m y empuja hasta 6 m. Dash acelera en la dirección del movimiento.
 - Mantén Tab o View para ver la clasificación. P pausa. Enter inicia o continúa.
 
 Con un mando Xbox, pulsa A para empezar. Palanca izquierda para moverte y derecha para la vista. R3 centra la cámara. RT o A para subir, LT o B para picar, X para activar tu poder y Start para pausar o continuar. Si desconectas el mando, se pausa la partida.
@@ -31,3 +31,13 @@ La música se genera con `node score.mjs Floating-Feathers.wav`. Para actualizar
 Alba es el búho marfil con bufanda coral. Camina con WASD o la palanca izquierda y mantén Shift o RB para correr. Aletea a velocidad de carrera para ganar impulso. Si despegas manteniendo Shift, suelta y vuelve a pulsar para picar.
 
 Cada derribo en el aire antes de aterrizar suma medio punto al multiplicador, desde ×1 hasta ×3. Los huevos siempre valen 5 puntos. El combo se pierde al aterrizar o caer derrotado. En la pausa, pulsa R o Y para reiniciar de cero. Al terminar, Enter o A comienza otra partida y Escape o B vuelve al menú. Las estadísticas son de la ronda actual.
+
+## Versión 1.5
+
+El contacto se comprueba durante la caída a una velocidad mínima de 3 m/s. El margen lateral es 1.45 m, o 1.85 m en picada, para todos los jinetes. Después de un choque lateral la pareja tiene 0.35 s de protección mutua. Meteorito marca en rojo el área de derribo y en naranja la de empuje.
+
+Los huevos salen a 15–18 m/s y pueden atraparse tras 0.39 s. Si te derriban, usa la palanca izquierda o WASD para desviar tu huevo hasta 1.45 s. Los bots también lo intentan. El huevo sigue disponible después y reapareces a los 2.4 s aunque lo atrapen antes.
+
+## Versión 1.6
+
+La arena mide 225 m de diámetro. Las 70 plumas doradas dan 2 puntos y vuelven a aparecer tras 36 s. Los 10 cristales valen 8 y tardan 57 s. El minimapa marca las plumas, los cristales cercanos y el lago de las cascadas. La pantalla final separa los puntos de exploración de los de combate y huevos.
