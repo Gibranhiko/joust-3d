@@ -25,3 +25,9 @@ Pulsa A o espacio para aletear hasta cinco veces por segundo. Mantén para el ri
 En el menú inicial y en pausa puedes ajustar la música, los efectos y la vibración. Si empiezas con mando y el navegador bloquea el audio, haz clic en el juego. La vibración requiere compatibilidad con dual-rumble.
 
 La música se genera con `node score.mjs Floating-Feathers.wav`. Para actualizar la pista del juego convierte el WAV a MP3 de 128 kb/s en `src/feathers.mp3` y vuelve a ejecutar `node portable.mjs`.
+
+## Versión 1.4
+
+Alba es el búho marfil con bufanda coral. Camina con WASD o la palanca izquierda y mantén Shift o RB para correr. Aletea a velocidad de carrera para ganar impulso. Si despegas manteniendo Shift, suelta y vuelve a pulsar para picar.
+
+Cada derribo en el aire antes de aterrizar suma medio punto al multiplicador, desde ×1 hasta ×3. Los huevos siempre valen 5 puntos. El combo se pierde al aterrizar o caer derrotado. En la pausa, pulsa R o Y para reiniciar de cero. Al terminar, Enter o A comienza otra partida y Escape o B vuelve al menú. Las estadísticas son de la ronda actual.

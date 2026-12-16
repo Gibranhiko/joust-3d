@@ -166,7 +166,22 @@ export function sound(name: string, id = 0, gain = 1) {
       notes([587, 740], 0.065);
       break;
     case 'pickup':
-      notes([440, 554, 659, 880]);
+      notes(
+        [
+          [392, 494, 587, 784],
+          [440, 554, 659, 880],
+          [494, 587, 740, 988],
+        ][id],
+        0.2
+      );
+      wave(660, 1460, 0.35, 0.1);
+      rumble();
+      break;
+    case 'combo':
+      notes(
+        [440, 660, 880].map(f => f * (1 + 0.13 * id)),
+        0.18
+      );
       break;
     case 'use':
       if (id === 0) {

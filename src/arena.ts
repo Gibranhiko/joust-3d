@@ -2,6 +2,7 @@
 import { badge, decorations, drawBadge } from './powerArt';
 import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
+import { rig } from './motion';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -148,7 +149,7 @@ function mesh(g: T.BufferGeometry, c: number) {
 }
 function rider(name: string, i: number) {
   const type = i % 3,
-    n = names[type],
+    n = i === 0 ? 'Alba' : names[type],
     body = models.getObjectByName(n)!.clone();
   body.scale.setScalar(0.78);
   scene.add(body);
@@ -193,6 +194,11 @@ function rider(name: string, i: number) {
     type,
     body,
     wings,
+    pose: rig(body, n),
+    stride: 0,
+    tuck: 0,
+    combo: 0,
+    celebrate: 0,
     art: decorations(body),
     crown,
     shadow,
@@ -220,6 +226,12 @@ function rider(name: string, i: number) {
 const players = ['Tú', 'Cobre', 'Volt', 'Menta', 'Fénix', 'Lila', 'Pico', 'Sol'].map(rider),
   me = players[0];
 type Rider = typeof me;
+
+const stats = { kills: 0, falls: 0, eggs: 0, best: 0, height: 0, uses: 0 };
+let reward = 0,
+  shiftGround = false,
+  finishTime = 0;
+const absorbs: { obj: T.Mesh; to: Rider; from: T.Vector3; age: number }[] = [];
 const cooldown = [4, 3, 2.5];
 function active(a: Rider) {
   return a.meteor || a.dash > 0 || a.tornado > 0;
@@ -229,14 +241,24 @@ function equip(a: Rider, id: number) {
   a.pending = -1;
   a.cd = 0;
   if (a === me && id >= 0) {
-    sound('pickup');
     flash('badge');
   }
 }
 function pickup(a: Rider, id: number) {
   if (active(a)) a.pending = id;
   else equip(a, id);
+
   a.score += 5;
+  a.celebrate = 0.34;
+  if (a === me) {
+    stats.eggs++;
+    sound('pickup', id);
+    if (!reward && drama < 0.37) {
+      reward = 0.76;
+      flash('reward');
+    }
+    burst(a.p, colors[id], 2.5);
+  }
   if (a === me) tip('+5 · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
 }
 
@@ -345,7 +367,10 @@ function poll() {
   pad.dive = !!(now & 2) || (g?.buttons[6]?.value ?? 0) > 0.25;
   if (!document.hasFocus()) return;
   if (mode !== 'play') {
-    if (pressed & 513) start(false);
+    if (mode === 'end' && finishTime < 0.4) return;
+    if (mode === 'end' && pressed & 2) menu();
+    else if (mode === 'pause' && pressed & 8) restart(false);
+    else if (pressed & 513) start(false);
     return;
   }
   if (pressed & 512) {
@@ -394,6 +419,9 @@ function spawn(a: Rider, initial = false) {
     d = initial ? 22 : 48;
   a.p.set(Math.sin(angle) * d, 0, Math.cos(angle) * d);
   a.v.setScalar(0);
+  a.body.rotation.set(0, angle + Math.PI, 0);
+  a.body.scale.setScalar(0.78);
+  a.stride = a.tuck = a.combo = a.celebrate = 0;
   Object.assign(a, {
     dead: 0,
     safe: initial ? 0 : 2,
@@ -421,6 +449,18 @@ function spawn(a: Rider, initial = false) {
 }
 function reset() {
   time = 300;
+  el('points').textContent = '';
+  el('combo').textContent = '';
+  document.querySelectorAll('.pulse').forEach(item => item.classList.remove('pulse'));
+  Object.assign(stats, { kills: 0, falls: 0, eggs: 0, best: 0, height: 0, uses: 0 });
+  shiftGround = false;
+  reward = finishTime = 0;
+  keys.clear();
+  for (const e of absorbs) dispose(e.obj);
+  absorbs.length = 0;
+  cam.fov = 64;
+  cam.updateProjectionMatrix();
+
   dust.clear();
   drama = 0;
   simTime = 0;
@@ -438,7 +478,18 @@ function reset() {
 }
 function kill(a: Rider, b: Rider) {
   if (b.dead || b.safe > 0) return;
-  const points = b === leader && b.score > 0 ? 20 : 10;
+
+  if (!a.ground) a.combo++;
+  const mult = Math.min(3, 1 + 0.5 * Math.max(0, a.combo - 1));
+  const points = (b === leader && b.score > 0 ? 20 : 10) * mult;
+  if (a === me) {
+    stats.kills++;
+    stats.best = Math.max(stats.best, a.combo);
+    if (a.combo > 1) sound('combo', Math.min(5, a.combo));
+  }
+  b.combo = 0;
+  if (b === me) stats.falls++;
+
   a.score += points;
   if (a !== me) a.rest = 1.5 + rand();
   b.dead = 2.4;
@@ -454,6 +505,7 @@ function kill(a: Rider, b: Rider) {
 
   if (a === me) {
     if (drama <= 0) {
+      reward = 0;
       drama = 0.82;
       sound('hit');
       flash('impact');
@@ -500,7 +552,10 @@ function power(a: Rider, dir: T.Vector3) {
   if (a === me) tip('');
   a.cd = cooldown[a.power];
   dust.emit(a.p, colors[a.power], 20, 4, 0.84, 0, 1);
-  if (a === me) sound('use', a.power);
+  if (a === me) {
+    stats.uses++;
+    sound('use', a.power);
+  }
 }
 
 function move(a: Rider, dt: number) {
@@ -541,7 +596,7 @@ function move(a: Rider, dt: number) {
     thrust = pad.thrust;
     stroke = (tap && beatAge >= 0.195) || (hold && beatAge >= 0.33);
     flap = thrust > 0.12;
-    dive = pad.dive || keys.has('ShiftLeft') || keys.has('ShiftRight');
+    dive = pad.dive || (!shiftGround && (keys.has('ShiftLeft') || keys.has('ShiftRight')));
     use = keys.delete('KeyF');
   } else {
     a.rest = Math.max(0, a.rest - dt);
@@ -597,7 +652,12 @@ function move(a: Rider, dt: number) {
     }
   }
   if (use) power(a, dir.lengthSq() ? dir : new V(-Math.sin(yaw), 0, -Math.cos(yaw)));
-  const speed = a === me ? 15 : 9;
+
+  const sprint =
+    a === me && a.ground && !!(buttons & 32 || keys.has('ShiftLeft') || keys.has('ShiftRight'));
+  const speed = a === me ? (a.ground ? (sprint ? 13 : 5) : 15) : 9;
+  const launch = sprint && (flap || stroke) && a.energy > 0 && Math.hypot(v.x, v.z) > 9;
+
   if (!a.dash) {
     const steer = a.ground ? 9 : dir.lengthSq() ? 5 : 2.1;
     v.x = T.MathUtils.damp(v.x, dir.x * speed, steer, dt);
@@ -624,6 +684,12 @@ function move(a: Rider, dt: number) {
       if (!a.ground) a.energy = Math.max(0, a.energy - dt * 3 * (cost - 1));
     }
   }
+
+  if (launch && !a.dash) {
+    v.y = Math.max(v.y, 12);
+    v.x *= 1.15;
+    v.z *= 1.15;
+  }
   const prev = p.y;
   p.addScaledVector(v, dt);
   const dist = Math.hypot(p.x, p.z);
@@ -636,13 +702,16 @@ function move(a: Rider, dt: number) {
   a.landing = Math.max(0, a.landing - dt);
   if (!a.ground && p.y <= h && v.y < -5) {
     a.landing = 0.22;
+    dust.emit(p, 0xffe5a2, 12, 2.8, 0.55);
     if (a === me && !a.meteor) sound('land');
   }
   a.ground = p.y <= h && v.y <= 0;
   if (a.ground) {
+    if (a === me && (keys.has('ShiftLeft') || keys.has('ShiftRight'))) shiftGround = true;
     p.y = h;
     v.y = 0;
-    a.energy = Math.min(100, a.energy + dt * 85);
+    a.energy = Math.min(100, a.energy + dt * (sprint ? 32 : 85));
+    a.combo = 0;
     if (a.meteor) {
       burst(p, 0xff5312, 8);
       dust.emit(p, 0xff9233, 65, 13, 1.25, 2);
@@ -671,14 +740,36 @@ function move(a: Rider, dt: number) {
     dust.emit(p, 0xe3faff, 1, 0.86, 0.43, 1, 1);
   if (a.power === 1 && !a.meteor && Math.random() < 0.55)
     dust.emit(p, Math.random() > 0.45 ? 0xff5611 : 0xffbd16, 2, 1.2, 0.8, 2, 3.53);
+
+  const pace = Math.hypot(v.x, v.z);
+  if (a.ground) {
+    a.stride += dt * Math.min(25, pace * 3.1);
+    if (pace > 9 && Math.random() < 0.23) dust.emit(p, 0xffe6ae, 1, 1.1, 0.43);
+  }
+  a.tuck = T.MathUtils.damp(a.tuck, a.ground || (p.y - h < 2 && v.y < 0) ? 0 : 1, 12, dt);
+  a.celebrate = Math.max(0, a.celebrate - dt);
+  if (a === me) stats.height = Math.max(stats.height, p.y);
   const r = a.body.rotation;
   r.order = 'YXZ';
   const delta = dir.lengthSq() ? Math.atan2(dir.x, dir.z) - r.y : 0;
   const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
   r.y += turn * (1 - Math.exp(-10 * dt));
   r.z = T.MathUtils.damp(r.z, a.ground ? 0 : -0.3 * Math.sin(turn), 7, dt);
-  r.x = T.MathUtils.damp(r.x, T.MathUtils.clamp(-v.y * 0.016, -0.24, 0.58), 8, dt);
-  a.body.scale.y = 0.78 - 0.1 * Math.sin((Math.PI * a.landing) / 0.22);
+  r.x = T.MathUtils.damp(
+    r.x,
+    a.ground ? Math.min(0.21, pace * 0.015) : T.MathUtils.clamp(-v.y * 0.016, -0.24, 0.58),
+    8,
+    dt
+  );
+
+  a.body.scale.y =
+    0.78 -
+    0.1 * Math.sin((Math.PI * a.landing) / 0.22) +
+    0.055 * Math.sin(a.celebrate * 18) +
+    (a.ground
+      ? 0.015 * Math.sin(3 * simTime) + 0.035 * Math.abs(Math.sin(a.stride)) * Math.min(1, pace / 4)
+      : 0);
+  a.body.scale.x = 0.78 + 0.06 * Math.sin((Math.PI * a.landing) / 0.22);
   if (a === me) {
     if (wasOn && !active(a)) {
       if (el('tip').textContent === 'Poder en uso') tip('');
@@ -764,16 +855,49 @@ function step(dt: number) {
       if (e.bounces === 2) dust.emit(p, colors[e.type], 1, 0.6, 0.54);
     }
     if (e.lock) continue;
-    const a = players.find(
-      b => !b.dead && Math.hypot(b.p.x - p.x, b.p.y + 1.25 - p.y, b.p.z - p.z) < 2.35
-    );
+
+    let nearest = 3.4,
+      a: Rider | undefined;
+    for (const b of players) {
+      if (b.dead) continue;
+      const distance = Math.hypot(b.p.x - p.x, b.p.y + 1.25 - p.y, b.p.z - p.z);
+      if (distance < nearest) {
+        nearest = distance;
+        a = b;
+      }
+    }
+    if (a && nearest > 2.35) {
+      p.x += (a.p.x - p.x) * dt * 6;
+      p.z += (a.p.z - p.z) * dt * 6;
+      p.y += (a.p.y + 1.25 - p.y) * dt * 6;
+      a = undefined;
+    }
     if (a) {
       pickup(a, e.type);
+      absorbs.push({ obj: e.obj, from: p.clone(), to: a, age: 0 });
+      e.obj.children[0].visible = false;
+      if (e.obj.material instanceof T.Material) {
+        e.obj.material.transparent = true;
+        e.obj.material.opacity = 0.65;
+      }
       dust.emit(p, colors[e.type], 26, 5, 0.49, 0, 0, a.p);
     }
     if (a || e.life <= 0) {
-      dispose(e.obj);
+      if (!a) dispose(e.obj);
       eggs.splice(i, 1);
+    }
+  }
+
+  for (let i = absorbs.length - 1; i >= 0; i--) {
+    const e = absorbs[i];
+    e.age += dt;
+    const k = Math.min(1, e.age / 0.23);
+    e.obj.position.lerpVectors(e.from, e.to.p, k);
+    e.obj.position.y += k * 1.05 + Math.sin(k * Math.PI) * 0.28;
+    e.obj.scale.setScalar((1 - k) * 0.9);
+    if (k >= 1) {
+      dispose(e.obj);
+      absorbs.splice(i, 1);
     }
   }
   for (let i = effects.length - 1; i >= 0; i--) {
@@ -824,7 +948,38 @@ const marker = new T.Mesh(
 marker.rotation.x = -Math.PI / 2;
 marker.renderOrder = 10;
 scene.add(marker);
+
+const stage = new T.Scene();
+stage.background = new T.Color(0x19345a);
+stage.add(sun.clone(), new T.HemisphereLight(0xffffff, 0xffdab9, 2));
+const mascot = models.getObjectByName('Alba')!.clone();
+const salute = rig(mascot, 'Alba');
+stage.add(mascot);
+const endCam = new T.PerspectiveCamera(38, 1, 0.1, 40);
 function draw(t: number) {
+  if (mode === 'end') {
+    const win = leader.score === me.score;
+    endCam.aspect = cam.aspect;
+    endCam.updateProjectionMatrix();
+
+    const free =
+      innerWidth > 800
+        ? document.querySelector('article')!.getBoundingClientRect().left
+        : innerWidth;
+    const distance = Math.max(10, (5.65 * innerHeight) / free / 0.69);
+    const offset = ((innerWidth - free) * 0.344 * distance) / innerHeight;
+    endCam.position.set(offset, 3.6, distance);
+    endCam.lookAt(offset, 2.7, 0);
+    mascot.rotation.y = 0.3 + 0.19 * Math.sin(t * 1.9);
+    mascot.position.y = win ? 0.53 * Math.abs(Math.sin(t * 5)) : 0.05 * Math.sin(t * 3);
+    salute(t, 0, 0, true, 0, 0, win);
+    for (const k of [0, 2]) {
+      const w = mascot.getObjectByName('Alba' + k)!;
+      w.position.y = 1.36 + Math.sin(t * (win ? 16 : 3)) * (win ? 0.4 : 0.09);
+    }
+    renderer.render(stage, endCam);
+    return;
+  }
   marker.visible = false;
   let nearest = 10;
   for (const b of players) {
@@ -851,16 +1006,29 @@ function draw(t: number) {
   for (const a of players) {
     const { p, body } = a;
     a.art(a.power, active(a), t);
-    body.visible = !a.dead && (!a.safe || Math.sin(t * 20) > -0.35);
-    a.wings.forEach(
-      (w, i) =>
-        (w.rotation.z =
-          (i ? 1 : -1) *
-          (a === me
+
+    const win = mode === 'end' && me.score === leader.score && a === me;
+    const pace = Math.hypot(a.v.x, a.v.z);
+    a.pose(t + a.i, a.stride, pace, a.ground, a.tuck, Math.sin(a.celebrate * 9.24), win);
+    body.visible = a.dead > 2.29 || (!a.dead && (!a.safe || Math.sin(t * 20) > -0.35));
+    if (a.dead > 2.29) {
+      const f = (a.dead - 2.29) / 0.11;
+      body.scale.set(1.1 - 0.32 * f, 0.12 + 0.66 * f, 1.1 - 0.32 * f);
+    }
+
+    const wing = win
+      ? Math.sin(t * 19) * 0.75
+      : a.dive
+        ? -0.93
+        : a.ground
+          ? -0.56 - 0.024 * pace + 0.06 * Math.sin(t * 4)
+          : a === me
             ? beatAge < 0.21
               ? Math.sin(beatAge * 30) * 0.82
               : 0.08 * Math.sin(t * 4)
-            : Math.sin(t * (a.ground ? 4 : 16)) * (a.ground ? 0.12 : 0.58)))
+            : Math.sin(t * 16) * 0.58;
+    a.wings.forEach(
+      (w, i) => (w.rotation.z = (i ? 1 : -1) * (wing + 0.4 * Math.sin(a.celebrate * 10)))
     );
     a.crown.visible = a === leader && a.score > 0 && !a.dead;
     a.crown.position.copy(p);
@@ -889,7 +1057,10 @@ function draw(t: number) {
     m.material.depthWrite = !blocked;
   });
   if (drama > 0.52) cam.position.y += Math.sin(drama * 112) * (drama - 0.52) * 0.49;
+
   renderer.render(scene, cam);
+  el('combo').textContent =
+    me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + Math.min(3, 1 + 0.5 * (me.combo - 1)) : '';
   const secs = Math.ceil(time);
   el('clock').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
   el('energy').style.width = me.energy + '%';
@@ -949,6 +1120,47 @@ function draw(t: number) {
   dot(p.x, p.z, 5, 'white');
   ctx.restore();
 }
+
+const intro = el('info').innerHTML;
+function menu() {
+  reset();
+  mode = 'start';
+  document.body.classList.remove('results');
+  el('title').textContent = 'EGGBOUND';
+  el('info').innerHTML = intro;
+  el('play').textContent = 'JUGAR ▸';
+  el('alternate').hidden = true;
+}
+function restart(mouse: boolean) {
+  reset();
+  start(mouse);
+}
+el('alternate').onclick = () => {
+  if (mode === 'end') menu();
+  else if (mode === 'pause') restart(true);
+};
+function results() {
+  document.body.classList.add('results');
+  const place = 1 + players.filter(a => a.score > me.score).length;
+  const tie = players.some(a => a !== me && a.score === me.score);
+  if (tie && place === 1) el('title').textContent = '¡EMPATE!';
+  el('info').innerHTML = '<b>#' + place + ' de 8</b> &nbsp; / &nbsp; ' + me.score + ' puntos';
+  el('table').innerHTML = ranking(true);
+  el('totals').innerHTML = [
+    ['Derribos', stats.kills],
+    ['Caídas', stats.falls],
+    ['Huevos', stats.eggs],
+    ['Mejor combo', stats.best],
+    ['Poderes usados', stats.uses],
+    ['Altura máxima', Math.round(stats.height) + ' m'],
+  ]
+    .map(([label, value]) => '<div><strong>' + value + '</strong>' + label + '</div>')
+    .join('');
+  el('suggest').textContent =
+    place === 1
+      ? '¿Defiendes la corona en otra ronda?'
+      : '¿Otra ronda para superar tus ' + me.score + ' puntos?';
+}
 function pause(end = false) {
   mode = end ? 'end' : 'pause';
   keys.clear();
@@ -962,10 +1174,15 @@ function pause(end = false) {
     : 'PAUSA';
   el('info').textContent =
     'Líder · ' + leader.name + ' (' + leader.score + ')    /    Tus puntos · ' + me.score;
-  el('play').textContent = end ? 'OTRA PARTIDA' : 'CONTINUAR';
+
+  el('play').textContent = end ? 'OTRA PARTIDA  ·  A' : 'CONTINUAR';
+  el('alternate').hidden = false;
+  el('alternate').textContent = end ? 'MENÚ  ·  B' : 'REINICIAR  ·  Y';
+  if (end) results();
+  document.querySelector('article')!.scrollTop = 0;
 }
 function start(mouse: boolean) {
-  if (mode === 'end') reset();
+  if (mode === 'end') menu();
   wake();
   mode = 'play';
   el('cover').hidden = true;
@@ -976,15 +1193,19 @@ window.addEventListener('pointerdown', wake, { once: true });
 window.addEventListener('keydown', wake, { once: true });
 window.onkeydown = e => {
   if (e.repeat) return;
+  if (e.code.startsWith('Shift')) shiftGround = me.ground;
   if (e.code === 'KeyP' && mode === 'play') pause();
   else if (mode === 'play') {
     if (e.code === 'Tab') e.preventDefault();
     if (e.code === 'Space' && !me.dead) keys.add('flap');
     if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
-  } else if (e.code === 'Enter') el('play').click();
+  } else if (mode === 'end' && e.code === 'Escape') menu();
+  else if (mode === 'pause' && e.code === 'KeyR') restart(true);
+  else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) el('play').click();
 };
 window.onkeyup = e => {
   if (e.code !== 'KeyF') keys.delete(e.code);
+  if (!keys.has('ShiftLeft') && !keys.has('ShiftRight')) shiftGround = false;
 };
 window.onblur = () => {
   if (mode === 'play') pause();
@@ -1000,23 +1221,43 @@ renderer.domElement.onclick = () => {
   if (mode === 'play') renderer.domElement.requestPointerLock?.()?.catch(() => {});
 };
 reset();
-let last = performance.now();
+let last = performance.now(),
+  lastEnd = last;
 function frame(now: number) {
   let dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   poll();
 
-  mix(mode === 'play', drama > 0.37, me.dead || me.ground ? 0 : Math.max(0, -me.v.y), time < 30);
+  mix(
+    mode === 'play',
+    drama > 0.37 || reward > 0.49,
+    me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
+    time < 30
+  );
   while (mode === 'play' && dt > 0) {
     const part = Math.min(dt, 1 / 90);
 
     const age = 0.82 - drama;
     drama = Math.max(0, drama - part);
+
+    const grab = 0.76 - reward;
+    reward = Math.max(0, reward - part);
+    if (grab < 0.055) {
+      dt -= part;
+      continue;
+    }
+    if (grab < 0.36) {
+      step(part * (grab < 0.21 ? 0.44 : 0.44 + (0.56 * (grab - 0.21)) / 0.15));
+      dt -= part;
+      continue;
+    }
     if (age >= 0.07)
       step(part * (age < 0.3 ? 0.35 : age < 0.45 ? 0.35 + (0.65 * (age - 0.3)) / 0.15 : 1));
     dt -= part;
   }
-  draw(simTime);
+  if (mode === 'end') finishTime += (now - lastEnd) / 1000;
+  lastEnd = now;
+  draw(simTime + finishTime);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
