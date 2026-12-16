@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { badge, decorations, drawBadge } from './powerArt';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -177,6 +178,7 @@ function rider(name: string, i: number) {
     type,
     body,
     wings,
+    art: decorations(body),
     crown,
     shadow,
     p: body.position,
@@ -184,6 +186,8 @@ function rider(name: string, i: number) {
     score: 0,
     energy: 100,
     power: -1,
+    pending: -1,
+    tornado: 0,
     cd: 0,
     dead: 0,
     safe: 0,
@@ -201,6 +205,23 @@ function rider(name: string, i: number) {
 const players = ['Tú', 'Cobre', 'Volt', 'Menta', 'Fénix', 'Lila', 'Pico', 'Sol'].map(rider),
   me = players[0];
 type Rider = typeof me;
+const cooldown = [4, 3, 2.5];
+function active(a: Rider) {
+  return a.meteor || a.dash > 0 || a.tornado > 0;
+}
+function equip(a: Rider, id: number) {
+  a.power = id;
+  a.pending = -1;
+  a.cd = 0;
+  if (a === me && id >= 0) beep(760);
+}
+function pickup(a: Rider, id: number) {
+  if (active(a)) a.pending = id;
+  else equip(a, id);
+  a.score += 5;
+  if (a === me) tip('+5 · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
+}
+
 const eggs: { obj: T.Mesh; type: number; life: number; vy: number }[] = [],
   effects: { obj: T.Mesh; life: number; r: number }[] = [];
 function floor(p: T.Vector3, y = p.y) {
@@ -212,6 +233,7 @@ function floor(p: T.Vector3, y = p.y) {
 function drop(p: T.Vector3, type: number) {
   const obj = mesh(new T.SphereGeometry(0.85, 14, 12), colors[type]);
   obj.scale.y = 1.35;
+  obj.add(badge(type));
   obj.position.copy(p);
   obj.position.y += 1.25;
   eggs.push({ obj, type, life: 19, vy: 3 });
@@ -260,9 +282,6 @@ function poll() {
     el('controller').textContent = g
       ? 'MANDO CONECTADO · A / START para jugar'
       : 'Mando Xbox · pulsa A para conectar';
-    el('hints').textContent = g
-      ? 'RT · ALETEO   LT · PICADA   X · PODER   START · PAUSA'
-      : 'ESPACIO · ALETEO   SHIFT · PICADA   F · PODER   P · PAUSA';
   }
   [pad.x, pad.z] = stick(g, 0);
   [pad.turn, pad.look] = stick(g, 2);
@@ -277,7 +296,7 @@ function poll() {
     pause();
     return;
   }
-  if (pressed & 4) keys.add('KeyF');
+  if (!me.dead && pressed & 4) keys.add('KeyF');
   if (pressed & 2048) {
     yaw = Math.PI + me.body.rotation.y;
     pitch = 0.38;
@@ -317,6 +336,8 @@ function spawn(a: Rider, initial = false) {
     energy: 100,
     cd: 0,
     power: -1,
+    pending: -1,
+    tornado: 0,
     ground: true,
     dive: false,
     meteor: false,
@@ -352,14 +373,30 @@ function kill(a: Rider, b: Rider) {
   a.score += points;
   if (a !== me) a.rest = 1.5 + rand();
   b.dead = 2.4;
+  if (b === me) keys.delete('KeyF');
   drop(b.p, b.power < 0 ? b.type : b.power);
+  equip(b, -1);
+  b.meteor = false;
+  b.dive = false;
+  b.tornado = b.dash = 0;
   burst(b.p, 0xffbd27);
   if (a === me) tip('+' + points + ' · Derribaste a ' + b.name);
   if (b === me) tip(a.name + ' te derribó · Regresas en 2 s');
 }
+function seconds(n: number) {
+  return (Math.ceil(n * 10) / 10).toFixed(1) + ' s';
+}
 function power(a: Rider, dir: T.Vector3) {
-  if (a.cd > 0 || a.power < 0 || a.dead) return;
+  if (a.dead) return;
+  if (a.power < 0 || active(a) || a.cd > 0) {
+    if (a === me)
+      tip(
+        a.power < 0 ? 'Come un huevo' : active(a) ? 'Poder en uso' : 'Recarga · ' + seconds(a.cd)
+      );
+    return;
+  }
   if (a.power === 0) {
+    a.tornado = 0.5;
     a.v.y = 33;
     a.energy = Math.max(a.energy, 100 / drain(a.p.y));
     a.dive = false;
@@ -376,10 +413,11 @@ function power(a: Rider, dir: T.Vector3) {
   }
   if (a.power === 2) {
     a.dash = 0.27;
-    a.v.copy(dir).multiplyScalar(52);
+    a.dive = false;
+    a.v.copy(dir).normalize().multiplyScalar(52);
     a.v.y = 3;
   }
-  a.cd = 4;
+  a.cd = cooldown[a.power];
   burst(a.p, colors[a.power]);
   if (a === me) beep(820);
 }
@@ -393,8 +431,13 @@ function move(a: Rider, dt: number) {
   const { v, p } = a,
     dir = new V();
   a.safe = Math.max(0, a.safe - dt);
+
+  const oldCd = a.cd;
   a.cd = Math.max(0, a.cd - dt);
+  if (oldCd > 0 && !a.cd && a === me) beep(760);
+  a.tornado = Math.max(0, a.tornado - dt);
   a.dash = Math.max(0, a.dash - dt);
+  if (!active(a) && a.pending >= 0) equip(a, a.pending);
   let thrust = 1;
   let flap: boolean, dive: boolean, use: boolean;
   if (a === me) {
@@ -503,6 +546,7 @@ function move(a: Rider, dt: number) {
     }
     a.meteor = false;
     a.dive = false;
+    if (!active(a) && a.pending >= 0) equip(a, a.pending);
   }
 
   const r = a.body.rotation;
@@ -561,11 +605,8 @@ function step(dt: number) {
       b => !b.dead && Math.hypot(b.p.x - p.x, b.p.y + 1.25 - p.y, b.p.z - p.z) < 2.35
     );
     if (a) {
-      a.power = e.type;
-      a.cd = 0;
-      a.score += 5;
+      pickup(a, e.type);
       burst(p, colors[e.type]);
-      if (a === me) tip('+5 · ' + powers[e.type] + (pad.active ? ' · Pulsa X' : ' · Pulsa F'));
     }
     if (a || e.life <= 0) {
       dispose(e.obj);
@@ -646,6 +687,7 @@ function draw(t: number) {
 
   for (const a of players) {
     const { p, body } = a;
+    a.art(a.power, active(a), t);
     body.visible = !a.dead && (!a.safe || Math.sin(t * 20) > -0.35);
     a.wings.forEach(
       (w, i) =>
@@ -680,17 +722,44 @@ function draw(t: number) {
   const secs = Math.ceil(time);
   el('clock').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
   el('energy').style.width = me.energy + '%';
-  el('power').textContent =
-    (me.power < 0
-      ? 'Come un huevo para ganar un poder'
-      : powers[me.power] +
-        (me.cd ? ' · ' + me.cd.toFixed(1) + ' s' : pad.active ? ' · X listo' : ' · F listo')) +
-    '    |    ' +
-    Math.round(p.y) +
-    ' m' +
-    (p.y > 25 ? ' · Aire fino ×' + drain(p.y).toFixed(1) : '');
+
+  const id = me.power,
+    running = active(me),
+    wait = me.cd > 0;
+  const state =
+    id < 0
+      ? 'Come un huevo'
+      : running
+        ? 'En uso'
+        : wait
+          ? 'Recarga · ' + seconds(me.cd)
+          : id === 1 && me.ground
+            ? 'Solo en vuelo'
+            : 'Listo';
+  el('power').textContent = powers[id] ?? 'Sin poder';
+  el('state').textContent = state;
+  el('state').style.color = state === 'Listo' ? '#65ffca' : '#ffe18f';
+  el('action').textContent = pad.active ? 'X' : 'F';
+  el('alt').textContent = Math.round(p.y) + ' m' + (p.y > 25 ? ' · ×' + drain(p.y).toFixed(1) : '');
+  el('fuel').textContent = Math.ceil(me.energy) + '%';
   el('energy').style.background = p.y > 25 ? '#ffc358' : '#5af4ce';
-  el('board').innerHTML = '<small>CLASIFICACIÓN</small>' + ranking(mode !== 'play');
+  drawBadge(
+    el('badge') as HTMLCanvasElement,
+    id,
+    id < 0 ? 0 : 1 - me.cd / cooldown[id],
+    running,
+    t
+  );
+  const full = mode !== 'play' || keys.has('Tab') || !!(buttons & 256);
+  const rank =
+    players
+      .slice()
+      .sort((a, b) => b.score - a.score)
+      .indexOf(me) + 1;
+  el('board').classList.toggle('full', full);
+  el('board').innerHTML = full
+    ? '<small>CLASIFICACIÓN</small>' + ranking(true)
+    : '<b>#' + rank + '</b> · ' + me.score + ' pts';
   ctx.clearRect(0, 0, 152, 152);
   ctx.save();
   ctx.translate(76, 76);
@@ -734,10 +803,14 @@ el('play').onclick = () => start(true);
 window.onkeydown = e => {
   if (e.repeat) return;
   if (e.code === 'KeyP' && mode === 'play') pause();
-  else if (mode === 'play') keys.add(e.code);
-  else if (e.code === 'Enter') el('play').click();
+  else if (mode === 'play') {
+    if (e.code === 'Tab') e.preventDefault();
+    if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
+  } else if (e.code === 'Enter') el('play').click();
 };
-window.onkeyup = e => keys.delete(e.code);
+window.onkeyup = e => {
+  if (e.code !== 'KeyF') keys.delete(e.code);
+};
 window.onblur = () => {
   if (mode === 'play') pause();
 };

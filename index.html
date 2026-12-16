@@ -43,11 +43,24 @@
         padding: 7px 23px;
         font-variant-numeric: tabular-nums;
       }
+
       #board {
-        left: 20px;
-        top: 18px;
-        min-width: 177px;
-        line-height: 1.55;
+        right: 20px;
+        top: 164px;
+        text-align: center;
+        width: 136px;
+        line-height: 1.5;
+        padding: 6px;
+        font-size: 14px;
+      }
+      #board.full {
+        width: 180px;
+        text-align: left;
+        padding: 12px 16px;
+      }
+      #radar {
+        width: 136px;
+        height: 136px;
       }
       small {
         letter-spacing: 2px;
@@ -69,12 +82,43 @@
         border: 2px solid #fffc;
         border-radius: 50%;
       }
+
       #status {
-        bottom: 22px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(480px, 95vw);
-        text-align: center;
+        top: 18px;
+        left: 18px;
+        width: 206px;
+        padding: 12px 14px;
+      }
+      #item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #badge {
+        width: 52px;
+        height: 52px;
+      }
+      #power {
+        font-size: 17px;
+        font-weight: 900;
+      }
+      #state {
+        font-size: 12px;
+      }
+      #action {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        border: 1px solid #bcccec;
+        border-radius: 6px;
+        padding: 1px 5px;
+        font-size: 11px;
+      }
+      #stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #c3e6ff;
       }
       #bar {
         background: #344564;
@@ -89,7 +133,9 @@
       }
       #tip {
         left: 50%;
-        top: 17%;
+        top: 80px;
+        font-size: 13px;
+        padding: 6px 10px;
         transform: translateX(-50%);
         white-space: nowrap;
         color: #ffe167;
@@ -156,6 +202,37 @@
           font-size: 12px;
         }
       }
+
+      @media (max-width: 800px), (max-height: 560px) {
+        #status {
+          transform: scale(0.8);
+          transform-origin: top left;
+          left: 8px;
+          top: 8px;
+        }
+        #radar {
+          right: 8px;
+          top: 8px;
+          width: 94px;
+          height: 94px;
+        }
+        #board {
+          right: 8px;
+          top: 108px;
+          width: 94px;
+          font-size: 11px;
+        }
+        #clock {
+          font-size: 18px;
+          padding: 5px 12px;
+          top: 8px;
+        }
+        #tip {
+          top: 54px;
+          max-width: 33vw;
+          white-space: normal;
+        }
+      }
     </style>
   </head>
   <body>
@@ -165,16 +242,23 @@
       <canvas width="152" height="152" id="radar"></canvas>
       <div id="tip"></div>
       <div class="box" id="status">
-        <div id="power"></div>
+        <div id="item">
+          <canvas id="badge" width="128" height="128"></canvas>
+          <div>
+            <div id="power"></div>
+            <div id="state"></div>
+          </div>
+          <div id="action"></div>
+        </div>
         <div id="bar"><div id="energy"></div></div>
-        <small id="hints"
-          >ESPACIO · ALETEO &nbsp; SHIFT · PICADA &nbsp; F · PODER &nbsp; P · PAUSA</small
-        >
+        <div id="stats">
+          <span>Energía <span id="fuel"></span></span><span id="alt"></span>
+        </div>
       </div>
     </div>
     <div id="cover">
       <article>
-        <small>V1.1 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
+        <small>V1.2 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
         <h1 id="title">EGGBOUND</h1>
         <div id="info">
           Cae sobre tus rivales y come sus huevos para robar poderes.<br />Gana quien sume más
@@ -192,7 +276,10 @@
           &nbsp; R3 · centrar<br />RT / A · subir &nbsp; LT / B · picada &nbsp; X · poder &nbsp;
           Start · pausa
         </p>
-        <p>Aro verde · ¡pica ahora! Suelta para planear.<br />Aterriza para recargar energía.</p>
+        <p>
+          Aro verde · ¡pica ahora! Suelta para planear.<br />Tab / View · clasificación &nbsp; ·
+          &nbsp; Aterriza para recargar energía.
+        </p>
         <button id="play">JUGAR &nbsp; ▸</button>
       </article>
     </div>
