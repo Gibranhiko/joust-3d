@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import { badge, decorations, drawBadge } from './powerArt';
+import { wake, mix, sound } from './sound';
+import { sparks } from './sparks';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -161,6 +163,19 @@ function rider(name: string, i: number) {
   });
   const crown = new T.Group();
   scene.add(crown);
+  crown.scale.setScalar(0.72);
+  const star = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5 + Math.PI / 2,
+      r = i % 2 ? 0.24 : 0.52;
+    star.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  const emblem = new T.Mesh(
+    new T.ShapeGeometry(star),
+    new T.MeshBasicMaterial({ color: 0xffed51, side: T.DoubleSide })
+  );
+  emblem.position.y = 0.89;
+  crown.add(emblem);
   for (let j = 0; j < 6; j++) {
     const tooth = mesh(new T.ConeGeometry(0.34, 0.79, 5), 0xffb000);
     tooth.position.set(0.46 * Math.cos((j * tau) / 6), 0, 0.46 * Math.sin((j * tau) / 6));
@@ -213,7 +228,10 @@ function equip(a: Rider, id: number) {
   a.power = id;
   a.pending = -1;
   a.cd = 0;
-  if (a === me && id >= 0) beep(760);
+  if (a === me && id >= 0) {
+    sound('pickup');
+    flash('badge');
+  }
 }
 function pickup(a: Rider, id: number) {
   if (active(a)) a.pending = id;
@@ -222,7 +240,21 @@ function pickup(a: Rider, id: number) {
   if (a === me) tip('+5 · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
 }
 
-const eggs: { obj: T.Mesh; type: number; life: number; vy: number }[] = [],
+const dust = sparks(scene);
+let drama = 0,
+  beatAge = 1,
+  simTime = 0,
+  warning = 0;
+const eggs: {
+    obj: T.Mesh;
+    type: number;
+    life: number;
+    vy: number;
+    vx: number;
+    vz: number;
+    lock: number;
+    bounces: number;
+  }[] = [],
   effects: { obj: T.Mesh; life: number; r: number }[] = [];
 function floor(p: T.Vector3, y = p.y) {
   let h = 0;
@@ -230,13 +262,37 @@ function floor(p: T.Vector3, y = p.y) {
     if (a.y <= y + 0.01 && a.y > h && Math.hypot(a.x - p.x, a.z - p.z) < a.r) h = a.y;
   return h;
 }
-function drop(p: T.Vector3, type: number) {
+function drop(p: T.Vector3, type: number, source?: Rider) {
   const obj = mesh(new T.SphereGeometry(0.85, 14, 12), colors[type]);
   obj.scale.y = 1.35;
   obj.add(badge(type));
   obj.position.copy(p);
   obj.position.y += 1.25;
-  eggs.push({ obj, type, life: 19, vy: 3 });
+
+  let heading = 0;
+  if (source) {
+    const d = source.v;
+    heading =
+      (Math.hypot(p.x, p.z) > 78
+        ? Math.atan2(-p.z, -p.x)
+        : Math.hypot(d.x, d.z) > 1
+          ? Math.atan2(d.z, d.x)
+          : Math.atan2(p.z - source.p.z, p.x - source.p.x)) +
+      (rand() - 0.5) * 1.45;
+    dust.emit(obj.position, colors[type], 34, 6, 0.67);
+    dust.emit(obj.position, 0xfff7ce, 24, 7, 0.85, 1);
+  }
+  const speed = source ? 7.2 + rand() * 1.8 : 0;
+  eggs.push({
+    obj,
+    type,
+    life: 19,
+    vy: source ? 5 + rand() * 3 : 0,
+    vx: speed * Math.cos(heading),
+    vz: speed * Math.sin(heading),
+    lock: source ? 0.49 : 0,
+    bounces: source ? 2 : 0,
+  });
 }
 function burst(p: T.Vector3, c: number, r = 3) {
   const obj = mesh(new T.TorusGeometry(1, 0.052, 6, 30), c);
@@ -285,7 +341,7 @@ function poll() {
   }
   [pad.x, pad.z] = stick(g, 0);
   [pad.turn, pad.look] = stick(g, 2);
-  pad.thrust = now & 1 ? 1 : (g?.buttons[7]?.value ?? 0);
+  pad.thrust = g?.buttons[7]?.value ?? 0;
   pad.dive = !!(now & 2) || (g?.buttons[6]?.value ?? 0) > 0.25;
   if (!document.hasFocus()) return;
   if (mode !== 'play') {
@@ -296,6 +352,7 @@ function poll() {
     pause();
     return;
   }
+  if (!me.dead && pressed & 1) keys.add('flap');
   if (!me.dead && pressed & 4) keys.add('KeyF');
   if (pressed & 2048) {
     yaw = Math.PI + me.body.rotation.y;
@@ -307,23 +364,30 @@ function drain(h: number) {
   const t = Math.max(0, (h - 15) / 15);
   return 1 + 0.27 * t * t + 0.16 * t * t * t;
 }
-let audio: AudioContext;
-function beep(hz: number) {
-  if (!audio) return;
-  const o = audio.createOscillator(),
-    g = audio.createGain();
-  o.frequency.value = hz;
-  o.connect(g);
-  g.connect(audio.destination);
-  g.gain.value = 0.07;
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.18);
-  o.start();
-  o.stop(audio.currentTime + 0.2);
+
+function flash(id: string) {
+  const item = el(id);
+  item.classList.remove('pulse');
+  void item.offsetWidth;
+  item.classList.add('pulse');
+}
+function deny(text: string) {
+  tip(text);
+  notice = 0.58;
+  if (warning <= 0) {
+    flash('item');
+    sound(me.power < 0 ? 'empty' : 'deny');
+    warning = 0.25;
+  }
+}
+function ready() {
+  if (el('tip').textContent === 'Poder recargando') tip('');
+  flash('badge');
+  sound('ready', me.power);
 }
 function tip(t: string) {
   el('tip').textContent = t;
   notice = 2;
-  beep(530);
 }
 function spawn(a: Rider, initial = false) {
   const angle = initial ? (a.i * tau) / players.length : rand() * tau,
@@ -347,6 +411,8 @@ function spawn(a: Rider, initial = false) {
     landing: 0,
   });
   if (a === me) {
+    beatAge = 1;
+    keys.delete('flap');
     yaw = angle;
     pitch = 0.38;
     assist = 0;
@@ -355,6 +421,9 @@ function spawn(a: Rider, initial = false) {
 }
 function reset() {
   time = 300;
+  dust.clear();
+  drama = 0;
+  simTime = 0;
   leader = me;
   notice = 0;
   el('tip').textContent = '';
@@ -373,13 +442,26 @@ function kill(a: Rider, b: Rider) {
   a.score += points;
   if (a !== me) a.rest = 1.5 + rand();
   b.dead = 2.4;
-  if (b === me) keys.delete('KeyF');
-  drop(b.p, b.power < 0 ? b.type : b.power);
+  if (b === me) {
+    keys.delete('KeyF');
+    keys.delete('flap');
+  }
+  drop(b.p, b.power < 0 ? b.type : b.power, a);
   equip(b, -1);
   b.meteor = false;
   b.dive = false;
   b.tornado = b.dash = 0;
-  burst(b.p, 0xffbd27);
+
+  if (a === me) {
+    if (drama <= 0) {
+      drama = 0.82;
+      sound('hit');
+      flash('impact');
+    }
+    el('points').textContent = '+' + points;
+    flash('points');
+  }
+  if (b === me) sound('lost');
   if (a === me) tip('+' + points + ' · Derribaste a ' + b.name);
   if (b === me) tip(a.name + ' te derribó · Regresas en 2 s');
 }
@@ -390,9 +472,7 @@ function power(a: Rider, dir: T.Vector3) {
   if (a.dead) return;
   if (a.power < 0 || active(a) || a.cd > 0) {
     if (a === me)
-      tip(
-        a.power < 0 ? 'Come un huevo' : active(a) ? 'Poder en uso' : 'Recarga · ' + seconds(a.cd)
-      );
+      deny(a.power < 0 ? 'Come un huevo' : active(a) ? 'Poder en uso' : 'Poder recargando');
     return;
   }
   if (a.power === 0) {
@@ -404,7 +484,7 @@ function power(a: Rider, dir: T.Vector3) {
   }
   if (a.power === 1) {
     if (a.ground) {
-      if (a === me) tip('Despega antes de usar Meteorito');
+      if (a === me) deny('↑ Necesitas volar');
       return;
     }
     a.meteor = true;
@@ -417,9 +497,10 @@ function power(a: Rider, dir: T.Vector3) {
     a.v.copy(dir).normalize().multiplyScalar(52);
     a.v.y = 3;
   }
+  if (a === me) tip('');
   a.cd = cooldown[a.power];
-  burst(a.p, colors[a.power]);
-  if (a === me) beep(820);
+  dust.emit(a.p, colors[a.power], 20, 4, 0.84, 0, 1);
+  if (a === me) sound('use', a.power);
 }
 
 function move(a: Rider, dt: number) {
@@ -432,13 +513,17 @@ function move(a: Rider, dt: number) {
     dir = new V();
   a.safe = Math.max(0, a.safe - dt);
 
-  const oldCd = a.cd;
+  const oldCd = a.cd,
+    wasOn = active(a),
+    oldPower = a.power,
+    oldEnergy = a.energy;
   a.cd = Math.max(0, a.cd - dt);
-  if (oldCd > 0 && !a.cd && a === me) beep(760);
+  if (oldCd > 0 && !a.cd && a === me) ready();
   a.tornado = Math.max(0, a.tornado - dt);
   a.dash = Math.max(0, a.dash - dt);
   if (!active(a) && a.pending >= 0) equip(a, a.pending);
-  let thrust = 1;
+  let thrust = 1,
+    stroke = false;
   let flap: boolean, dive: boolean, use: boolean;
   if (a === me) {
     const key = (k: string) => Number(keys.has(k));
@@ -449,7 +534,12 @@ function move(a: Rider, dt: number) {
       .set(key('KeyD') - key('KeyA') + pad.x, 0, key('KeyS') - key('KeyW') + pad.z)
       .clampLength(0, 1)
       .applyAxisAngle(new V(0, 1, 0), yaw);
-    thrust = keys.has('Space') ? 1 : pad.thrust;
+
+    beatAge += dt;
+    const tap = keys.delete('flap');
+    const hold = keys.has('Space') || !!(buttons & 1);
+    thrust = pad.thrust;
+    stroke = (tap && beatAge >= 0.195) || (hold && beatAge >= 0.33);
     flap = thrust > 0.12;
     dive = pad.dive || keys.has('ShiftLeft') || keys.has('ShiftRight');
     use = keys.delete('KeyF');
@@ -516,7 +606,17 @@ function move(a: Rider, dt: number) {
     const cost = drain(p.y);
     if (a.meteor) v.y = -49;
     else if (a.dive) v.y = T.MathUtils.damp(v.y, -34, 6, dt);
-    else if (flap && a.energy > 0) {
+    else if (stroke && a.energy > 0) {
+      v.y = Math.max(v.y, Math.min(18, Math.max(-1, v.y) + 9.4));
+      a.energy = Math.max(0, a.energy - 3.45 * cost);
+      beatAge = 0;
+      sound('flap');
+      dust.emit(p, 0xcaffff, 9, 3, 0.36);
+    } else if (flap && a.energy > 0) {
+      if (a === me && beatAge >= 0.31) {
+        beatAge = 0;
+        sound('flap');
+      }
       v.y = T.MathUtils.damp(v.y, 15 * thrust, v.y > 15 ? 2.5 : 4, dt);
       a.energy = Math.max(0, a.energy - dt * 13 * cost * (0.45 + 0.55 * thrust));
     } else {
@@ -534,7 +634,10 @@ function move(a: Rider, dt: number) {
 
   const h = floor(p, prev);
   a.landing = Math.max(0, a.landing - dt);
-  if (!a.ground && p.y <= h && v.y < -5) a.landing = 0.22;
+  if (!a.ground && p.y <= h && v.y < -5) {
+    a.landing = 0.22;
+    if (a === me && !a.meteor) sound('land');
+  }
   a.ground = p.y <= h && v.y <= 0;
   if (a.ground) {
     p.y = h;
@@ -542,6 +645,7 @@ function move(a: Rider, dt: number) {
     a.energy = Math.min(100, a.energy + dt * 85);
     if (a.meteor) {
       burst(p, 0xff5312, 8);
+      dust.emit(p, 0xff9233, 65, 13, 1.25, 2);
       for (const b of players) if (b !== a && p.distanceTo(b.p) < 8) kill(a, b);
     }
     a.meteor = false;
@@ -549,6 +653,24 @@ function move(a: Rider, dt: number) {
     if (!active(a) && a.pending >= 0) equip(a, a.pending);
   }
 
+  if (a.meteor) dust.emit(p, 0xff5314, 5, 3, 1.65, 2, 2);
+  else if (a.dash) dust.emit(p, 0xc589ff, 5, 2, 0.82, 0, 1.7);
+  else if (a.tornado) {
+    const angle = simTime * 27;
+    for (const side of [-1, 1])
+      dust.emit(
+        new V(p.x + side * 1.9 * Math.cos(angle), p.y, p.z + side * 1.9 * Math.sin(angle)),
+        0x65ffe6,
+        2,
+        1,
+        0.68,
+        0,
+        1
+      );
+  } else if (a.dive || (!a.ground && v.length() > 15 && Math.random() < 0.35))
+    dust.emit(p, 0xe3faff, 1, 0.86, 0.43, 1, 1);
+  if (a.power === 1 && !a.meteor && Math.random() < 0.55)
+    dust.emit(p, Math.random() > 0.45 ? 0xff5611 : 0xffbd16, 2, 1.2, 0.8, 2, 3.53);
   const r = a.body.rotation;
   r.order = 'YXZ';
   const delta = dir.lengthSq() ? Math.atan2(dir.x, dir.z) - r.y : 0;
@@ -558,6 +680,17 @@ function move(a: Rider, dt: number) {
   r.x = T.MathUtils.damp(r.x, T.MathUtils.clamp(-v.y * 0.016, -0.24, 0.58), 8, dt);
   a.body.scale.y = 0.78 - 0.1 * Math.sin((Math.PI * a.landing) / 0.22);
   if (a === me) {
+    if (wasOn && !active(a)) {
+      if (el('tip').textContent === 'Poder en uso') tip('');
+      sound('end', oldPower);
+      flash('state');
+    }
+    if (oldEnergy > 0 && a.energy === 0) {
+      sound('spent');
+      tip('Sin energía · aterriza');
+      flash('bar');
+    } else if (oldEnergy > 20 && a.energy <= 20) sound('low');
+    if (oldEnergy < 100 && a.energy === 100) sound('full');
     manual = Math.max(0, manual - dt);
     assist = T.MathUtils.damp(assist, a.dive && !manual ? 0.27 : 0, 6, dt);
     cam.fov = T.MathUtils.damp(cam.fov, 64 + Math.min(8, p.y * 0.2), 3, dt);
@@ -566,6 +699,9 @@ function move(a: Rider, dt: number) {
 }
 function step(dt: number) {
   time -= dt;
+  simTime += dt;
+  warning -= dt;
+  dust.tick(dt);
   notice -= dt;
   if (notice < 0) el('tip').textContent = '';
   for (const a of players) move(a, dt);
@@ -599,14 +735,41 @@ function step(dt: number) {
     const e = eggs[i],
       p = e.obj.position;
     e.life -= dt;
+
+    e.lock = Math.max(0, e.lock - dt);
+    p.x += e.vx * dt;
+    p.z += e.vz * dt;
+    const edge = Math.hypot(p.x, p.z);
+    if (edge > 88) {
+      p.x *= 88 / edge;
+      p.z *= 88 / edge;
+      e.vx *= -0.5;
+      e.vz *= -0.5;
+    }
+    const ground = floor(p, p.y - 1.1) + 1.1;
     e.vy -= dt * 23;
-    p.y = Math.max(floor(p, p.y - 1.1) + 1.1, p.y + e.vy * dt);
+    p.y += e.vy * dt;
+    if (p.y <= ground) {
+      p.y = ground;
+      if (e.bounces && e.vy < -1) {
+        e.vy = Math.min(4, -e.vy * 0.43);
+        e.bounces--;
+        e.vx *= 0.45;
+        e.vz *= 0.45;
+        if (me.p.distanceTo(p) < 20) sound('bounce', 0, 1 - me.p.distanceTo(p) / 21);
+      } else e.vy = e.vx = e.vz = 0;
+    } else {
+      e.vx *= Math.exp(-dt * 0.64);
+      e.vz *= Math.exp(-dt * 0.64);
+      if (e.bounces === 2) dust.emit(p, colors[e.type], 1, 0.6, 0.54);
+    }
+    if (e.lock) continue;
     const a = players.find(
       b => !b.dead && Math.hypot(b.p.x - p.x, b.p.y + 1.25 - p.y, b.p.z - p.z) < 2.35
     );
     if (a) {
       pickup(a, e.type);
-      burst(p, colors[e.type]);
+      dust.emit(p, colors[e.type], 26, 5, 0.49, 0, 0, a.p);
     }
     if (a || e.life <= 0) {
       dispose(e.obj);
@@ -691,11 +854,18 @@ function draw(t: number) {
     body.visible = !a.dead && (!a.safe || Math.sin(t * 20) > -0.35);
     a.wings.forEach(
       (w, i) =>
-        (w.rotation.z = (i ? 1 : -1) * Math.sin(t * (a.ground ? 4 : 16)) * (a.ground ? 0.12 : 0.58))
+        (w.rotation.z =
+          (i ? 1 : -1) *
+          (a === me
+            ? beatAge < 0.21
+              ? Math.sin(beatAge * 30) * 0.82
+              : 0.08 * Math.sin(t * 4)
+            : Math.sin(t * (a.ground ? 4 : 16)) * (a.ground ? 0.12 : 0.58)))
     );
     a.crown.visible = a === leader && a.score > 0 && !a.dead;
     a.crown.position.copy(p);
-    a.crown.position.y += 4.6;
+    a.crown.quaternion.copy(cam.quaternion);
+    a.crown.position.y += 5.45 + 0.12 * Math.sin(t * 3);
     a.shadow.visible = !a.dead;
     a.shadow.position.set(p.x, floor(p) + 0.12, p.z);
   }
@@ -718,6 +888,7 @@ function draw(t: number) {
     m.material.opacity = blocked ? 0.14 : 1;
     m.material.depthWrite = !blocked;
   });
+  if (drama > 0.52) cam.position.y += Math.sin(drama * 112) * (drama - 0.52) * 0.49;
   renderer.render(scene, cam);
   const secs = Math.ceil(time);
   el('clock').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
@@ -726,8 +897,9 @@ function draw(t: number) {
   const id = me.power,
     running = active(me),
     wait = me.cd > 0;
-  const state =
-    id < 0
+  const state = me.dead
+    ? 'Reapareciendo'
+    : id < 0
       ? 'Come un huevo'
       : running
         ? 'En uso'
@@ -780,6 +952,7 @@ function draw(t: number) {
 function pause(end = false) {
   mode = end ? 'end' : 'pause';
   keys.clear();
+  if (end) sound(me.score === leader.score ? 'win' : 'lose');
   document.exitPointerLock?.();
   el('cover').hidden = false;
   el('title').textContent = end
@@ -793,18 +966,20 @@ function pause(end = false) {
 }
 function start(mouse: boolean) {
   if (mode === 'end') reset();
-  audio ??= new AudioContext();
-  void audio.resume();
+  wake();
   mode = 'play';
   el('cover').hidden = true;
   if (mouse) renderer.domElement.requestPointerLock?.()?.catch(() => {});
 }
 el('play').onclick = () => start(true);
+window.addEventListener('pointerdown', wake, { once: true });
+window.addEventListener('keydown', wake, { once: true });
 window.onkeydown = e => {
   if (e.repeat) return;
   if (e.code === 'KeyP' && mode === 'play') pause();
   else if (mode === 'play') {
     if (e.code === 'Tab') e.preventDefault();
+    if (e.code === 'Space' && !me.dead) keys.add('flap');
     if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
   } else if (e.code === 'Enter') el('play').click();
 };
@@ -830,12 +1005,18 @@ function frame(now: number) {
   let dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   poll();
+
+  mix(mode === 'play', drama > 0.37, me.dead || me.ground ? 0 : Math.max(0, -me.v.y), time < 30);
   while (mode === 'play' && dt > 0) {
     const part = Math.min(dt, 1 / 90);
-    step(part);
+
+    const age = 0.82 - drama;
+    drama = Math.max(0, drama - part);
+    if (age >= 0.07)
+      step(part * (age < 0.3 ? 0.35 : age < 0.45 ? 0.35 + (0.65 * (age - 0.3)) / 0.15 : 1));
     dt -= part;
   }
-  draw(now / 1000);
+  draw(simTime);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

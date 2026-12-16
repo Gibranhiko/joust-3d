@@ -233,10 +233,101 @@
           white-space: normal;
         }
       }
+
+      #item.pulse {
+        animation: deny 0.36s;
+      }
+      #badge.pulse,
+      #state.pulse,
+      #bar.pulse {
+        animation: glow 0.55s;
+      }
+      @keyframes deny {
+        0%,
+        40%,
+        80% {
+          transform: translateX(-4px);
+          background: #d95f1a88;
+        }
+        20%,
+        60% {
+          transform: translateX(4px);
+        }
+      }
+      @keyframes glow {
+        30% {
+          filter: brightness(2) drop-shadow(0 0 6px #57ffe2);
+          transform: scale(1.09);
+        }
+      }
+      #impact,
+      #points {
+        position: absolute;
+        opacity: 0;
+      }
+      #impact {
+        inset: 0;
+        background: radial-gradient(ellipse, #fff2, transparent 50%, #ffe39188);
+      }
+      #impact.pulse {
+        animation: fire 0.28s;
+      }
+      @keyframes fire {
+        from {
+          opacity: 1;
+        }
+      }
+      #points {
+        top: 44%;
+        left: 57%;
+        color: #ffe367;
+        font: bold italic 36px system-ui;
+        text-shadow: 0 3px #452784;
+      }
+      #points.pulse {
+        animation: floatUp 0.86s;
+      }
+      @keyframes floatUp {
+        0% {
+          opacity: 1;
+          transform: scale(0.6);
+        }
+        25% {
+          opacity: 1;
+          transform: scale(1.25);
+        }
+        100% {
+          transform: translateY(-64px);
+        }
+      }
+      #mix {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 12px 0 18px;
+        font-size: 13px;
+        flex-wrap: wrap;
+      }
+      #mix input {
+        width: 80px;
+        vertical-align: middle;
+        accent-color: #55e9c3;
+      }
+      #mix input[type='checkbox'] {
+        width: auto;
+      }
+      article {
+        scrollbar-width: thin;
+      }
+      article p {
+        margin: 10px 0;
+      }
     </style>
   </head>
   <body>
     <div id="hud">
+      <div id="impact"></div>
+      <div id="points"></div>
       <div class="box" id="board"></div>
       <div id="clock">5:00</div>
       <canvas width="152" height="152" id="radar"></canvas>
@@ -258,7 +349,7 @@
     </div>
     <div id="cover">
       <article>
-        <small>V1.2 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
+        <small>V1.3 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
         <h1 id="title">EGGBOUND</h1>
         <div id="info">
           Cae sobre tus rivales y come sus huevos para robar poderes.<br />Gana quien sume más
@@ -277,9 +368,14 @@
           Start · pausa
         </p>
         <p>
-          Aro verde · ¡pica ahora! Suelta para planear.<br />Tab / View · clasificación &nbsp; ·
-          &nbsp; Aterriza para recargar energía.
+          Pulsa A o espacio al ritmo para subir. Mantén para aleteo automático.<br />Tab / View ·
+          clasificación &nbsp; · &nbsp; Aterriza para recargar energía.
         </p>
+        <div id="mix">
+          <label>Música <input type="range" id="music" value="60" /></label
+          ><label>Efectos <input type="range" id="effects" value="80" /></label
+          ><label><input type="checkbox" id="rumble" checked /> Vibración</label>
+        </div>
         <button id="play">JUGAR &nbsp; ▸</button>
       </article>
     </div>

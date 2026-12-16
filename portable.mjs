@@ -4,6 +4,7 @@ const result = await build({
   configFile: false,
   build: {
     write: false,
+    assetsInlineLimit: Infinity,
     target: 'es2022',
     rollupOptions: { input: 'src/arena.ts', output: { inlineDynamicImports: true } },
   },

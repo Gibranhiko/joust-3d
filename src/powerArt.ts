@@ -73,16 +73,8 @@ const ring = new T.TorusGeometry(1, 0.046, 5, 32),
   sphere = new T.SphereGeometry(1, 10, 8),
   shard = new T.OctahedronGeometry();
 function makeSet(id: number) {
-  const group = new T.Group(),
-    fx = new T.Group();
+  const group = new T.Group();
   const solid = new T.MeshBasicMaterial({ color: ink[id], side: T.DoubleSide });
-  const glow = new T.MeshBasicMaterial({
-    color: ink[id],
-    transparent: true,
-    opacity: 0.42,
-    depthWrite: false,
-  });
-  const bright = new T.MeshBasicMaterial({ color: 0xffef92 });
   function part(
     g: T.BufferGeometry,
     x: number,
@@ -105,33 +97,15 @@ function makeSet(id: number) {
       for (let i = 0; i < 3; i++)
         part(sphere, j * (0.98 + i * 0.21), 2.98 + i * 0.22, -0.26, 0.18, 0.52, 0.14).rotation.z =
           -j * 0.85;
-    for (let i = 0; i < 3; i++)
-      part(ring, 0, 0.6 + i * 1.45, 0, 1.35 + i * 0.47, 1.35 + i * 0.47, 1, solid, fx).rotation.x =
-        1.42;
     part(ring, 0, 2.3, 0, 1.16, 1.16, 0.9).rotation.x = 1.65;
   } else if (id === 1) {
-    for (let j = -2; j <= 2; j++)
-      part(
-        shard,
-        j * 0.24,
-        4.4 - 0.12 * Math.abs(j),
-        -0.38,
-        0.27,
-        1.08 - 0.21 * Math.abs(j),
-        0.29,
-        j % 2 ? solid : bright
-      ).rotation.z = -j * 0.27;
     for (const j of [-1, 1]) part(shard, j * 1.1, 3.15, -0.25, 0.23, 0.35, 0.22);
-    part(sphere, 0, 2, 0, 2.25, 2.8, 2.25, glow, fx);
-    for (let i = -1; i <= 1; i++) part(shard, i * 0.8, 4, 0, 0.46, 3, 0.47, glow, fx);
   } else {
     for (const j of [-1, 1]) {
       part(lightning, j * 0.77, 3.65, -0.46, j, 1, 1).rotation.z = -j * 0.28;
-      part(sphere, j * 0.86, 1.65, -2.6, 0.15, 0.14, 3.6, glow, fx);
-      part(sphere, j * 0.55, 2.15, -2.25, 0.07, 0.06, 2.8, solid, fx);
     }
   }
-  group.add(fx);
+
   return group;
 }
 const templates = ink.map((_, id) => makeSet(id));
@@ -145,9 +119,6 @@ export function decorations(body: T.Group | T.Object3D) {
       last = id;
     }
     if (id < 0) return;
-    const fx = sets[id].children.at(-1)!;
-    fx.visible = on;
-    if (id === 0) fx.rotation.y = t * 10;
-    if (id === 1) fx.scale.setScalar(1 + 0.05 * Math.sin(t * 32));
+    sets[id].scale.setScalar(on ? 1.08 + 0.04 * Math.sin(t * 26) : 1);
   };
 }

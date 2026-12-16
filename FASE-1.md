@@ -17,3 +17,11 @@ Con un mando Xbox, pulsa A para empezar. Palanca izquierda para moverte y derech
 La arena usa Three.js y colisiones simples para el vuelo. Los árboles son decorativos. Los tres modelos de Blender están en src/riders.glb. El prototipo clásico mantiene Rapier y sus controles originales.
 
 
+
+## Versión 1.3
+
+Pulsa A o espacio para aletear hasta cinco veces por segundo. Mantén para el ritmo automático o utiliza RT para controlar la intensidad. Los huevos expulsados al derrotar a un rival rebotan y se pueden recoger después de 0.49 s. La pausa de impacto y la cámara lenta solo se activan en eliminaciones del jugador.
+
+En el menú inicial y en pausa puedes ajustar la música, los efectos y la vibración. Si empiezas con mando y el navegador bloquea el audio, haz clic en el juego. La vibración requiere compatibilidad con dual-rumble.
+
+La música se genera con `node score.mjs Floating-Feathers.wav`. Para actualizar la pista del juego convierte el WAV a MP3 de 128 kb/s en `src/feathers.mp3` y vuelve a ejecutar `node portable.mjs`.
