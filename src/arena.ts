@@ -193,20 +193,12 @@ function rider(name: string, i: number) {
     dash: 0,
     think: 0,
     target: 0,
+    aim: new V(),
+    rest: 0,
+    landing: 0,
   };
 }
-const players = [
-    'Tú',
-    'Cobre',
-    'Volt',
-    'Menta',
-    'Fénix',
-    'Lila',
-    'Pico',
-    'Sol',
-    'Nube',
-    'Kiwi',
-  ].map(rider),
+const players = ['Tú', 'Cobre', 'Volt', 'Menta', 'Fénix', 'Lila', 'Pico', 'Sol'].map(rider),
   me = players[0];
 type Rider = typeof me;
 const eggs: { obj: T.Mesh; type: number; life: number; vy: number }[] = [],
@@ -243,6 +235,59 @@ let pitch = 0.38,
   notice = 0,
   leader = me;
 const keys = new Set<string>();
+
+const pad = { x: 0, z: 0, turn: 0, look: 0, thrust: 0, dive: false, active: false };
+let buttons = 0,
+  assist = 0,
+  manual = 0;
+function stick(g: Gamepad | undefined, i: number) {
+  const x = g?.axes[i] ?? 0,
+    y = g?.axes[i + 1] ?? 0,
+    len = Math.hypot(x, y);
+  const k = len < 0.16 ? 0 : Math.min(1, (len - 0.16) / 0.84) / len;
+  return [x * k, y * k];
+}
+function poll() {
+  const g = Array.from(navigator.getGamepads?.() ?? []).find(
+    (g): g is Gamepad => !!g?.connected && g.mapping === 'standard'
+  );
+  const now = g?.buttons.reduce((m, b, i) => (b.pressed ? m | (1 << i) : m), 0) ?? 0;
+  const pressed = now & ~buttons;
+  buttons = now;
+  if (pad.active !== !!g) {
+    if (!g && mode === 'play') pause();
+    pad.active = !!g;
+    el('controller').textContent = g
+      ? 'MANDO CONECTADO · A / START para jugar'
+      : 'Mando Xbox · pulsa A para conectar';
+    el('hints').textContent = g
+      ? 'RT · ALETEO   LT · PICADA   X · PODER   START · PAUSA'
+      : 'ESPACIO · ALETEO   SHIFT · PICADA   F · PODER   P · PAUSA';
+  }
+  [pad.x, pad.z] = stick(g, 0);
+  [pad.turn, pad.look] = stick(g, 2);
+  pad.thrust = now & 1 ? 1 : (g?.buttons[7]?.value ?? 0);
+  pad.dive = !!(now & 2) || (g?.buttons[6]?.value ?? 0) > 0.25;
+  if (!document.hasFocus()) return;
+  if (mode !== 'play') {
+    if (pressed & 513) start(false);
+    return;
+  }
+  if (pressed & 512) {
+    pause();
+    return;
+  }
+  if (pressed & 4) keys.add('KeyF');
+  if (pressed & 2048) {
+    yaw = Math.PI + me.body.rotation.y;
+    pitch = 0.38;
+    manual = 0.7;
+  }
+}
+function drain(h: number) {
+  const t = Math.max(0, (h - 15) / 15);
+  return 1 + 0.27 * t * t + 0.16 * t * t * t;
+}
 let audio: AudioContext;
 function beep(hz: number) {
   if (!audio) return;
@@ -262,7 +307,7 @@ function tip(t: string) {
   beep(530);
 }
 function spawn(a: Rider, initial = false) {
-  const angle = initial ? (a.i * tau) / 10 : rand() * tau,
+  const angle = initial ? (a.i * tau) / players.length : rand() * tau,
     d = initial ? 22 : 48;
   a.p.set(Math.sin(angle) * d, 0, Math.cos(angle) * d);
   a.v.setScalar(0);
@@ -277,10 +322,14 @@ function spawn(a: Rider, initial = false) {
     meteor: false,
     dash: 0,
     think: 0,
+    rest: 0,
+    landing: 0,
   });
   if (a === me) {
     yaw = angle;
     pitch = 0.38;
+    assist = 0;
+    manual = 0;
   }
 }
 function reset() {
@@ -301,6 +350,7 @@ function kill(a: Rider, b: Rider) {
   if (b.dead || b.safe > 0) return;
   const points = b === leader && b.score > 0 ? 20 : 10;
   a.score += points;
+  if (a !== me) a.rest = 1.5 + rand();
   b.dead = 2.4;
   drop(b.p, b.power < 0 ? b.type : b.power);
   burst(b.p, 0xffbd27);
@@ -311,7 +361,7 @@ function power(a: Rider, dir: T.Vector3) {
   if (a.cd > 0 || a.power < 0 || a.dead) return;
   if (a.power === 0) {
     a.v.y = 33;
-    a.energy = 100;
+    a.energy = Math.max(a.energy, 100 / drain(a.p.y));
     a.dive = false;
     a.ground = false;
   }
@@ -345,20 +395,25 @@ function move(a: Rider, dt: number) {
   a.safe = Math.max(0, a.safe - dt);
   a.cd = Math.max(0, a.cd - dt);
   a.dash = Math.max(0, a.dash - dt);
+  let thrust = 1;
   let flap: boolean, dive: boolean, use: boolean;
   if (a === me) {
     const key = (k: string) => Number(keys.has(k));
-    yaw -= (key('KeyE') - key('KeyQ')) * dt * 2.6;
+    yaw -= (key('KeyE') - key('KeyQ') + pad.turn) * dt * 2.6;
+    pitch = T.MathUtils.clamp(pitch + pad.look * dt * 1.65, -0.06, 1.05);
+    if (pad.look) manual = 0.65;
     dir
-      .set(key('KeyD') - key('KeyA'), 0, key('KeyS') - key('KeyW'))
-      .normalize()
+      .set(key('KeyD') - key('KeyA') + pad.x, 0, key('KeyS') - key('KeyW') + pad.z)
+      .clampLength(0, 1)
       .applyAxisAngle(new V(0, 1, 0), yaw);
-    flap = keys.has('Space');
-    dive = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    thrust = keys.has('Space') ? 1 : pad.thrust;
+    flap = thrust > 0.12;
+    dive = pad.dive || keys.has('ShiftLeft') || keys.has('ShiftRight');
     use = keys.delete('KeyF');
   } else {
+    a.rest = Math.max(0, a.rest - dt);
     a.think -= dt;
-    if (a.think <= 0 || players[a.target].dead) {
+    if (a.think <= 0) {
       let best = Infinity;
       for (const b of players) {
         if (a === b || b.dead || b.safe) continue;
@@ -369,10 +424,15 @@ function move(a: Rider, dt: number) {
           a.target = b.i;
         }
       }
-      a.think = 0.6 + rand();
+      a.think = 0.4 + 0.4 * rand();
+      a.aim.copy(players[a.target].p).add(new V(rand() * 5 - 2.5, 0, rand() * 5 - 2.5));
+      // Break pursuit occasionally so the player can line up a dive.
+      if (rand() < 0.2) {
+        a.aim.set(rand() * 110 - 55, 0, rand() * 110 - 55);
+        a.think = 1.8 + rand();
+      }
     }
-    const b = players[a.target];
-    let goal = b.p,
+    let goal = a.aim,
       collect = false,
       reach = a.power < 0 ? 24 : 9;
     for (const e of eggs) {
@@ -387,28 +447,39 @@ function move(a: Rider, dt: number) {
     const dy = dir.y;
     dir.y = 0;
     const dist = dir.length();
-    if (!collect) dir.addScaledVector(b.v, 0.13).setY(0);
+
     dir.normalize();
     flap = dy > (collect ? 1 : -4) && a.energy > (a.ground ? 65 : 5) && dist < 35;
-    dive = dist < 3.4 && dy < -2;
+    dive = dist < 3 && dy < -2;
+    if (dive && !a.dive) a.rest = 1 + rand();
     use =
       !collect &&
       ((a.power === 0 && dy > 0) ||
         (a.power === 1 && dive) ||
         (a.power === 2 && dist > 8 && dist < 20));
+    if (a.rest > 0 && !collect && !dive) {
+      dir.multiplyScalar(0.22);
+      flap = false;
+      use = false;
+    }
   }
   if (use) power(a, dir.lengthSq() ? dir : new V(-Math.sin(yaw), 0, -Math.cos(yaw)));
-  const speed = a === me ? 15 : 10.5;
+  const speed = a === me ? 15 : 9;
   if (!a.dash) {
-    v.x += (dir.x * speed - v.x) * Math.min(1, dt * 8);
-    v.z += (dir.z * speed - v.z) * Math.min(1, dt * 8);
-    if (dive && !a.ground) a.dive = true;
-    if (flap && !dive && !a.meteor && a.energy > 0) {
-      a.dive = false;
-      v.y = Math.min(Math.max(v.y, 14), v.y + dt * 54);
-      a.energy = Math.max(0, a.energy - dt * 24);
-    } else if (a.dive) v.y = a.meteor ? -49 : -32;
-    else v.y = Math.max(-8, v.y - dt * 21);
+    const steer = a.ground ? 9 : dir.lengthSq() ? 5 : 2.1;
+    v.x = T.MathUtils.damp(v.x, dir.x * speed, steer, dt);
+    v.z = T.MathUtils.damp(v.z, dir.z * speed, steer, dt);
+    a.dive = a.meteor || (!a.ground && dive);
+    const cost = drain(p.y);
+    if (a.meteor) v.y = -49;
+    else if (a.dive) v.y = T.MathUtils.damp(v.y, -34, 6, dt);
+    else if (flap && a.energy > 0) {
+      v.y = T.MathUtils.damp(v.y, 15 * thrust, v.y > 15 ? 2.5 : 4, dt);
+      a.energy = Math.max(0, a.energy - dt * 13 * cost * (0.45 + 0.55 * thrust));
+    } else {
+      v.y = T.MathUtils.damp(v.y, -8, v.y > 0 ? 1.55 : 2.6, dt);
+      if (!a.ground) a.energy = Math.max(0, a.energy - dt * 3 * (cost - 1));
+    }
   }
   const prev = p.y;
   p.addScaledVector(v, dt);
@@ -417,11 +488,10 @@ function move(a: Rider, dt: number) {
     p.x *= 88 / dist;
     p.z *= 88 / dist;
   }
-  if (p.y > 50) {
-    p.y = 50;
-    v.y = 0;
-  }
+
   const h = floor(p, prev);
+  a.landing = Math.max(0, a.landing - dt);
+  if (!a.ground && p.y <= h && v.y < -5) a.landing = 0.22;
   a.ground = p.y <= h && v.y <= 0;
   if (a.ground) {
     p.y = h;
@@ -434,8 +504,21 @@ function move(a: Rider, dt: number) {
     a.meteor = false;
     a.dive = false;
   }
-  if (dir.lengthSq()) a.body.rotation.y = Math.atan2(dir.x, dir.z);
-  a.body.rotation.x = a.dive ? 0.48 : 0;
+
+  const r = a.body.rotation;
+  r.order = 'YXZ';
+  const delta = dir.lengthSq() ? Math.atan2(dir.x, dir.z) - r.y : 0;
+  const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+  r.y += turn * (1 - Math.exp(-10 * dt));
+  r.z = T.MathUtils.damp(r.z, a.ground ? 0 : -0.3 * Math.sin(turn), 7, dt);
+  r.x = T.MathUtils.damp(r.x, T.MathUtils.clamp(-v.y * 0.016, -0.24, 0.58), 8, dt);
+  a.body.scale.y = 0.78 - 0.1 * Math.sin((Math.PI * a.landing) / 0.22);
+  if (a === me) {
+    manual = Math.max(0, manual - dt);
+    assist = T.MathUtils.damp(assist, a.dive && !manual ? 0.27 : 0, 6, dt);
+    cam.fov = T.MathUtils.damp(cam.fov, 64 + Math.min(8, p.y * 0.2), 3, dt);
+    cam.updateProjectionMatrix();
+  }
 }
 function step(dt: number) {
   time -= dt;
@@ -449,7 +532,7 @@ function step(dt: number) {
         low = top === a ? b : a;
       const d = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z),
         dy = top.p.y - low.p.y;
-      if (d > 2.24 || dy > 3.05) continue;
+      if (d > (top === me && top.dive ? 2.8 : 2.24) || dy > 3.05) continue;
       if (dy > 0.7) {
         kill(top, low);
         if (!top.meteor) {
@@ -482,7 +565,7 @@ function step(dt: number) {
       a.cd = 0;
       a.score += 5;
       burst(p, colors[e.type]);
-      if (a === me) tip('+5 · ' + powers[e.type] + ' · Pulsa F');
+      if (a === me) tip('+5 · ' + powers[e.type] + (pad.active ? ' · Pulsa X' : ' · Pulsa F'));
     }
     if (a || e.life <= 0) {
       dispose(e.obj);
@@ -524,7 +607,43 @@ function ranking(full = false) {
     )
     .join('');
 }
+
+const marker = new T.Mesh(
+  new T.RingGeometry(1.65, 1.88, 40),
+  new T.MeshBasicMaterial({
+    side: T.DoubleSide,
+    depthTest: false,
+    transparent: true,
+    opacity: 0.94,
+  })
+);
+marker.rotation.x = -Math.PI / 2;
+marker.renderOrder = 10;
+scene.add(marker);
 function draw(t: number) {
+  marker.visible = false;
+  let nearest = 10;
+  for (const b of players) {
+    const dy = me.p.y - b.p.y,
+      d = Math.hypot(b.p.x - me.p.x, b.p.z - me.p.z);
+    if (
+      me.dead ||
+      b.dead ||
+      b.safe ||
+      b === me ||
+      dy <= 0.7 ||
+      dy > 32 ||
+      d >= nearest ||
+      floor(me.p) > b.p.y + 0.1
+    )
+      continue;
+    nearest = d;
+    marker.visible = true;
+    marker.position.copy(b.p);
+    marker.position.y += 0.15;
+    marker.material.color.setHex(d <= 2.8 ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
+  }
+
   for (const a of players) {
     const { p, body } = a;
     body.visible = !a.dead && (!a.safe || Math.sin(t * 20) > -0.35);
@@ -541,7 +660,7 @@ function draw(t: number) {
   const p = me.p;
   cam.position.set(
     p.x + Math.sin(yaw) * 10,
-    p.y + 1.1 + 15 * Math.tan(pitch),
+    p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
     p.z + Math.cos(yaw) * 10
   );
   cam.lookAt(p.x - Math.sin(yaw) * 5, p.y + 1.1, p.z - Math.cos(yaw) * 5);
@@ -564,10 +683,13 @@ function draw(t: number) {
   el('power').textContent =
     (me.power < 0
       ? 'Come un huevo para ganar un poder'
-      : powers[me.power] + (me.cd ? ' · ' + me.cd.toFixed(1) + ' s' : ' · F listo')) +
+      : powers[me.power] +
+        (me.cd ? ' · ' + me.cd.toFixed(1) + ' s' : pad.active ? ' · X listo' : ' · F listo')) +
     '    |    ' +
     Math.round(p.y) +
-    ' m';
+    ' m' +
+    (p.y > 25 ? ' · Aire fino ×' + drain(p.y).toFixed(1) : '');
+  el('energy').style.background = p.y > 25 ? '#ffc358' : '#5af4ce';
   el('board').innerHTML = '<small>CLASIFICACIÓN</small>' + ranking(mode !== 'play');
   ctx.clearRect(0, 0, 152, 152);
   ctx.save();
@@ -600,14 +722,15 @@ function pause(end = false) {
     'Líder · ' + leader.name + ' (' + leader.score + ')    /    Tus puntos · ' + me.score;
   el('play').textContent = end ? 'OTRA PARTIDA' : 'CONTINUAR';
 }
-el('play').onclick = () => {
+function start(mouse: boolean) {
   if (mode === 'end') reset();
   audio ??= new AudioContext();
   void audio.resume();
   mode = 'play';
   el('cover').hidden = true;
-  renderer.domElement.requestPointerLock?.()?.catch(() => {});
-};
+  if (mouse) renderer.domElement.requestPointerLock?.()?.catch(() => {});
+}
+el('play').onclick = () => start(true);
 window.onkeydown = e => {
   if (e.repeat) return;
   if (e.code === 'KeyP' && mode === 'play') pause();
@@ -620,6 +743,7 @@ window.onblur = () => {
 };
 window.onmousemove = e => {
   if (mode === 'play' && (document.pointerLockElement || e.buttons)) {
+    if (e.movementY) manual = 0.65;
     yaw -= e.movementX * 0.003;
     pitch = T.MathUtils.clamp(pitch + e.movementY * 0.002, -0.06, 0.85);
   }
@@ -632,6 +756,7 @@ let last = performance.now();
 function frame(now: number) {
   let dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  poll();
   while (mode === 'play' && dt > 0) {
     const part = Math.min(dt, 1 / 90);
     step(part);

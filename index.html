@@ -109,6 +109,8 @@
         display: none;
       }
       article {
+        max-height: 95vh;
+        overflow: auto;
         background: #101c3df5;
         border: 2px solid #ffffff55;
         border-radius: 28px;
@@ -142,6 +144,8 @@
       }
       @media (max-height: 550px) {
         article {
+          max-height: 95vh;
+          overflow: auto;
           padding: 12px;
         }
         p {
@@ -163,12 +167,14 @@
       <div class="box" id="status">
         <div id="power"></div>
         <div id="bar"><div id="energy"></div></div>
-        <small>ESPACIO · ALETEO &nbsp; SHIFT · PICADA &nbsp; F · PODER &nbsp; P · PAUSA</small>
+        <small id="hints"
+          >ESPACIO · ALETEO &nbsp; SHIFT · PICADA &nbsp; F · PODER &nbsp; P · PAUSA</small
+        >
       </div>
     </div>
     <div id="cover">
       <article>
-        <small>ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
+        <small>V1.1 · ISLA CORONA &nbsp; / &nbsp; TODOS CONTRA TODOS</small>
         <h1 id="title">EGGBOUND</h1>
         <div id="info">
           Cae sobre tus rivales y come sus huevos para robar poderes.<br />Gana quien sume más
@@ -181,7 +187,12 @@
           &nbsp; Aletear &nbsp; · &nbsp; <b>Shift</b> &nbsp; Caer en picada<br /><b>F</b> &nbsp;
           Usar poder &nbsp; · &nbsp; <b>P</b> &nbsp; Pausa y clasificación
         </p>
-        <p>Aterriza para recargar energía. La corona vale el doble.</p>
+        <p>
+          <b id="controller">Mando Xbox · pulsa A para conectar</b><br />Palancas · vuelo y cámara
+          &nbsp; R3 · centrar<br />RT / A · subir &nbsp; LT / B · picada &nbsp; X · poder &nbsp;
+          Start · pausa
+        </p>
+        <p>Aro verde · ¡pica ahora! Suelta para planear.<br />Aterriza para recargar energía.</p>
         <button id="play">JUGAR &nbsp; ▸</button>
       </article>
     </div>
