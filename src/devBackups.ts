@@ -50,7 +50,7 @@ export function setup(owner: string) {
   let hasRounds = false;
   open.onclick = async () => {
     const { profile } = await exportBackup(owner);
-    hasRounds = profile.rounds > 0;
+    hasRounds = profile.rounds > 0 || !!profile.xp || !!profile.discoveries;
     el('backupStats').textContent = profile.rounds + ' partidas · ' + profile.plumes + ' plumas';
     message.textContent = '';
     dialog.showModal();

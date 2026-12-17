@@ -1,5 +1,5 @@
 import { sound, wake } from './sound';
-import { points, roundSeconds } from './core/balance';
+import { points } from './core/balance';
 
 type Root = 'home' | 'pause' | 'end';
 type Page = Root | 'settings' | 'help' | 'confirm';
@@ -40,7 +40,11 @@ const instructions = [
   ['Clasificación', 'Tab', 'View'],
   ['Pausa', 'P o Esc', 'Start'],
 ];
-export function createMenus(actions: { play: () => void; restart: () => void; exit: () => void }) {
+export function createMenus(actions: {
+  play: () => void;
+  finish: (summary: boolean) => void;
+  exit: () => void;
+}) {
   let root: Root = 'home',
     page: Page = 'home',
     returnFocus: HTMLElement | undefined;
@@ -67,7 +71,7 @@ export function createMenus(actions: { play: () => void; restart: () => void; ex
   }
   device(false);
   el('objective').textContent =
-    `En ${roundSeconds / 60} minutos, suma más puntos que tus rivales. Cae sobre ellos y atrapa sus huevos para robar poderes. Busca plumas (+${points.plume}) y cristales (+${points.crystal}).`;
+    `Explora sin límite de tiempo. Termina desde pausa para ver quién lleva la corona. Cae sobre tus rivales y atrapa sus huevos para robar poderes. Busca plumas (+${points.plume}) y cristales (+${points.crystal}).`;
   function show(next: Page, focus?: HTMLElement) {
     page = next;
     cover.hidden = false;
@@ -94,16 +98,16 @@ export function createMenus(actions: { play: () => void; restart: () => void; ex
     };
   }
   for (const b of cover.querySelectorAll<HTMLButtonElement>('[data-back]')) b.onclick = back;
-  function confirm(restart: boolean) {
-    returnFocus = el(restart ? 'restart' : 'exit');
-    el('question').textContent = restart ? '¿Reiniciar partida?' : '¿Salir al menú?';
-    el('accept').textContent = restart ? 'Reiniciar' : 'Salir';
-    accept = restart ? actions.restart : actions.exit;
+  function confirm(finish: boolean) {
+    returnFocus = el(finish ? 'finish' : 'exit');
+    el('question').textContent = finish ? '¿Terminar la aventura?' : '¿Salir al menú?';
+    el('accept').textContent = finish ? 'Ver resultados' : 'Salir';
+    accept = () => actions.finish(finish);
     show('confirm');
   }
   el('accept').onclick = () => accept();
   el('exit').onclick = () => confirm(false);
-  el('restart').onclick = () => confirm(true);
+  el('finish').onclick = () => confirm(true);
   el('alternate').onclick = actions.exit;
   for (const id of ['play', 'resume', 'again']) el(id).onclick = actions.play;
   for (const input of cover.querySelectorAll<HTMLInputElement>('input[type=range]')) {

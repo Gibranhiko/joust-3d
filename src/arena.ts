@@ -11,7 +11,8 @@ import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
 import { randomId } from './profile';
-import { managingProgress, recordResult } from './progressMenu';
+import { standings, goals, duration } from './core/adventure';
+import { managingProgress, recordResult, hasPlayed } from './progressMenu';
 import { comboMultiplier, resolveContact, resolveShock, stompPoints } from './core/combat';
 import {
   ability,
@@ -21,7 +22,6 @@ import {
   egg,
   movement,
   points as rewards,
-  roundSeconds,
 } from './core/balance';
 import { createRandom, scenerySeed, simulationSeed } from './core/random';
 import * as T from 'three';
@@ -415,10 +415,19 @@ let lastCue = -1;
 const follow = new FollowCamera();
 const autoCamera = el('autoCamera') as HTMLInputElement;
 const travel = new V();
-let time = roundSeconds,
-  mode = 'start',
-  notice = 0,
-  leader = me;
+let elapsed = 0,
+  revision = 0,
+  savedAt = 0,
+  savedPlumes = 0,
+  sessionDiscoveries = 0,
+  closing = false,
+  tutorial = false;
+const completed = new Set<string>();
+let lastScores = players.map(() => 0);
+let table = standings(lastScores);
+let leader: Rider | undefined;
+let mode = 'start',
+  notice = 0;
 const keys = new Set<string>();
 
 const pad = { x: 0, z: 0, turn: 0, look: 0, thrust: 0, dive: false, active: false };
@@ -450,6 +459,7 @@ function stick(g: Gamepad | undefined, i: number) {
   return [x * k, y * k];
 }
 function poll() {
+  if (closing) return;
   const g = Array.from(navigator.getGamepads?.() ?? []).find(
     (g): g is Gamepad => !!g?.connected && g.mapping === 'standard'
   );
@@ -545,7 +555,8 @@ function reset() {
   roundId = randomId();
   guide.reset();
   lastCue = -1;
-  time = roundSeconds;
+  elapsed = revision = savedAt = savedPlumes = sessionDiscoveries = 0;
+  completed.clear();
   for (const item of items) {
     item.wait = 0;
     item.model.visible = true;
@@ -578,7 +589,9 @@ function reset() {
   dust.clear();
   drama = 0;
   simTime = 0;
-  leader = me;
+  leader = undefined;
+  lastScores.fill(0);
+  table = standings(lastScores);
   notice = 0;
   el('tip').textContent = '';
   for (const e of [...eggs, ...effects]) dispose(e.obj);
@@ -775,6 +788,7 @@ function move(a: Rider, dt: number) {
     thrust = pad.thrust;
     stroke = (tap && beatAge >= 0.195) || (hold && beatAge >= 0.33);
     flap = thrust > 0.12;
+    if (tutorial && (stroke || flap)) completed.add('flap');
     dive = pad.dive || (!shiftGround && (keys.has('ShiftLeft') || keys.has('ShiftRight')));
     use = keys.delete('KeyF');
   } else {
@@ -1156,7 +1170,6 @@ function steer(e: EscapeEgg, dt: number) {
   }
 }
 function step(dt: number) {
-  time -= dt;
   simTime += dt;
   warning -= dt;
   dust.tick(dt);
@@ -1309,14 +1322,62 @@ function step(dt: number) {
       effects.splice(i, 1);
     }
   }
-  leader = players.reduce((a, b) => (b.score > a.score ? b : a));
-  if (time <= 0) {
-    time = 0;
-    pause(true);
+  if (players.every((a, i) => a.score === lastScores[i])) return;
+  const scores = players.map(a => a.score);
+  lastScores = scores;
+  table = standings(scores);
+  if (players[table.leader] === me && leader !== me) completed.add('lead');
+  leader = players[table.leader];
+}
+function leaderName() {
+  return leader ? 'Corona · ' + leader.name : table.highest ? 'Empate en cabeza' : 'Sin líder';
+}
+function checkpoint(closed = false) {
+  savedAt = elapsed;
+  savedPlumes = stats.plumes;
+  return recordResult({
+    version: 2,
+    id: roundId,
+    revision: ++revision,
+    closed,
+    seconds: Math.floor(elapsed),
+    discoveries: sessionDiscoveries,
+    place: table.places[players.indexOf(me)],
+    score: me.score,
+    stats: { ...stats },
+  });
+}
+function trackAdventure() {
+  if (savedPlumes !== stats.plumes || elapsed - savedAt >= 30) void checkpoint();
+  if (notice > 0 || me.dead) return;
+  if (completed.delete('lead') && leader === me) {
+    tip('¡Tienes la corona!');
+    return;
+  }
+  for (const goal of goals)
+    if (stats[goal.key] >= goal.total && !completed.has(goal.key)) {
+      completed.add(goal.key);
+      tip('✓ ' + goal.text);
+      sound('crystal');
+      return;
+    }
+  if (tutorial && elapsed > 1) {
+    const hint = !completed.has('flap')
+      ? ['Aletea para subir', 'Espacio', 'A']
+      : !stats.kills
+        ? ['En el aire, cae sobre un rival', 'Shift', 'B']
+        : !stats.eggs
+          ? ['Atrapa el huevo para robar su poder', '', '']
+          : !stats.uses && me.power >= 0
+            ? ['Prueba tu poder', 'F', 'X']
+            : undefined;
+    if (hint && !completed.has(hint[0])) {
+      completed.add(hint[0]);
+      tip(hint[0] + (hint[1] ? ' · ' + hint[pad.active ? 2 : 1] : ''));
+    }
   }
 }
-const radar = el('radar') as HTMLCanvasElement,
-  ctx = radar.getContext('2d')!;
+const ctx = (el('radar') as HTMLCanvasElement).getContext('2d')!;
 function ranking(full = false) {
   const sorted = [...players].sort((a, b) => b.score - a.score);
   return sorted
@@ -1327,7 +1388,7 @@ function ranking(full = false) {
           '"><span>' +
           a.score +
           '</span>' +
-          (i + 1) +
+          table.places[players.indexOf(a)] +
           '. ' +
           a.name +
           '</div>'
@@ -1414,7 +1475,7 @@ function draw(t: number, dt: number) {
   lookout.hide();
   if (mode === 'end') {
     document.body.classList.remove('eggMode');
-    const win = leader.score === me.score;
+    const win = leader === me;
     endCam.aspect = cam.aspect;
     endCam.updateProjectionMatrix();
 
@@ -1463,7 +1524,7 @@ function draw(t: number, dt: number) {
     if (a.danger.visible) a.danger.position.set(p.x, floor(p) + 0.13, p.z);
     a.art(a.power, active(a), t);
 
-    const win = mode === 'end' && me.score === leader.score && a === me;
+    const win = mode === 'end' && leader === me && a === me;
     const pace = Math.hypot(a.v.x, a.v.z);
     a.pose(t + a.i, a.stride, pace, a.ground, a.tuck, Math.sin(a.celebrate * 9.24), win);
 
@@ -1543,8 +1604,7 @@ function draw(t: number, dt: number) {
   renderer.render(scene, cam);
   el('combo').textContent =
     me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + comboMultiplier(me.combo) : '';
-  const secs = Math.ceil(time);
-  el('clock').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  el('loot').textContent = stats.plumes + ' plumas';
   el('energy').style.width = me.energy + '%';
 
   const id = me.power,
@@ -1576,11 +1636,7 @@ function draw(t: number, dt: number) {
     t
   );
   const full = mode !== 'play' || keys.has('Tab') || !!(buttons & 256);
-  const rank =
-    players
-      .slice()
-      .sort((a, b) => b.score - a.score)
-      .indexOf(me) + 1;
+  const rank = table.places[players.indexOf(me)];
   el('board').classList.toggle('full', full);
   el('board').innerHTML = full
     ? '<small>CLASIFICACIÓN</small>' + ranking(true)
@@ -1610,9 +1666,22 @@ function draw(t: number, dt: number) {
 
 const menus = createMenus({
   play: () => start(true),
-  restart: () => {
-    reset();
-    start(true);
+  async finish(summary) {
+    if (closing) return;
+    closing = true;
+    el('cover').inert = true;
+    const status = await checkpoint(true);
+    closing = false;
+    el('cover').inert = false;
+    if (status === 'failed') {
+      el('savePrompt').textContent =
+        'No se guardó. Vuelve a intentar o regresa a pausa para seguir jugando.';
+      el('accept').textContent = 'Reintentar';
+      el('accept').focus();
+      return;
+    }
+    if (summary) pause(true);
+    else menu();
   },
   exit: menu,
 });
@@ -1633,11 +1702,15 @@ function menu() {
   menus.display('home');
 }
 function results() {
-  const place = 1 + players.filter(a => a.score > me.score).length;
-  const tie = players.some(a => a !== me && a.score === me.score);
-  if (tie && place === 1) el('title').textContent = '¡EMPATE!';
-  el('info').innerHTML = '<b>#' + place + ' de 8</b> &nbsp; / &nbsp; ' + me.score + ' puntos';
-  recordResult({ id: roundId, place, score: me.score, stats: { ...stats } });
+  const place = table.places[players.indexOf(me)];
+  el('title').textContent = !table.highest
+    ? 'AVENTURA COMPLETA'
+    : !leader
+      ? '¡EMPATE!'
+      : leader === me
+        ? '¡VICTORIA!'
+        : 'GANA ' + leader.name;
+  el('info').textContent = '#' + place + ' de 8 · ' + me.score + ' pts · ' + duration(elapsed);
   el('table').innerHTML = ranking(true);
   el('totals').innerHTML = [
     ['Derribos', stats.kills],
@@ -1653,32 +1726,43 @@ function results() {
     ['Exploración', stats.explore + ' pts'],
     ['Combate y huevos', me.score - stats.explore + ' pts'],
   ]
-    .map(([label, value]) => '<div><strong>' + value + '</strong>' + label + '</div>')
+    .map(
+      ([label, value], i) =>
+        '<div style="animation-delay:' +
+        i * 28 +
+        'ms"><strong>' +
+        value +
+        '</strong>' +
+        label +
+        '</div>'
+    )
     .join('');
   el('suggest').textContent =
-    place === 1
-      ? '¿Defiendes la corona en otra ronda?'
-      : '¿Otra ronda para superar tus ' + me.score + ' puntos?';
+    '+' + me.score + ' XP · +' + stats.plumes + ' plumas · ¿Otra aventura?';
 }
 function pause(end = false) {
   mode = end ? 'end' : 'pause';
   keys.clear();
-  if (end) sound(me.score === leader.score ? 'win' : 'lose');
+  if (end) sound(leader === me ? 'win' : 'lose');
   document.exitPointerLock?.();
   document.body.classList.remove('eggMode');
   if (end) {
-    el('title').textContent = me.score === leader.score ? '¡VICTORIA!' : 'FIN DE RONDA';
     results();
     menus.display('end');
   } else {
-    el('pauseScore').textContent =
-      'Tus puntos · ' + me.score + '   /   Líder · ' + leader.name + ' (' + leader.score + ')';
+    void checkpoint();
+    el('pauseScore').textContent = me.score + ' pts · ' + leaderName() + ' · ' + duration(elapsed);
+    el('goals').innerHTML = goals
+      .map(g => g.text + ' · ' + (stats[g.key] >= g.total ? '✓' : stats[g.key] + '/' + g.total))
+      .join('<br>');
     menus.display('pause');
   }
 }
 function start(mouse: boolean) {
   if (managingProgress()) return;
+  if (mode !== 'pause') tutorial = !hasPlayed;
   if (mode === 'end') reset();
+  last = performance.now();
   if (mode === 'start') for (const e of eggs) e.obj.visible = true;
   wake();
   mode = 'play';
@@ -1691,6 +1775,7 @@ function start(mouse: boolean) {
 window.addEventListener('pointerdown', wake, { once: true });
 window.addEventListener('keydown', wake, { once: true });
 window.onkeydown = e => {
+  if (closing) return;
   if (managingProgress()) return;
   if (mode !== 'play') {
     menus.key(e);
@@ -1711,6 +1796,9 @@ window.onkeyup = e => {
   if (e.code !== 'KeyF') keys.delete(e.code);
   if (!keys.has('ShiftLeft') && !keys.has('ShiftRight')) shiftGround = false;
 };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'play') pause();
+});
 window.onblur = () => {
   if (mode === 'play') pause();
 };
@@ -1727,7 +1815,11 @@ let last = performance.now(),
   lastEnd = last;
 function frame(now: number) {
   let dt = Math.min(0.1, (now - last) / 1000);
-  if (mode === 'play') visualTime += (now - last) / 1000;
+  if (mode === 'play') {
+    const activeSeconds = Math.max(0, now - last) / 1000;
+    visualTime += activeSeconds;
+    elapsed += activeSeconds;
+  }
   last = now;
   poll();
   const frameDt = dt;
@@ -1737,7 +1829,7 @@ function frame(now: number) {
     mode === 'play',
     drama > 0.37 || reward > 0.49,
     me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
-    time < 30,
+    false,
     me.dead ? (eggs.some(e => e.owner === me && e.age >= 3) ? 1.55 : 1.4) : 1,
     Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );
@@ -1762,6 +1854,7 @@ function frame(now: number) {
       step(part * (age < 0.3 ? 0.35 : age < 0.45 ? 0.35 + (0.65 * (age - 0.3)) / 0.15 : 1));
     dt -= part;
   }
+  if (mode === 'play') trackAdventure();
   if (mode === 'end') finishTime += (now - lastEnd) / 1000;
   lastEnd = now;
   draw(mode === 'start' ? now / 1000 : simTime + finishTime, frameDt);

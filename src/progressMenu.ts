@@ -1,8 +1,10 @@
-import type { GuestProfile, Round } from './core/progress';
+import type { GuestProfile, Adventure } from './core/progress';
 import { guestSession, saveRound } from './profile';
 
 const label = document.getElementById('saveStatus')!;
 let owner = '';
+export let discovered = 0;
+export let hasPlayed = false;
 let timer = 0;
 let devBusy = () => false;
 function notify(text: string, error = false) {
@@ -14,10 +16,15 @@ function notify(text: string, error = false) {
 }
 function show(profile: GuestProfile) {
   owner = profile.id;
+  discovered = profile.discoveries ?? 0;
+  hasPlayed = !!(profile.rounds || profile.xp || profile.plumes);
+  document.getElementById('xp')!.textContent = String(profile.xp ?? 0);
   document.getElementById('plumes')!.textContent = String(profile.plumes ?? 0);
 }
 let pending = guestSession().then(({ profile, local, recovered }) => {
   if (!local) {
+    document.getElementById('savePrompt')!.textContent =
+      'Estás jugando sin guardado. Al salir perderás el progreso de esta aventura.';
     notify('Puedes jugar, pero tu progreso no se guardará en este navegador.', true);
     return;
   }
@@ -27,17 +34,23 @@ let pending = guestSession().then(({ profile, local, recovered }) => {
   }
   if (recovered) notify('Recuperamos tu progreso');
 });
-export function recordResult(round: Round) {
-  pending = pending.then(async () => {
-    if (!owner) return;
-    notify('Guardando…');
+export function recordResult(round: Adventure) {
+  const task = pending.then(async () => {
+    if (!owner) return 'temporary' as const;
+    if (round.closed) notify('Guardando…');
     try {
       show(await saveRound(owner, round));
-      notify('Progreso guardado');
+      document.getElementById('savePrompt')!.textContent =
+        'Tu aventura termina aquí. Conservas las plumas y la experiencia que ganaste.';
+      if (round.closed || label.hasAttribute('data-error')) notify('Progreso guardado');
+      return 'saved' as const;
     } catch {
-      notify('Esta partida no se guardó. Revisa el espacio disponible.', true);
+      notify('No pudimos guardar. Vuelve a intentarlo desde pausa.', true);
+      return 'failed' as const;
     }
   });
+  pending = task.then(() => {});
+  return task;
 }
 export function managingProgress() {
   return devBusy();

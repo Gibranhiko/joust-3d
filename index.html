@@ -26,7 +26,7 @@
         text-shadow: 0 2px 3px #11294288;
       }
       .box,
-      #clock,
+      #loot,
       #tip {
         background: #101c3cef;
         border: 1px solid #ffffff44;
@@ -35,7 +35,7 @@
         position: absolute;
         box-shadow: 0 5px 0 #12204133;
       }
-      #clock {
+      #loot {
         top: 18px;
         left: 50%;
         transform: translateX(-50%);
@@ -222,7 +222,7 @@
           width: 94px;
           font-size: 11px;
         }
-        #clock {
+        #loot {
           font-size: 18px;
           padding: 5px 12px;
           top: 8px;
@@ -884,6 +884,32 @@
           transition: none;
         }
       }
+      #loot {
+        font-size: 16px;
+        white-space: nowrap;
+        width: auto;
+        padding: 6px 14px;
+      }
+      #goals {
+        font-size: 14px;
+        color: #ffdc83;
+        margin: 0 auto 12px;
+        line-height: 1.4;
+      }
+      #summary #totals div {
+        animation: revealStat 0.32s ease-out backwards;
+      }
+      @keyframes revealStat {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #summary #totals div {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -900,7 +926,7 @@
       <div id="impact"></div>
       <div id="points"></div>
       <div class="box" id="board"></div>
-      <div id="clock">5:00</div>
+      <div id="loot">0 plumas</div>
       <canvas width="152" height="152" id="radar"></canvas>
       <div id="tip"></div>
       <div class="box" id="status">
@@ -919,12 +945,12 @@
       </div>
     </div>
     <div id="cover" data-page="home">
-      <div id="wallet" aria-label="Plumas acumuladas">
+      <div id="wallet" aria-label="Progreso acumulado">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path fill="#ffbd32" d="M4 26Q7 2 29 2L26 14l-6 2 4 1q-5 9-20 9" />
           <path d="M3 29 22 9" stroke="#fff3a4" stroke-width="3" stroke-linecap="round" />
         </svg>
-        <span id="plumes">0</span>
+        <span id="plumes">0</span> · <span id="xp">0</span> XP
       </div>
       <div id="saveStatus" role="status" hidden></div>
       <section id="home" data-screen="home" aria-label="Menú principal">
@@ -1005,14 +1031,17 @@
         <small>ISLA CORONA</small>
         <h2>Pausa</h2>
         <p id="pauseScore"></p>
+        <div id="goals"></div>
         <button id="resume" class="primary">Continuar</button>
         <button data-open="settings">Ajustes</button>
-        <button id="restart">Reiniciar partida</button>
-        <button id="exit">Salir al menú</button>
+        <button id="finish">Terminar aventura</button>
+        <button id="exit">Volver al menú</button>
       </section>
       <section data-screen="confirm" class="panel" hidden>
         <h2 id="question"></h2>
-        <p>Perderás los puntos y las plumas de esta ronda.</p>
+        <p id="savePrompt">
+          Tu aventura termina aquí. Conservas las plumas y la experiencia que ganaste.
+        </p>
         <button data-back class="primary">Volver a pausa</button>
         <button id="accept"></button>
       </section>

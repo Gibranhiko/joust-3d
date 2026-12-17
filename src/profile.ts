@@ -1,4 +1,4 @@
-import { applyRound, isGuest, type GuestProfile, type Round } from './core/progress';
+import { applyRound, isGuest, type GuestProfile, type Adventure } from './core/progress';
 import { makeBackup, mergeBackup, migrateGuest, type Backup } from './core/backup';
 
 export function randomId() {
@@ -44,7 +44,7 @@ async function transaction<T>(work: (store: IDBObjectStore) => Promise<T>): Prom
 
 function writeGuest(store: IDBObjectStore, profile: GuestProfile) {
   store.put(profile, 'guest');
-  // Keep a second header. Both point to the same immutable, per-round records.
+  // Keep a second header. Both point to the same versioned session records.
   store.put({ profile }, 'backup');
 }
 
@@ -66,7 +66,7 @@ export async function guestSession() {
       const backup = await request(store.get('backup'));
       let profile: GuestProfile;
       let recovered = false;
-      if (data?.version > 1 || backup?.profile?.version > 1) throw new Error('Newer version');
+      if (data?.version > 2 || backup?.profile?.version > 2) throw new Error('Newer version');
       if (isGuest(data)) {
         profile = migrateGuest(data);
         if (!isGuest(backup?.profile)) {
@@ -77,7 +77,9 @@ export async function guestSession() {
           if (
             copy.id !== profile.id ||
             copy.rounds !== profile.rounds ||
-            copy.plumes !== profile.plumes
+            copy.plumes !== profile.plumes ||
+            copy.xp !== profile.xp ||
+            copy.discoveries !== profile.discoveries
           ) {
             try {
               await snapshot(store, profile);
@@ -85,7 +87,7 @@ export async function guestSession() {
               profile = (await snapshot(store, copy)).profile;
               recovered = true;
             }
-          } else {
+          } else if (data.version === 2 && backup.profile.version === 2) {
             return { profile, local: true, recovered };
           }
         }
@@ -111,16 +113,16 @@ export async function guestSession() {
   }
 }
 
-export function saveRound(owner: string, round: Round) {
+export function saveRound(owner: string, round: Adventure) {
   return transaction(async store => {
     const profile = await current(store, owner);
     const key = ['round', owner, round.id];
-    if ((await request(store.getKey(key))) !== undefined) return profile;
-    const updated = applyRound(profile, round);
-    if (!updated) throw new Error('Invalid round');
-    store.add(updated.summary, key);
-    writeGuest(store, updated.profile);
-    return updated.profile;
+    const prior = await request(store.get(key));
+    const updated = applyRound(profile, round, prior);
+    if (!updated) return profile;
+    store.put(round, key);
+    writeGuest(store, updated);
+    return updated;
   });
 }
 
@@ -132,7 +134,7 @@ export function restoreBackup(owner: string, incoming: Backup) {
   return transaction(async store => {
     const local = await snapshot(store, await current(store, owner));
     const { profile, added } = mergeBackup(local, incoming);
-    for (const record of added) store.add(record, ['round', profile.id, record.id]);
+    for (const record of added) store.put(record, ['round', profile.id, record.id]);
     writeGuest(store, profile);
     return { profile, count: added.length };
   });

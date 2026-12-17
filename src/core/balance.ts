@@ -1,5 +1,5 @@
 // Seconds, island units and units per second. Positive Y points up.
-export const roundSeconds = 300;
+
 export const contact = {
   height: 2.55,
   maxStompVy: -3,
