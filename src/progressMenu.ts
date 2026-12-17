@@ -1,3 +1,4 @@
+import { collection } from './core/adventure';
 import type { GuestProfile, Adventure } from './core/progress';
 import { guestSession, saveRound } from './profile';
 
@@ -18,6 +19,7 @@ function show(profile: GuestProfile) {
   owner = profile.id;
   discovered = profile.discoveries ?? 0;
   hasPlayed = !!(profile.rounds || profile.xp || profile.plumes);
+  document.getElementById('collection')!.textContent = collection(discovered);
   document.getElementById('xp')!.textContent = String(profile.xp ?? 0);
   document.getElementById('plumes')!.textContent = String(profile.plumes ?? 0);
 }

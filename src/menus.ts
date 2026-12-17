@@ -2,7 +2,7 @@ import { sound, wake } from './sound';
 import { points } from './core/balance';
 
 type Root = 'home' | 'pause' | 'end';
-type Page = Root | 'settings' | 'help' | 'confirm';
+type Page = Root | 'settings' | 'help' | 'confirm' | 'style';
 const el = (id: string) => document.getElementById(id)!;
 for (const id of ['music', 'effects', 'rumble', 'autoCamera', 'guidance']) {
   const input = el(id) as HTMLInputElement;
@@ -37,6 +37,7 @@ const instructions = [
   ['Correr en tierra', 'Shift', 'RB'],
   ['Caer en picada', 'Shift', 'B o LT'],
   ['Usar poder', 'F', 'X'],
+  ['Gesto en tierra', 'G', 'Y'],
   ['Clasificación', 'Tab', 'View'],
   ['Pausa', 'P o Esc', 'Start'],
 ];

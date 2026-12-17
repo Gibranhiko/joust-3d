@@ -910,6 +910,46 @@
           animation: none;
         }
       }
+
+      #cover[data-page='style'] {
+        justify-content: flex-start;
+        padding-left: 5vw;
+        backdrop-filter: none;
+        background: linear-gradient(90deg, #09244888, transparent 65%);
+      }
+      #cover [data-screen='style'] {
+        width: min(450px, 45vw);
+      }
+      #cover [data-screen='style'] button:not(.primary) {
+        justify-content: space-between;
+        font-size: clamp(14px, 1.6vw, 20px);
+      }
+      [data-screen='style'] strong {
+        color: #ffdc60;
+      }
+      #home #logo {
+        width: 91%;
+        margin-inline: auto;
+      }
+      #home nav {
+        gap: clamp(6px, 1.5vh, 16px);
+      }
+      @media (max-height: 560px) {
+        #home #logo {
+          width: 75%;
+        }
+        #home nav {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 740px) {
+        #cover [data-screen='style'] {
+          width: 90vw;
+        }
+        #wallet {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -950,7 +990,8 @@
           <path fill="#ffbd32" d="M4 26Q7 2 29 2L26 14l-6 2 4 1q-5 9-20 9" />
           <path d="M3 29 22 9" stroke="#fff3a4" stroke-width="3" stroke-linecap="round" />
         </svg>
-        <span id="plumes">0</span> · <span id="xp">0</span> XP
+        <span id="plumes">0</span> · <span id="xp">0</span> XP ·
+        <span id="collection">0/7 · Huevos ocultos</span>
       </div>
       <div id="saveStatus" role="status" hidden></div>
       <section id="home" data-screen="home" aria-label="Menú principal">
@@ -1025,7 +1066,20 @@
               <circle cx="8" cy="18" r="2" /></svg
             >Ajustes
           </button>
+          <button data-open="style">
+            <svg viewBox="0 0 24 24"><path d="M3 18h18M6 18l1-12 5 2 5-2 1 12M7 14h10" /></svg
+            >Vestidor
+          </button>
         </nav>
+      </section>
+      <section data-screen="style" class="panel" hidden>
+        <small>ALBA</small>
+        <h2>Vestidor</h2>
+        <button id="hat">Casco <strong></strong></button>
+        <button id="feathers">Plumaje <strong></strong></button>
+        <button id="gesture">Gesto <strong></strong></button>
+        <p>G o Y en tierra para hacer tu gesto.</p>
+        <button data-back class="primary">Listo</button>
       </section>
       <section data-screen="pause" class="panel" hidden>
         <small>ISLA CORONA</small>

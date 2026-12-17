@@ -95,11 +95,16 @@ export function titleScene(scene: T.Scene, models: T.Object3D) {
   set.add(garden);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
+    hero,
     position: set.position,
     hide() {
       set.visible = false;
     },
-    render(renderer: T.WebGLRenderer, seconds: number) {
+    render(
+      renderer: T.WebGLRenderer,
+      seconds: number,
+      gesture?: (w: T.Object3D[], t: number) => void
+    ) {
       set.visible = true;
       const t = reduced.matches ? 0 : seconds;
       const aspect = innerWidth / innerHeight;
@@ -127,6 +132,7 @@ export function titleScene(scene: T.Scene, models: T.Object3D) {
         w.position.y = 1.36 + 0.05 * Math.sin(t * 3) + salute * 0.2;
         w.rotation.z = (i ? 1 : -1) * (-0.35 + salute * 0.85);
       });
+      gesture?.(wings, t);
       birds.forEach(({ bird, wings }, i) => {
         const angle = t * 0.16 + i * 2.1;
         bird.position.set(

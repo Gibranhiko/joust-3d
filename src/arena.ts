@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { wardrobe } from './wardrobe';
+import { relics } from './secrets';
 import { DiveGuide } from './core/targeting';
 import { FollowCamera } from './followCamera';
 import { titleScene } from './titleScene';
@@ -11,8 +13,8 @@ import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
 import { randomId } from './profile';
-import { standings, goals, duration } from './core/adventure';
-import { managingProgress, recordResult, hasPlayed } from './progressMenu';
+import { standings, goals, duration, collection } from './core/adventure';
+import { managingProgress, recordResult, hasPlayed, discovered } from './progressMenu';
 import { comboMultiplier, resolveContact, resolveShock, stompPoints } from './core/combat';
 import {
   ability,
@@ -100,6 +102,7 @@ for (let i = 0; i < 16; i++) {
 island(0, 15, -87, 16);
 const world = valley(scene),
   items = treasure(scene, pads);
+const secrets = relics(scene, pads);
 for (let i = 0; i < 185; i++) {
   const a = scenery() * tau,
     r = 13 + scenery() * 94,
@@ -489,6 +492,7 @@ function poll() {
   }
   if (pressed & 1) keys.add(me.dead ? 'hop' : 'flap');
   if (!me.dead && pressed & 4) keys.add('KeyF');
+  if (pressed & 8) gesture();
   if (pressed & 2048) recenter();
 }
 
@@ -557,6 +561,7 @@ function reset() {
   lastCue = -1;
   elapsed = revision = savedAt = savedPlumes = sessionDiscoveries = 0;
   completed.clear();
+  gestureEnd = 0;
   for (const item of items) {
     item.wait = 0;
     item.model.visible = true;
@@ -1345,10 +1350,31 @@ function checkpoint(closed = false) {
     place: table.places[players.indexOf(me)],
     score: me.score,
     stats: { ...stats },
+  }).then(status => {
+    if (status === 'failed' && mode === 'play') tip('No se pudo guardar · Reintenta en pausa');
+    return status;
   });
 }
 function trackAdventure() {
-  if (savedPlumes !== stats.plumes || elapsed - savedAt >= 30) void checkpoint();
+  const found = secrets(simTime, sessionDiscoveries | discovered, me.dead ? undefined : me.p);
+  if (found) {
+    sessionDiscoveries |= found;
+    tip(collection(sessionDiscoveries | discovered));
+    sound((sessionDiscoveries | discovered) === 127 ? 'win' : 'crystal');
+  }
+  if (found || savedPlumes !== stats.plumes || elapsed - savedAt >= 30) void checkpoint();
+  if (tutorial && notice > 0) {
+    const shown = el('tip').textContent ?? '';
+    if (
+      (shown.startsWith('Aletea para') && completed.has('flap')) ||
+      (shown.startsWith('En el aire,') && stats.kills) ||
+      (shown.startsWith('Atrapa el huevo') && stats.eggs) ||
+      (shown.startsWith('Prueba tu poder') && stats.uses)
+    ) {
+      notice = 0;
+      el('tip').textContent = '';
+    }
+  }
   if (notice > 0 || me.dead) return;
   if (completed.delete('lead') && leader === me) {
     tip('¡Tienes la corona!');
@@ -1431,6 +1457,11 @@ const salute = rig(mascot, 'Alba');
 stage.add(mascot);
 const endCam = new T.PerspectiveCamera(38, 1, 0.1, 40);
 const lookout = titleScene(scene, models);
+const style = wardrobe(me.body, lookout.hero, mascot);
+let gestureEnd = 0;
+function gesture() {
+  if (me.ground && !me.dead) gestureEnd = simTime + 1.75;
+}
 function positionCamera(dt: number, p: T.Vector3, escape?: EscapeEgg) {
   const { yaw } = follow;
   const { distance, ahead, eyeY, targetY } = follow.frame(
@@ -1467,9 +1498,10 @@ function positionCamera(dt: number, p: T.Vector3, escape?: EscapeEgg) {
   if (drama > 0.52) cam.position.y += Math.sin(drama * 112) * (drama - 0.52) * 0.49;
 }
 function draw(t: number, dt: number) {
+  style.unlock((discovered | sessionDiscoveries) === 127);
   if (mode === 'start') {
     world.update(t);
-    lookout.render(renderer, t);
+    lookout.render(renderer, t, el('cover').dataset.page === 'style' ? style.pose : undefined);
     return;
   }
   lookout.hide();
@@ -1559,6 +1591,10 @@ function draw(t: number, dt: number) {
     a.wings.forEach(
       (w, i) => (w.rotation.z = (i ? 1 : -1) * (wing + 0.4 * Math.sin(a.celebrate * 10)))
     );
+    if (a === me && gestureEnd > simTime) {
+      if (!a.ground || a.dead || pace > 1 || active(a)) gestureEnd = 0;
+      else style.pose(a.wings, t);
+    }
     a.crown.visible = a === leader && a.score > 0 && !a.dead;
     a.crown.position.copy(p);
     a.crown.quaternion.copy(cam.quaternion);
@@ -1752,9 +1788,12 @@ function pause(end = false) {
   } else {
     void checkpoint();
     el('pauseScore').textContent = me.score + ' pts · ' + leaderName() + ' · ' + duration(elapsed);
-    el('goals').innerHTML = goals
-      .map(g => g.text + ' · ' + (stats[g.key] >= g.total ? '✓' : stats[g.key] + '/' + g.total))
-      .join('<br>');
+    el('goals').innerHTML =
+      collection(sessionDiscoveries | discovered) +
+      '<br>' +
+      goals
+        .map(g => g.text + ' · ' + (stats[g.key] >= g.total ? '✓' : stats[g.key] + '/' + g.total))
+        .join('<br>');
     menus.display('pause');
   }
 }
@@ -1787,6 +1826,7 @@ window.onkeydown = e => {
     pause();
     return;
   }
+  if (e.code === 'KeyG') gesture();
   if (e.code === 'KeyC') recenter();
   if (e.code === 'Tab') e.preventDefault();
   if (e.code === 'Space') keys.add(me.dead ? 'hop' : 'flap');

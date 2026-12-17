@@ -18,3 +18,8 @@ export function duration(seconds: number) {
   const n = Math.floor(seconds);
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 }
+
+export function collection(mask: number) {
+  const found = mask.toString(2).split('1').length - 1;
+  return mask === 127 ? '8/8 · Huevo solar' : found + '/7 · Huevos ocultos';
+}
