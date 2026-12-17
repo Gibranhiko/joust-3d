@@ -188,31 +188,6 @@
       button:hover {
         background: #ffdf60;
       }
-      #backups, #closeBackup {
-        width: auto;
-        padding: 5px 10px;
-        font-size: 12px;
-        color: #92fbd9;
-        background: #245069;
-        box-shadow: none;
-      }
-      #backups:disabled { display: none; }
-      #backupDialog {
-        margin: auto;
-        width: min(430px, 94vw);
-        background: #101c3d;
-        border: 1px solid #86ecff88;
-        border-radius: 22px;
-        padding: 24px;
-        color: white;
-        text-align: center;
-      }
-      #backupDialog::backdrop { background: #06132ccc; }
-      #backupDialog h2 { color: #ffdc54; }
-      #backupDialog p { margin: 12px 0; font-size: 14px; }
-      #backupDialog button { margin: 6px 0; font-size: 15px; }
-      #backupDialog button:disabled { opacity: 0.6; }
-      #backupMessage { min-height: 1.6em; color: #86ecff; }
       @media (max-height: 550px) {
         article {
           max-height: 95vh;
@@ -325,22 +300,6 @@
           transform: translateY(-64px);
         }
       }
-      #mix {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        margin: 12px 0 18px;
-        font-size: 13px;
-        flex-wrap: wrap;
-      }
-      #mix input {
-        width: 80px;
-        vertical-align: middle;
-        accent-color: #55e9c3;
-      }
-      #mix input[type='checkbox'] {
-        width: auto;
-      }
       article {
         scrollbar-width: thin;
       }
@@ -379,15 +338,7 @@
       #alternate:hover {
         background: #466899;
       }
-      #summary,
-      .results #hud,
-      .results article > p,
-      .results #mix {
-        display: none;
-      }
-      .results #summary {
-        display: block;
-      }
+
       .results #cover {
         background: linear-gradient(90deg, #1848800a, #0b163ba8);
         backdrop-filter: none;
@@ -561,6 +512,360 @@
           transform: scale(0.75);
         }
       }
+      #cover [hidden] {
+        display: none !important;
+      }
+      body:has(#cover:not([hidden])) #hud {
+        display: none;
+      }
+      #cover {
+        background: #07162e85;
+        z-index: 2;
+        color: #fff;
+      }
+      #cover[data-page='home'] {
+        background:
+          linear-gradient(95deg, #09356888, transparent 57%),
+          linear-gradient(0deg, #071f46a8, transparent 18%);
+        backdrop-filter: none;
+      }
+      #home {
+        position: absolute;
+        left: 24%;
+        top: 48%;
+        transform: translate(-50%, -50%);
+        width: min(39vw, 76vh, 570px);
+      }
+      #logo {
+        width: 100%;
+        display: block;
+        transform: rotate(-5deg);
+        filter: drop-shadow(0 9px 0 #122d562b);
+        margin-bottom: clamp(12px, 3vh, 34px);
+      }
+      #home nav {
+        width: 76%;
+        margin: auto;
+        display: grid;
+        gap: clamp(11px, 2.2vh, 22px);
+      }
+      #cover button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font: 900 clamp(16px, min(1.9vw, 3.4vh), 26px)/1 system-ui;
+        color: #f9fcff;
+        background: linear-gradient(#265581, #163663);
+        border: 3px solid #10294c;
+        border-radius: 22px;
+        box-shadow:
+          inset 0 2px 0 #ffffff36,
+          0 5px 0 #0a2346,
+          0 9px 13px #07234c40;
+        padding: 0 10px;
+        min-height: clamp(44px, 8vh, 70px);
+        transition:
+          transform 0.13s,
+          filter 0.13s;
+      }
+      #cover button.primary {
+        color: #35270e;
+        background: linear-gradient(#ffe86c, #ffb52e);
+        box-shadow:
+          inset 0 4px #fff6ae,
+          0 5px #ac571a,
+          0 8px #10294c,
+          0 14px 17px #07234c55;
+      }
+      #play.primary {
+        min-height: clamp(52px, 10.2vh, 88px);
+        font-size: clamp(22px, min(2.8vw, 5vh), 38px);
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      #home button svg {
+        width: 1.14em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+      }
+      #play svg {
+        fill: currentColor !important;
+        stroke: none !important;
+      }
+      #cover button:hover,
+      #cover button:focus {
+        filter: brightness(1.12);
+        transform: translateY(-2px);
+      }
+      #cover :is(button, input):focus-visible,
+      #cover.pad :focus {
+        outline: 3px solid #fff;
+        outline-offset: 5px;
+      }
+      #cover button:active {
+        transform: translateY(3px);
+      }
+      #wallet,
+      #saveStatus {
+        position: absolute;
+        top: 3vh;
+        right: 3vw;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6px 17px 6px 10px;
+        background: #0e2b50ee;
+        border: 2px solid #ffffff61;
+        border-radius: 40px;
+        font-size: 20px;
+        box-shadow: 0 4px #122d5636;
+      }
+      #wallet svg {
+        width: 30px;
+        height: 30px;
+      }
+      #saveStatus {
+        top: calc(3vh + 54px);
+        font-size: 14px;
+        max-width: min(34vw, 340px);
+        padding: 10px 16px;
+        z-index: 4;
+      }
+      #cover:not([data-page='home']) #saveStatus {
+        top: 2vh;
+        left: 2vw;
+        right: auto;
+        max-width: 31vw;
+      }
+      #cover[data-page='help'] #saveStatus,
+      #cover[data-page='settings'] #saveStatus {
+        display: none;
+      }
+      #saveStatus[data-error] {
+        color: #ffeaa2;
+        background: #55272b;
+      }
+      #saveStatus::before {
+        content: '';
+        flex: none;
+        width: 12px;
+        height: 16px;
+        border-radius: 60% 60% 50% 50% / 75% 75% 40% 40%;
+        background: #ffe080;
+      }
+      #cover footer {
+        position: absolute;
+        bottom: 3vh;
+        left: 3vw;
+        right: 3vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 800;
+        font-size: clamp(12px, 1.3vw, 17px);
+        text-shadow: 0 2px 3px #062542;
+      }
+      #location {
+        letter-spacing: 0.19em;
+        font-weight: 1000;
+      }
+      #location::before {
+        content: '◆';
+        color: #ffdc54;
+        margin-right: 10px;
+      }
+      #controller {
+        background: #10294cd9;
+        padding: 8px 18px;
+        border-radius: 30px;
+        white-space: pre;
+      }
+      #cover:not([data-page='home']) footer,
+      #cover:not([data-page='home']) #wallet {
+        display: none;
+      }
+      .panel {
+        background: linear-gradient(155deg, #19456a, #102347 72%);
+        box-shadow:
+          0 10px #091d3c,
+          0 20px 90px #07162e66;
+        border: 2px solid #c7faff70;
+        border-radius: 30px;
+        padding: clamp(18px, 4vh, 40px);
+        width: min(470px, 92vw);
+        max-height: 94vh;
+        overflow: auto;
+        text-align: center;
+      }
+      .panel h2 {
+        font-size: clamp(26px, 5vh, 42px);
+        letter-spacing: -1px;
+        line-height: 1.05;
+        color: #ffdc54;
+        margin: 8px 0 18px;
+      }
+      .panel button {
+        margin-top: 16px;
+      }
+      .panel p {
+        font-size: clamp(14px, 2vh, 17px);
+        line-height: 1.45;
+      }
+      #cover #mix {
+        display: grid;
+        gap: 14px;
+        margin: 20px 0;
+      }
+      #mix label {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #071b3e70;
+        padding: 18px 14px;
+        border-radius: 15px;
+        font-size: 17px;
+      }
+      #mix input {
+        accent-color: #6bf7ce;
+        width: 48%;
+        margin-left: auto;
+        cursor: pointer;
+      }
+      #mix input[type='checkbox'] {
+        appearance: none;
+        background: #456381;
+        width: 50px;
+        height: 28px;
+        border-radius: 20px;
+        padding: 4px;
+      }
+      #mix input[type='checkbox']::before {
+        content: '';
+        display: block;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 2px 3px #1235;
+      }
+      #mix input[type='checkbox']:checked {
+        background: #189d8e;
+      }
+      #mix input[type='checkbox']:checked::before {
+        transform: translateX(22px);
+      }
+      #mix input:focus {
+        outline-offset: 5px;
+        border-radius: 12px;
+      }
+      #mix input[type='range'] {
+        height: 8px;
+      }
+      #mix output {
+        width: 3em;
+        color: #7af1d2;
+      }
+      [data-screen='help'] {
+        width: min(580px, 94vw);
+      }
+      #controls {
+        display: grid;
+        gap: 3px;
+        text-align: left;
+        font-size: clamp(13px, 2vh, 16px);
+      }
+      #controls div {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 12px;
+        background: #0a234590;
+        border-radius: 8px;
+      }
+      #controls strong {
+        color: #8ff6e4;
+      }
+      .results #actions button {
+        min-height: 45px;
+        font-size: 18px;
+      }
+      @media (max-height: 650px) {
+        .panel {
+          padding: 15px 22px 22px;
+        }
+        .panel button {
+          margin-top: 11px;
+        }
+        .panel h2,
+        .panel p {
+          margin: 6px 0;
+        }
+        #controls div {
+          padding: 3px 9px;
+        }
+        #cover footer {
+          bottom: 2vh;
+        }
+        #cover button {
+          border-radius: 16px;
+        }
+      }
+      @media (max-aspect-ratio: 6/5) {
+        #home {
+          width: 48vw;
+          left: 26%;
+        }
+        #home nav {
+          width: 92%;
+        }
+        #location {
+          display: none;
+        }
+        #cover footer {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 800px) {
+        .results #saveStatus {
+          top: auto;
+          bottom: 5px;
+          left: 50%;
+          transform: translateX(-50%);
+          max-width: 90vw;
+          font-size: 12px;
+          padding: 5px 12px;
+        }
+      }
+      @media (max-height: 480px) {
+        #home {
+          width: min(39vw, 62vh);
+          top: 45%;
+        }
+        #home nav {
+          width: 96%;
+        }
+        #home button {
+          min-height: 35px;
+          font-size: 15px;
+        }
+        #home #play {
+          min-height: 40px;
+          font-size: 19px;
+        }
+        #cover footer {
+          font-size: 11px;
+        }
+        #controller {
+          padding: 4px 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #cover button {
+          transition: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -595,34 +900,131 @@
         </div>
       </div>
     </div>
-    <div id="cover">
-      <article>
-        <small>ISLA CORONA · TODOS CONTRA TODOS<br /><span id="guest" role="status">Cargando perfil…</span></small>
-        <button id="backups" disabled>Respaldo</button>
-        <h1 id="title">EGGBOUND</h1>
-        <div id="info"></div>
-        <p>
-          <b>WASD</b> &nbsp; Moverte &nbsp; · &nbsp; <b>Ratón o Q / E</b> &nbsp; Girar cámara<br /><b
-            >Espacio</b
+    <div id="cover" data-page="home">
+      <div id="wallet" aria-label="Plumas acumuladas">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="#ffbd32" d="M4 26Q7 2 29 2L26 14l-6 2 4 1q-5 9-20 9" />
+          <path d="M3 29 22 9" stroke="#fff3a4" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        <span id="plumes">0</span>
+      </div>
+      <div id="saveStatus" role="status" hidden></div>
+      <section id="home" data-screen="home" aria-label="Menú principal">
+        <svg id="logo" viewBox="0 0 510 251" role="img" aria-label="Eggbound">
+          <defs>
+            <linearGradient id="gold" x2="0" y2="1">
+              <stop stop-color="#fff695" />
+              <stop offset="1" stop-color="#ffb123" />
+            </linearGradient>
+            <g id="wing" fill="#fffdf4" stroke="#122d56" stroke-width="9" stroke-linejoin="round">
+              <path
+                d="M140 56Q85 57 31 16Q25 56 67 73L52 74Q68 104 104 94L94 104Q111 114 144 99Z"
+              />
+              <path stroke="#bce5ee" stroke-width="7" fill="none" d="M69 54Q95 73 133 74" />
+            </g>
+            <g
+              id="word"
+              text-anchor="middle"
+              font-family="Arial Black,Arial,sans-serif"
+              font-size="118"
+              font-weight="1000"
+              letter-spacing="-4"
+              stroke-linejoin="round"
+              paint-order="stroke"
+            >
+              <text x="255" y="110" textLength="255" lengthAdjust="spacingAndGlyphs">EGG</text>
+              <text x="255" y="211" textLength="462" lengthAdjust="spacingAndGlyphs">BOUND</text>
+            </g>
+          </defs>
+          <use href="#wing" />
+          <use href="#wing" transform="translate(510 0) scale(-1 1)" />
+          <use href="#word" stroke="#0e2448" fill="#0e2448" stroke-width="30" y="12" />
+          <use href="#word" stroke="#153963" stroke-width="27" fill="#fff" />
+          <use href="#word" stroke="#82bedb" stroke-width="7" fill="#82bedb" y="6" />
+          <use href="#word" fill="#fffef1" stroke="#fffef1" stroke-width="6" />
+          <text
+            x="255"
+            y="110"
+            text-anchor="middle"
+            font-family="Arial Black,Arial,sans-serif"
+            font-weight="1000"
+            font-size="118"
+            letter-spacing="-4"
+            textLength="255"
+            lengthAdjust="spacingAndGlyphs"
+            fill="url(#gold)"
+            stroke="#ffd54e"
+            stroke-width="5"
+            stroke-linejoin="round"
+            paint-order="stroke"
           >
-          &nbsp; Aletear &nbsp; · &nbsp; <b>Shift</b> &nbsp; Correr / picada<br /><b>F</b> &nbsp;
-          Usar poder &nbsp; · &nbsp; <b>P</b> &nbsp; Pausa y clasificación
-        </p>
+            EGG
+          </text>
+        </svg>
+        <nav aria-label="Opciones">
+          <button id="play" class="primary">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z" /></svg
+            >Jugar
+          </button>
+          <button data-open="help">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1" /></svg
+            >Cómo jugar
+          </button>
+          <button data-open="settings">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h5m5 0h8M3 12h10m5 0h3M3 18h3m5 0h10" />
+              <circle cx="10" cy="6" r="2" />
+              <circle cx="16" cy="12" r="2" />
+              <circle cx="8" cy="18" r="2" /></svg
+            >Ajustes
+          </button>
+        </nav>
+      </section>
+      <section data-screen="pause" class="panel" hidden>
+        <small>ISLA CORONA</small>
+        <h2>Pausa</h2>
+        <p id="pauseScore"></p>
+        <button id="resume" class="primary">Continuar</button>
+        <button data-open="settings">Ajustes</button>
+        <button id="restart">Reiniciar partida</button>
+        <button id="exit">Salir al menú</button>
+      </section>
+      <section data-screen="confirm" class="panel" hidden>
+        <h2 id="question"></h2>
+        <p>Perderás los puntos y las plumas de esta ronda.</p>
+        <button data-back class="primary">Volver a pausa</button>
+        <button id="accept"></button>
+      </section>
+      <section data-screen="help" class="panel" hidden>
+        <h2>Cómo jugar</h2>
+        <p id="objective"></p>
         <p>
-          <b id="controller">Mando Xbox · pulsa A para conectar</b><br />Palancas · vuelo y cámara
-          &nbsp; R3 · centrar<br />RT / A · subir &nbsp; RB · correr &nbsp; LT / B · picada &nbsp; X
-          · poder &nbsp; Start · pausa
+          <b>¡Modo huevo!</b> Apunta y pulsa una vez por salto. Esquiva a tus rivales hasta renacer.
         </p>
-        <p>
-          Como huevo, apunta y pulsa A o Espacio en cada brinco.<br />Tab / View · clasificación
-          &nbsp; · &nbsp; Aterriza para recargar energía.
-        </p>
+        <div id="controls"></div>
+        <button data-back class="primary">Volver</button>
+      </section>
+      <section data-screen="settings" class="panel" hidden>
+        <small>ISLA CORONA</small>
+        <h2>Ajustes</h2>
         <div id="mix">
-          <label>Música <input type="range" id="music" value="60" /></label
-          ><label>Efectos <input type="range" id="effects" value="80" /></label
-          ><label><input type="checkbox" id="rumble" checked /> Vibración</label>
+          <label
+            >Música <input type="range" id="music" value="60" /><output for="music"></output
+          ></label>
+          <label
+            >Efectos <input type="range" id="effects" value="80" /><output for="effects"></output
+          ></label>
+          <label>Vibración del mando <input type="checkbox" id="rumble" checked /></label>
         </div>
-
+        <button data-back class="primary">Volver</button>
+      </section>
+      <article data-screen="end" hidden>
+        <small>ISLA CORONA</small>
+        <h1 id="title"></h1>
+        <div id="info"></div>
         <section id="summary">
           <div id="columns">
             <div id="totals"></div>
@@ -634,21 +1036,12 @@
           <p id="suggest"></p>
         </section>
         <div id="actions">
-          <button id="play">JUGAR &nbsp; ▸</button><button id="alternate" hidden></button>
+          <button id="again" class="primary">Otra partida</button
+          ><button id="alternate">Menú</button>
         </div>
       </article>
+      <footer><span id="location">ISLA CORONA</span><span id="controller"></span></footer>
     </div>
-    <dialog id="backupDialog" aria-labelledby="backupTitle">
-      <h2 id="backupTitle">Mi progreso</h2>
-      <p><b id="backupStats"></b></p>
-      <p>Tu progreso vive en este navegador. Guarda una copia antes de cambiar de equipo o borrar los datos del sitio.</p>
-      <button id="exportBackup">Descargar copia</button>
-      <button id="importBackup">Importar copia</button>
-      <input id="backupFile" type="file" accept=".json,application/json" hidden />
-      <p>Se agregan solo partidas nuevas. Para cambiar de invitado necesitas un perfil vacío.</p>
-      <div id="backupMessage" role="status"></div>
-      <button id="closeBackup">Volver</button>
-    </dialog>
     <script type="module" src="/src/arena.ts"></script>
   </body>
 </html>

@@ -2,6 +2,24 @@
 
 Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 
+## Prioridad · Experiencia 1.9 antes de EGG-204
+
+- DONE EGG-901 · P0 · Identidad visual común, acción principal y foco legible en PC.
+- DONE EGG-902 · P0 · Portada con protagonista animado e isla en vivo. Jugar en una acción y ayuda aparte.
+- DONE EGG-903 · P0 · Autoguardado discreto, aviso de fallos y herramientas de respaldo solo en desarrollo.
+- DONE EGG-904 · P0 · Navegar portada, ayuda, ajustes, pausa y resultados con mando y teclado sin activar acciones de juego.
+- DONE EGG-905 · P0 · Ajustes independientes y pausa con continuar, reiniciar y salir al menú.
+
+Verificación local en Chrome con teclado, ratón y mando estándar simulado. Validar mando físico e iframe en EGG-908.
+
+## Siguientes mejoras de experiencia
+
+- TODO EGG-906 · P1 · Resultados con recompensas animadas, récord y detalle secundario.
+- TODO EGG-907 · P1 · Tutorial contextual que desaparece al demostrar cada habilidad.
+- TODO EGG-908 · P0 antes de publicar · Probar build en iframe privado de itch.io con audio, foco, mando físico y guardado. Coordinar con EGG-801.
+
+## Fundamentos y hoja de ruta
+
 - DONE EGG-100 · Guías, skills, mapa y consulta local de símbolos.
 - DONE EGG-101 · Mantenimiento · Vite 7.3.8 y dependencias revisadas. Arena, clásico y portable validados.
 - DONE EGG-102 · Resolver contactos, onda de meteorito y puntos de combo sin Three.js.

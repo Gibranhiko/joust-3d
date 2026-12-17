@@ -12,6 +12,10 @@ Fuente de versiones resueltas en package-lock.json. Revisar al cambiar dependenc
 
 Sin Next.js, React, SSR ni backend activo. Conservar entrega estática mientras alcance. Evaluar el mantenimiento de un servidor antes de añadir red.
 
+## Interfaz pública · 1.9
+
+Objetivo inmediato en navegador de PC para itch.io. HTML y CSS sobre el mismo renderer de Three.js. Navegación común para teclado, ratón y mando estándar. La portada anima la escena sin avanzar la partida. Autoguardado en IndexedDB con avisos comprensibles. Las herramientas JSON se limitan a desarrollo. Verificar almacenamiento y foco en iframe antes de publicar.
+
 ## Portabilidad a Steam y Roblox
 
 Prioridad propuesta · conservar la web y probar Steam para Windows primero. Evaluar Roblox como adaptación independiente si las pruebas justifican invertir en juego social. Ninguna ruta requiere cambiar el MVP ahora.
@@ -25,7 +29,7 @@ Prioridad propuesta · conservar la web y probar Steam para Windows primero. Eva
 
 Seguir el [contrato de módulos portables](ARCHITECTURE.md#modulos-portables). Para Roblox, evaluar [roblox-ts](https://roblox-ts.com/docs/) en un proyecto aislado con su propia configuración. Compilar primero la misma regla de contacto que usa la web y comparar los tres casos de EGG-204 en Studio. Comprobar también el umbral exacto de picada. Si el compilador exige cambios específicos del motor, mantener el contrato y adaptar esa regla en Luau. Reservar [Roblox/js-to-lua](https://github.com/Roblox/js-to-lua) para conversiones puntuales revisadas. Ninguna herramienta sustituye las APIs web o Three.js por las de Roblox.
 
-- **EGG-203** · [Formato JSON v1](modules/persistence.md) disponible. Migrar al escritorio requiere una transferencia explícita. Conservar los IDs de ronda para evitar premios duplicados.
+- **EGG-203** · [Formato JSON v1](modules/persistence.md) disponible en desarrollo. Migrar al escritorio requiere una transferencia explícita. Conservar los IDs de ronda para evitar premios duplicados.
 - **EGG-204** · Reutilizar resolveContact en la prueba de red con los [casos de referencia](modules/combat.md). Comparar ambos clientes con la decisión del servidor. Mantener modelos, audio, pausas y DOM en cada cliente.
 - **Al tocar controles o balance** · Separar acciones como aletear de teclas y botones. Registrar unidades de tiempo, distancias y umbrales. Extraer solo las reglas que se vayan a probar. Evitar una capa universal para motores hipotéticos.
 

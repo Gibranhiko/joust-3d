@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { titleScene } from './titleScene';
+import { createMenus } from './menus';
 import { badge, decorations, drawBadge } from './powerArt';
 import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
@@ -414,6 +416,8 @@ let pitch = 0.38,
 const keys = new Set<string>();
 
 const pad = { x: 0, z: 0, turn: 0, look: 0, thrust: 0, dive: false, active: false };
+let suppressFlap = false,
+  suppressDive = false;
 let buttons = 0,
   assist = 0,
   manual = 0;
@@ -429,25 +433,23 @@ function poll() {
     (g): g is Gamepad => !!g?.connected && g.mapping === 'standard'
   );
   const now = g?.buttons.reduce((m, b, i) => (b.pressed ? m | (1 << i) : m), 0) ?? 0;
+  if (!(now & 1)) suppressFlap = false;
+  if (!(now & 2)) suppressDive = false;
   const pressed = now & ~buttons;
   buttons = now;
   if (pad.active !== !!g) {
     if (!g && mode === 'play') pause();
     pad.active = !!g;
-    el('controller').textContent = g
-      ? 'MANDO CONECTADO · A / START para jugar'
-      : 'Mando Xbox · pulsa A para conectar';
+    menus.device(!!g);
   }
   [pad.x, pad.z] = stick(g, 0);
   [pad.turn, pad.look] = stick(g, 2);
   pad.thrust = g?.buttons[7]?.value ?? 0;
-  pad.dive = !!(now & 2) || (g?.buttons[6]?.value ?? 0) > 0.25;
+  pad.dive = (!suppressDive && !!(now & 2)) || (g?.buttons[6]?.value ?? 0) > 0.25;
   if (!document.hasFocus() || managingProgress()) return;
   if (mode !== 'play') {
     if (mode === 'end' && finishTime < 0.4) return;
-    if (mode === 'end' && pressed & 2) menu();
-    else if (mode === 'pause' && pressed & 8) restart(false);
-    else if (pressed & 513) start(false);
+    menus.gamepad(pad.x, pad.z, now, pressed);
     return;
   }
   if (pressed & 512) {
@@ -759,7 +761,7 @@ function move(a: Rider, dt: number) {
 
     beatAge += dt;
     const tap = keys.delete('flap');
-    const hold = keys.has('Space') || !!(buttons & 1);
+    const hold = keys.has('Space') || (!suppressFlap && !!(buttons & 1));
     thrust = pad.thrust;
     stroke = (tap && beatAge >= 0.195) || (hold && beatAge >= 0.33);
     flap = thrust > 0.12;
@@ -1322,7 +1324,14 @@ const mascot = models.getObjectByName('Alba')!.clone();
 const salute = rig(mascot, 'Alba');
 stage.add(mascot);
 const endCam = new T.PerspectiveCamera(38, 1, 0.1, 40);
+const lookout = titleScene(scene, models);
 function draw(t: number) {
+  if (mode === 'start') {
+    world.update(t);
+    lookout.render(renderer, t);
+    return;
+  }
+  lookout.hide();
   if (mode === 'end') {
     document.body.classList.remove('eggMode');
     const win = leader.score === me.score;
@@ -1555,27 +1564,31 @@ function draw(t: number) {
   ctx.restore();
 }
 
-const intro = `Cae sobre rivales y roba poderes. Busca plumas (+${rewards.plume}) y cristales (+${rewards.crystal}).<br />Gana quien sume más puntos en <b>${roundSeconds / 60} minutos</b>.`;
-el('info').innerHTML = intro;
+const menus = createMenus({
+  play: () => start(true),
+  restart: () => {
+    reset();
+    start(true);
+  },
+  exit: menu,
+});
 function menu() {
   reset();
   mode = 'start';
-  document.body.classList.remove('results');
-  el('title').textContent = 'EGGBOUND';
-  el('info').innerHTML = intro;
-  el('play').textContent = 'JUGAR ▸';
-  el('alternate').hidden = true;
+  // Keep the title free of stale effects, pickup markers and round actors.
+  marker.visible = false;
+  for (const a of players)
+    a.body.visible = a.crown.visible = a.shadow.visible = a.danger.visible = false;
+  for (const e of eggs) e.obj.visible = false;
+  world.sight(lookout.position, lookout.position);
+  for (const m of floating) {
+    m.material.opacity = 1;
+    m.material.depthWrite = true;
+  }
+  document.body.classList.remove('eggMode');
+  menus.display('home');
 }
-function restart(mouse: boolean) {
-  reset();
-  start(mouse);
-}
-el('alternate').onclick = () => {
-  if (mode === 'end') menu();
-  else if (mode === 'pause') restart(true);
-};
 function results() {
-  document.body.classList.add('results');
   const place = 1 + players.filter(a => a.score > me.score).length;
   const tie = players.some(a => a !== me && a.score === me.score);
   if (tie && place === 1) el('title').textContent = '¡EMPATE!';
@@ -1608,43 +1621,46 @@ function pause(end = false) {
   keys.clear();
   if (end) sound(me.score === leader.score ? 'win' : 'lose');
   document.exitPointerLock?.();
-  el('cover').hidden = false;
-  el('title').textContent = end
-    ? me.score === leader.score
-      ? '¡VICTORIA!'
-      : 'FIN DE RONDA'
-    : 'PAUSA';
-  el('info').textContent =
-    'Líder · ' + leader.name + ' (' + leader.score + ')    /    Tus puntos · ' + me.score;
-
-  el('play').textContent = end ? 'OTRA PARTIDA  ·  A' : 'CONTINUAR';
-  el('alternate').hidden = false;
-  el('alternate').textContent = end ? 'MENÚ  ·  B' : 'REINICIAR  ·  Y';
-  if (end) results();
-  document.querySelector('article')!.scrollTop = 0;
+  document.body.classList.remove('eggMode');
+  if (end) {
+    el('title').textContent = me.score === leader.score ? '¡VICTORIA!' : 'FIN DE RONDA';
+    results();
+    menus.display('end');
+  } else {
+    el('pauseScore').textContent =
+      'Tus puntos · ' + me.score + '   /   Líder · ' + leader.name + ' (' + leader.score + ')';
+    menus.display('pause');
+  }
 }
 function start(mouse: boolean) {
   if (managingProgress()) return;
-  if (mode === 'end') menu();
+  if (mode === 'end') reset();
+  if (mode === 'start') for (const e of eggs) e.obj.visible = true;
   wake();
   mode = 'play';
-  el('cover').hidden = true;
+  suppressFlap = !!(buttons & 1);
+  suppressDive = !!(buttons & 2);
+  menus.hide();
   if (mouse) renderer.domElement.requestPointerLock?.()?.catch(() => {});
 }
-el('play').onclick = () => start(true);
+
 window.addEventListener('pointerdown', wake, { once: true });
 window.addEventListener('keydown', wake, { once: true });
 window.onkeydown = e => {
-  if (e.repeat || managingProgress()) return;
+  if (managingProgress()) return;
+  if (mode !== 'play') {
+    menus.key(e);
+    return;
+  }
+  if (e.repeat) return;
   if (e.code.startsWith('Shift')) shiftGround = me.ground;
-  if (e.code === 'KeyP' && mode === 'play') pause();
-  else if (mode === 'play') {
-    if (e.code === 'Tab') e.preventDefault();
-    if (e.code === 'Space') keys.add(me.dead ? 'hop' : 'flap');
-    if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
-  } else if (mode === 'end' && e.code === 'Escape') menu();
-  else if (mode === 'pause' && e.code === 'KeyR') restart(true);
-  else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) el('play').click();
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    pause();
+    return;
+  }
+  if (e.code === 'Tab') e.preventDefault();
+  if (e.code === 'Space') keys.add(me.dead ? 'hop' : 'flap');
+  if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
 };
 window.onkeyup = e => {
   if (e.code !== 'KeyF') keys.delete(e.code);
@@ -1663,7 +1679,7 @@ window.onmousemove = e => {
 renderer.domElement.onclick = () => {
   if (mode === 'play') renderer.domElement.requestPointerLock?.()?.catch(() => {});
 };
-reset();
+menu();
 let last = performance.now(),
   lastEnd = last;
 function frame(now: number) {
@@ -1703,7 +1719,7 @@ function frame(now: number) {
   }
   if (mode === 'end') finishTime += (now - lastEnd) / 1000;
   lastEnd = now;
-  draw(simTime + finishTime);
+  draw(mode === 'start' ? now / 1000 : simTime + finishTime);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

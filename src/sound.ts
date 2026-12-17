@@ -147,6 +147,12 @@ let lastBlock = -1;
 export function sound(name: string, id = 0, gain = 1) {
   if (!ctx) return;
   switch (name) {
+    case 'navigate':
+      wave(490, 660, 0.065, 0.065);
+      break;
+    case 'select':
+      notes([660, 880], 0.09);
+      break;
     case 'deny':
       if (ctx.currentTime - lastBlock < 0.24) return;
       lastBlock = ctx.currentTime;

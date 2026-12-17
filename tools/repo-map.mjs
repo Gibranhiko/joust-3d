@@ -14,6 +14,7 @@ const topics = {
   bots: 'createRandom simulationSeed move steer duel',
   balance: 'roundSeconds movement contact ability cooldown points egg drain',
   hud: 'draw menu results pause tip drawBadge',
+  menus: 'createMenus menu titleScene poll start recordResult pause',
   audio: 'mix wake sound rumble',
   loop: 'frame step draw poll',
 };
