@@ -274,6 +274,6 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     camera.CFrame=CF(eye,focus)
     camera.Focus=CF(focus)
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
-    ring.CFrame=CF(pos.X,floor+.065,pos.Z)*rot(0,0,math.pi/2)
+    ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=green
 end)

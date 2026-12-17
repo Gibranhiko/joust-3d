@@ -14,7 +14,13 @@ El contacto compara la posición al cruzar 2.55 studs de altura con velocidad ve
 
 ## Arte
 
-El exportador reconstruye formas y articulaciones de Brisa para crear Alba con otra paleta. Los conos se aproximan con piezas redondeadas. Para regenerar desde games/roblox ejecuta `blender --background --disable-autoexec ../../assets/blender/Jinetes.blend --python-exit-code 1 --python tools/export_rider.py`. Isla.blend sirve de referencia visual. El escenario reducido se genera en Scene.luau.
+El exportador reconstruye formas y articulaciones de Brisa para crear Alba con otra paleta. Los conos se aproximan con piezas redondeadas. Para regenerar desde games/roblox ejecuta `blender --background --disable-autoexec ../../assets/blender/Jinetes.blend --python-exit-code 1 --python tools/export_rider.py`. Isla.blend sirve de referencia visual. Isla Corona toma como referencia la pradera de la web y las islas de Blender. Mantener el contraste entre césped lima, piedra violeta y agua turquesa, con caminos cálidos que guíen hacia las cascadas. Evitar desenfoque y partículas persistentes sobre el punto de aterrizaje.
+
+Scene construye la vista local a partir de los radios y alturas de Simulation. Environment genera decorado estático y luz. Effects reutiliza emisores y estelas por jinete. Los cambios de estado y contadores ya replicados disparan los efectos. Ningún efecto decide contactos, añade mensajes o requiere publicar assets. Tornado usa espirales turquesas, Meteorito brasas naranjas y Dash líneas doradas.
+
+La sombra y la guía de caída quedan por encima del camino. Scene atenúa árboles y plataformas según la línea de visión. Cada jinete conserva sus propios emisores y limpia las estelas al cambiar de poder, pasar a huevo o reaparecer. Las texturas de humo y destellos vienen con Studio. Las plumas se aproximan con partículas alargadas.
+
+Comparar tres intervalos de 30 s con P en Studio con la misma GPU, cuatro jinetes y calidad automática. Referencia local de 60 FPS y p95 de 18.0 a 18.2 ms. Revisar también los poderes en una copia temporal.
 
 ## Validación
 

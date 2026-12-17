@@ -57,3 +57,15 @@ El primer fotograma tras un toque adelanta 12 pasos de física a 5 FPS y uno a 6
 1. Usar una única compilación identificable del mismo commit y verificar la tecla P. Medir 30 s con la ventana activa directamente en la pantalla física, sin sesión automatizada, primero en un lugar vacío y después en el juego, con el mismo tamaño de ventana. Registrar FPS, p95, calidad y Present.
 2. Si el lugar vacío también es lento, aislar de uno en uno el modo de pantalla, la sincronización y el perfil de energía o controlador. Studio mostraba una actualización pendiente. No se cambió ninguna preferencia ni se instaló la actualización. Si la prueba directa es rápida, comparar con la automatizada y conservar el arte.
 3. Si solo el juego es lento, repetir el perfil con el entorno ya estable y priorizar el coste dominante. Para probar el cliente Roblox fuera de Studio con una experiencia privada se requiere autorización de publicación. Hasta entonces siguen pendientes rendimiento real del cliente, móvil y latencia de internet.
+
+## Isla Corona · RBX-114 a RBX-117
+
+Compilación local Eggbound-Isla.rbxlx, SHA-256 62EC1848E4471FF78C0D89BCC31884D17F4A43664DF2CCD74EE78F467759681C. Studio local, ventana de juego de aproximadamente 1094 × 550, Direct3D 11, RTX 5060 Laptop, un jugador y tres bots. El medidor de Studio con P tomó tres ventanas consecutivas. Se observaron vuelo, aterrizaje y modo huevo. Comparar con cautela con la referencia anterior tomada en Radeon 780M.
+
+| Intervalo | FPS medios | p95 del fotograma |
+| --- | ---: | ---: |
+| 0–30 s | 59.9 | 18.0 ms |
+| 30–60 s | 60.0 | 18.0 ms |
+| 60–90 s | 60.0 | 18.0 ms |
+
+En una copia previa de prueba, cada vista alternó Tornado, Meteorito y Dash cada 3 s, con ráfagas de recompensa cada 2 s y cuatro aleteos por segundo. Esa carga sintética dio 60.0 FPS y p95 de 18.1 ms en 30 s. Después se ajustaron el color, las estelas y la onda de impacto, se bajaron las rocas y se corrigió la visibilidad cerca de los árboles. La compilación final no incluye la secuencia sintética. Queda pendiente medir en móvil y con varios clientes.

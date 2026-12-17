@@ -23,3 +23,15 @@ Resultados y método en [MVP](roblox/MVP.md#respuesta-de-los-controles). Ahora t
 - ACTIVE RBX-113 · P2 · Repetir la prueba tras los cambios y comparar con la referencia. Objetivos orientativos de 60 FPS en el equipo actual y 30 FPS en un dispositivo modesto. Si solo se dispone de Studio, dejar pendiente la prueba en hardware real. Confirmar con dos clientes que un mismo derribo, captura y desconexión producen resultados coherentes.
 
 Después de validar el vuelo, decidir si entran la asistencia suave, el guardado Roblox y los coleccionables. Sin publicación ni cobros en este incremento.
+
+## Identidad visual de Isla Corona
+
+[Dirección artística y validación](roblox/MVP.md#arte). Conservar 60 FPS en la máquina de referencia. Sin cambios de simulación, HUD ni red. [Mediciones locales](roblox/RENDIMIENTO.md#isla-corona--rbx-114-a-rbx-117).
+
+- DONE RBX-114 · P0 · Sol cálido, sombras frías, profundidad de cielo y brillo selectivo.
+- DONE RBX-115 · P0 · Pradera con caminos, plataformas de roca, arboleda y cascadas animadas. Mantener libre el área de caída.
+- DONE RBX-116 · P0 · Aleteo, carrera, vuelo, picada, derribo, huevo, captura y pérdida de poder con efectos locales.
+- DONE RBX-117 · P0 · Diferenciar Tornado, Meteorito y Dash por silueta y movimiento. Limpiar rastros al cambiar de estado.
+- TODO RBX-118 · P1 · Recuperar mallas de Blender. Revisar antes de subir assets.
+- TODO RBX-119 · P1 · HUD e iconos de poderes.
+- TODO RBX-120 · P0 · Revalidar el conjunto tras el cambio de mallas y HUD en dos clientes y hardware modesto.

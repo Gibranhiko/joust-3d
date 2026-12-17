@@ -29,77 +29,26 @@ local function model(parent,name)
     m.Parent=parent
     return m
 end
-local floating={}
+local floating,trees={},{}
 local cliffs={}
 local faded=false
-local function island(x,y,z,r)
-    local land=model(root,"Pradera")
-    local h=if y>0 then 2.4 else 9
-    disc(land,x,y-h*.69,z,r*.79,h*.62,"814E51")
-    disc(land,x,y-h*.42,z,r*.95,h*.52,"B57754")
-    disc(land,x,y-.46,z,r,.66,"58AE64")
-    disc(land,x,y-.12,z,r,.24,"71BC68")
-    if y>0 then
-        table.insert(floating,{center=V(x,y-1,z),radius=r,parts=land:GetChildren()})
-    end
-end
+local buildEnvironment=require(script.Parent.Environment)
+local Effects=require(script.Parent.Effects)
 function Scene.build()
-    local light=game:GetService("Lighting")
-    light.Brightness=1.8
-    light.ExposureCompensation=-.22
-    light.Ambient=Color3.fromRGB(113,122,151)
-    light.OutdoorAmbient=Color3.fromRGB(141,150,169)
-    light.FogColor=Color3.fromRGB(161,220,255)
-    light.FogStart=85
-    light.FogEnd=275
-    part(root,"Block",V(900,1,900),CF(0,-8,0),"37BBD1")
-    island(0,0,0,Sim.radius)
-    for _,p in Sim.pads do island(p.x,p.y,p.z,p.r) end
-    local rng=Random.new(619)
-    for i=1,30 do
-        local t=i*2.4
-        local x,z=math.sin(t)*130,math.cos(t)*130
-        local y=rng:NextNumber(15,55)
-        for j=-1,1 do
-            part(root,"Ball",V(18,if j==0 then 12 else 7,12),CF(x+j*8,y,z),"F6FAFF").CastShadow=false
-        end
-    end
-    for i=1,42 do
-        local t=math.pi*2*i/42
-        local x,z=math.sin(t)*44,math.cos(t)*44
-        if z< -39 then continue end
-        local h=rng:NextNumber(2,5)
-        if i%3==0 then
-            part(root,"Block",V(.75,h,.75),CF(x,h/2,z),"98573C")
-            for j=1,3 do
-                part(root,"Ball",V(4.4-j*.56,3.25,4.4-j*.56),CF(x,h+j*1.2-1,z),({"238577","29AB72","72C855"})[j])
-            end
-        else
-            part(root,"Ball",V(h,1.7,h*.65),CF(x,.3,z),"53B754")
-        end
-    end
-    for i=1,56 do
-        local a,d=i*2.4,rng:NextNumber(6,43)
-        local x,z=math.sin(a)*d,math.cos(a)*d
-        part(root,"Ball",V(.7,.46,.34),CF(x,.15,z)*rot(0,a,.4),"55AD52")
-        part(root,"Ball",V(.39,.4,.39),CF(x+.27,.4,z),if i%2==0 then "FFF9DA" else "FFD349")
-    end
-    local waterfall=model(root,"Cascada")
-    for i=-3,3 do
-        local h=15-math.abs(i)*2
-        part(waterfall,"Block",V(4,h,6),CF(i*3.7,h/2,-45),"845D58")
-        part(waterfall,"Block",V(4,.7,6),CF(i*3.7,h,-45),"85C445")
-        if math.abs(i)<2 then
-            part(waterfall,"Block",V(3.7,h,1),CF(i*3.7,h/2,-41.8),"64EAFE",Enum.Material.Glass)
-            for j=1,4 do
-                part(waterfall,"Ball",V(2,1.9,2.5),CF(i*3.7+j-2.5,.45,-41),"E5FFFF")
-            end
-        end
-    end
-    cliffs=waterfall:GetChildren()
+    cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
 end
 function Scene.sight(eye,focus)
     local delta=eye-focus
+    local length2=math.max(.01,delta:Dot(delta))
+    for _,tree in trees do
+        local offset=tree.center-focus
+        local along=math.clamp(offset:Dot(delta)/length2,0,1)
+        local hide=(offset-delta*along).Magnitude<5.3
+        if tree.hide~=hide then
+            for _,p in tree.parts do p.LocalTransparencyModifier=if hide then .96 else 0 end
+            tree.hide=hide
+        end
+    end
     -- Fade the waterfall when looking back through it from the edge.
     local obstructed=math.min(eye.Z,focus.Z)<-38 and math.min(eye.Y,focus.Y)<17
         and math.min(eye.X,focus.X)<16 and math.max(eye.X,focus.X)>-16
@@ -108,11 +57,11 @@ function Scene.sight(eye,focus)
         for _,p in cliffs do p.LocalTransparencyModifier=if faded then .93 else 0 end
     end
     for _,pad in floating do
-        local t=(pad.center.Y-focus.Y)/math.max(.01,delta.Y)
+        local t=(pad.center.Y-focus.Y)/(if math.abs(delta.Y)<.01 then .01 else delta.Y)
         local closest=focus+math.clamp(t,0,1)*delta-pad.center
-        local hide=math.abs(closest.Y)<1.65 and Vector3.new(closest.X,0,closest.Z).Magnitude<pad.radius+1
+        local hide=math.abs(closest.Y)<2.9 and Vector3.new(closest.X,0,closest.Z).Magnitude<pad.radius+1
         if hide~=pad.hide then
-            for _,p in pad.parts do p.LocalTransparencyModifier=if hide then .84 else 0 end
+            for _,p in pad.parts do p.LocalTransparencyModifier=if hide then .96 else 0 end
             pad.hide=hide
         end
     end
@@ -124,7 +73,7 @@ local palettes={
     {["19D9B0"]="AC83FF",["166491"]="6230AB",FF5860="4CFEDF"},
     {},
 }
-local powers={"5DF3EB","FF5F29","FFD842"}
+
 function Scene.rider(i,localSlot)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
@@ -150,7 +99,7 @@ function Scene.rider(i,localSlot)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
     shadow.Transparency=.55
     shadow.CastShadow=false
-    local aura=part(root,"Ball",V(.53,.53,.53),CF(),"FFFFFF",Enum.Material.Neon)
+    local fx=Effects.new(root,part)
     local prevEgg,prevBeat,beatTime=nil,0,-1
     local pos,yaw
     local function update(a,dt,now)
@@ -168,15 +117,11 @@ function Scene.rider(i,localSlot)
             prevEgg=a.egg
         end
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
-        shadow.Position=V(pos.X,y+.04,pos.Z)
+        shadow.Position=V(pos.X,y+.14,pos.Z)
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
-        aura.Transparency=if a.power==0 or a.egg then 1 else 0
-        if a.power~=0 then
-            aura.Color=Color3.fromHex(powers[a.power])
-            aura.Position=pos+V(1.35*math.cos(now*4),2.8,1.35*math.sin(now*4))
-            band.Color=aura.Color
-        end
+        fx.update(a,base,now,dt)
         if a.egg then
+            band.Color=Effects.colors[a.power] or Effects.colors[3]
             shell:PivotTo(base*rot(0,if hero then math.pi else 0,math.sin(now*14)*math.min(.5,.09+math.abs(a.vy)*.06)))
             for _,p in shell:GetChildren() do
                 p.Transparency=if a.age<1.5 then .22+.18*math.sin(now*22) else 0
@@ -201,7 +146,7 @@ function Scene.rider(i,localSlot)
         bird:Destroy()
         shell:Destroy()
         shadow:Destroy()
-        aura:Destroy()
+        fx.destroy()
     end}
 end
 return Scene
