@@ -4,13 +4,14 @@ import path from 'node:path';
 import { writeFileSync } from 'node:fs';
 
 const topics = {
-  combat: 'duel blocked kill shock',
-  flight: 'poll drain move walls rig',
-  egg: 'drop steer step hatch livingEgg',
-  powers: 'power active equip pickup ready deny decorations drawBadge',
+  combat: 'duel resolveContact contact blocked kill shock resolveShock stompPoints',
+  flight: 'poll movement drain move walls rig',
+  egg: 'egg drop steer step hatch livingEgg',
+  powers: 'ability cooldown power active equip pickup ready deny decorations drawBadge',
   world: 'terrain valley treasure island floor walls blocked',
-  persistence: 'guestSession loadGuest saveRound displayProfile reset results pickup step stats',
-  bots: 'move steer duel',
+  persistence: 'guestSession loadGuest saveRound isGuest applyRound displayProfile reset results stats',
+  bots: 'createRandom simulationSeed move steer duel',
+  balance: 'roundSeconds movement contact ability cooldown points egg drain',
   hud: 'draw menu results pause tip drawBadge',
   audio: 'mix wake sound rumble',
   loop: 'frame step draw poll',

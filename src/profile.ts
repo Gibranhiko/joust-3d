@@ -1,10 +1,4 @@
-export type GuestProfile = { version: 1; id: string; rounds?: number; plumes?: number };
-type Round = {
-  id: string;
-  score: number;
-  place: number;
-  stats: { plumes: number } & Record<string, number>;
-};
+import { applyRound, isGuest, type GuestProfile, type Round } from './core/progress';
 
 export function randomId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -33,14 +27,7 @@ function loadGuest(update?: { owner: string; round: Round }): Promise<GuestProfi
           if (data === undefined && !update) {
             profile = newGuest();
             store.add(profile, 'guest');
-          } else if (
-            data?.version === 1 &&
-            typeof data.id === 'string' &&
-            /^[a-f0-9]{32}$/.test(data.id) &&
-            [data.rounds, data.plumes].every(
-              v => v === undefined || (Number.isSafeInteger(v) && v >= 0)
-            )
-          ) {
+          } else if (isGuest(data)) {
             profile = data;
             if (!update) return;
             if (profile.id !== update.owner) return tx.abort();
@@ -49,9 +36,10 @@ function loadGuest(update?: { owner: string; round: Round }): Promise<GuestProfi
             const prior = store.getKey(key);
             prior.onsuccess = () => {
               if (prior.result !== undefined) return;
-              store.add({ ...round, version: 1 }, key);
-              profile.rounds = (profile.rounds ?? 0) + 1;
-              profile.plumes = (profile.plumes ?? 0) + round.stats.plumes;
+              const updated = applyRound(profile, round);
+              if (!updated) return tx.abort();
+              profile = updated.profile;
+              store.add(updated.summary, key);
               store.put(profile, 'guest');
             };
           } else {

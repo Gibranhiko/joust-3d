@@ -1,3 +1,4 @@
+import { egg } from './core/balance';
 import * as T from 'three';
 
 import { sweat } from './poof';
@@ -32,7 +33,7 @@ export function livingEgg(obj: T.Mesh, hero: boolean) {
     yaw: number
   ) => {
     const airborne = age < 0,
-      opening = age >= 5;
+      opening = age >= egg.escapeSeconds;
     const squeeze = grounded ? Math.max(0, 1 - age * 6) * 0.18 : 0;
     const wobble = Math.sin(time * (danger ? 26 : 10)) * (danger ? 0.125 : 0.058);
     const stretch = opening
@@ -56,8 +57,12 @@ export function livingEgg(obj: T.Mesh, hero: boolean) {
     drop.scale.setScalar((danger ? 0.93 : 0.7) + tremble);
 
     fracture.visible = opening;
-    mat.opacity = age >= 0 && age < 1.5 ? 0.775 + 0.225 * Math.cos(age * 15) : 1;
+    mat.opacity = age >= 0 && age < egg.protectedSeconds ? 0.775 + 0.225 * Math.cos(age * 15) : 1;
     mat.emissive.setHex(opening ? 0xffcd65 : hero ? 0xffc848 : 0xfff9e1);
-    mat.emissiveIntensity = opening ? (age - 5) * 3 : age < 1.5 ? 0.26 : 0.04;
+    mat.emissiveIntensity = opening
+      ? (age - egg.escapeSeconds) * 3
+      : age < egg.protectedSeconds
+        ? 0.26
+        : 0.04;
   };
 }

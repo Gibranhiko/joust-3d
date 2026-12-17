@@ -4,6 +4,10 @@ Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 
 - DONE EGG-100 · Guías, skills, mapa y consulta local de símbolos.
 - DONE EGG-101 · Mantenimiento · Vite 7.3.8 y dependencias revisadas. Arena, clásico y portable validados.
+- DONE EGG-102 · Resolver contactos, onda de meteorito y puntos de combo sin Three.js.
+- DONE EGG-103 · Compartir balance principal entre reglas, modelos y HUD.
+- DONE EGG-104 · Separar secuencias de decoración y simulación conservando la secuencia previa.
+- DONE EGG-105 · Separar validación y acumulación del progreso de IndexedDB.
 - DONE EGG-201 · 1.9 · Perfil invitado con ID estable y esquema versionado. Recarga sin red verificada en Chrome con el HTML portátil.
 - DONE EGG-202 · 1.9 · Resumen y plumas por ronda completada. Verificados duplicados, reinicio y recarga offline.
 - TODO EGG-203 · 1.9 · Migración, respaldo e indicador local. Si falla el almacenamiento, se puede jugar y se avisa.

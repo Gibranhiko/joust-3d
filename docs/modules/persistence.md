@@ -1,6 +1,6 @@
 # Progreso
 
-Actual · profile.ts abre IndexedDB eggbound v1, almacén profiles, clave guest. Un registro {version: 1, id} con 128 bits aleatorios por origen y perfil de navegador. El menú muestra seis dígitos hexadecimales. El ID no autentica. Si el acceso falla o la versión es desconocida se usa una sesión temporal sin sustituir el original. Borrar datos del sitio puede eliminarlo. No asumir continuidad entre archivo local, web e iframe.
+core/progress.ts valida el invitado y calcula un nuevo perfil y resumen sin mutar la entrada. El adaptador profile.ts abre IndexedDB eggbound v1, almacén profiles, clave guest. Un registro {version: 1, id} con 128 bits aleatorios por origen y perfil de navegador. El menú muestra seis dígitos hexadecimales. El ID no autentica. Si el acceso falla o la versión es desconocida se usa una sesión temporal sin sustituir el original. Borrar datos del sitio puede eliminarlo. No asumir continuidad entre archivo local, web e iframe.
 
 sound.ts guarda preferencias con prefijo egg-. stats en arena.ts acumula la ronda. Revisar reset, pickup, step y results. SaveManager es del clásico.
 

@@ -6,7 +6,20 @@ import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
-import { guestSession, randomId, saveRound, type GuestProfile } from './profile';
+import { guestSession, randomId, saveRound } from './profile';
+import type { GuestProfile } from './core/progress';
+import { comboMultiplier, resolveContact, resolveShock, stompPoints } from './core/combat';
+import {
+  ability,
+  contact,
+  cooldown,
+  drain,
+  egg,
+  movement,
+  points as rewards,
+  roundSeconds,
+} from './core/balance';
+import { createRandom, scenerySeed, simulationSeed } from './core/random';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -40,11 +53,8 @@ scene.fog = new T.FogExp2(0xabe5ff, 0.0062);
 const sun = new T.DirectionalLight(0xffefce, 2.15);
 sun.position.set(50, 85, 30);
 scene.add(sun, new T.HemisphereLight(0xfffaff, 0xd3c5ff, 1.8));
-let seed = 412;
-function rand() {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-}
+const scenery = createRandom(scenerySeed);
+const rand = createRandom(simulationSeed);
 const chunks: T.BufferGeometry[] = [];
 function piece(g: T.BufferGeometry, x: number, y: number, z: number, color: number) {
   const geo = g.index ? g.toNonIndexed() : g;
@@ -73,7 +83,7 @@ function island(x: number, y: number, z: number, r: number) {
     const a = i * 2.4,
       u = x + Math.cos(a) * r * 0.81,
       w = z + Math.sin(a) * r * 0.81;
-    cone(u, y - h * 0.68, w, 0.2, h * 0.51, h * (0.48 + rand() * 0.4), 0x614c69, 6);
+    cone(u, y - h * 0.68, w, 0.2, h * 0.51, h * (0.48 + scenery() * 0.4), 0x614c69, 6);
   }
   if (y) {
     const m = new T.Mesh(
@@ -95,15 +105,15 @@ island(0, 15, -87, 16);
 const world = valley(scene),
   items = treasure(scene, pads);
 for (let i = 0; i < 185; i++) {
-  const a = rand() * tau,
-    r = 13 + rand() * 94,
+  const a = scenery() * tau,
+    r = 13 + scenery() * 94,
     x = Math.sin(a) * r,
     z = Math.cos(a) * r;
 
   if ((z < -52 && Math.abs(x) < 23) || items.some(o => Math.hypot(o.p.x - x, o.p.z - z) < 3.2))
     continue;
   const base = terrain(x, z);
-  const h = r > 70 ? 2 + rand() * 5 : 0.25 + rand() * 0.55;
+  const h = r > 70 ? 2 + scenery() * 5 : 0.25 + scenery() * 0.55;
   cone(x, base + h * 0.36, z, h * 0.105, h * 0.09, h * 0.72, 0x944542);
   for (let j = 0; j < 3; j++)
     cone(
@@ -119,11 +129,11 @@ for (let i = 0; i < 185; i++) {
 }
 for (let i = 0; i < 100; i++) {
   const a = i * 2.4,
-    d = 137 + rand() * 100;
+    d = 137 + scenery() * 100;
   piece(
     new T.IcosahedronGeometry(1, 1).scale(19, 7, 11),
     Math.sin(a) * d,
-    rand() * 35 - 15,
+    scenery() * 35 - 15,
     Math.cos(a) * d,
     0xffffff
   );
@@ -171,11 +181,11 @@ function mesh(g: T.BufferGeometry, c: number) {
 
 function warningRing() {
   const group = new T.Group();
-  for (const radius of [3, 6]) {
+  for (const radius of [ability.shockRadius, ability.pushRadius]) {
     const ring = new T.Mesh(
       new T.RingGeometry(radius - 0.17, radius, 48),
       new T.MeshBasicMaterial({
-        color: radius === 3 ? 0xff2835 : 0xffad28,
+        color: radius === ability.shockRadius ? 0xff2835 : 0xffad28,
         transparent: true,
         opacity: 0.9,
         side: T.DoubleSide,
@@ -289,7 +299,6 @@ let reward = 0,
   shiftGround = false,
   finishTime = 0;
 const absorbs: { obj: T.Mesh; to: Rider; from: T.Vector3; age: number }[] = [];
-const cooldown = [4, 3, 2.5];
 function active(a: Rider) {
   return a.meteor || a.dash > 0 || a.tornado > 0;
 }
@@ -305,7 +314,7 @@ function pickup(a: Rider, id: number) {
   if (active(a)) a.pending = id;
   else equip(a, id);
 
-  a.score += 5;
+  a.score += rewards.egg;
   a.celebrate = 0.34;
   if (a === me) {
     stats.eggs++;
@@ -316,7 +325,7 @@ function pickup(a: Rider, id: number) {
     }
     burst(a.p, colors[id], 2.5);
   }
-  if (a === me) tip('+5 · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
+  if (a === me) tip('+' + rewards.egg + ' · ' + (a.pending >= 0 ? 'Después · ' : '') + powers[id]);
 }
 
 const dust = sparks(scene),
@@ -373,7 +382,7 @@ function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
     dust.emit(obj.position, 0xfff7ce, 12, 7, 0.85, 1);
     if (owner) dust.emit(obj.position, colors[owner.type], 10, 6, 0.85, 1);
   }
-  const speed = source ? 21 + rand() * 4 : 0;
+  const speed = source ? egg.launchSpeed + rand() * egg.launchSpread : 0;
   eggs.push({
     obj,
     type,
@@ -385,10 +394,10 @@ function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
     grounded: false,
     urgent: false,
     pose: owner ? livingEgg(obj, owner === me) : undefined,
-    vy: source ? 11.5 + rand() * 1.5 : 0,
+    vy: source ? egg.launchVy + rand() * egg.launchVySpread : 0,
     vx: speed * Math.cos(heading),
     vz: speed * Math.sin(heading),
-    lock: source ? 1.5 : 0,
+    lock: source ? egg.protectedSeconds : 0,
     bounces: source ? 2 : 0,
   });
 }
@@ -406,7 +415,7 @@ function dispose(o: T.Mesh) {
 }
 let pitch = 0.38,
   yaw = 0,
-  time = 300,
+  time = roundSeconds,
   mode = 'start',
   notice = 0,
   leader = me;
@@ -461,10 +470,6 @@ function poll() {
     manual = 0.7;
   }
 }
-function drain(h: number) {
-  const t = Math.max(0, (h - 15) / 15);
-  return 1 + 0.27 * t * t + 0.16 * t * t * t;
-}
 
 function flash(id: string) {
   const item = el(id);
@@ -503,7 +508,7 @@ function spawn(a: Rider, initial = false) {
   a.stride = a.tuck = a.combo = a.celebrate = 0;
   Object.assign(a, {
     dead: 0,
-    safe: initial ? 0 : 2,
+    safe: initial ? 0 : egg.rebornProtection,
     energy: 100,
     cd: 0,
     power: -1,
@@ -530,7 +535,7 @@ function spawn(a: Rider, initial = false) {
 let roundId: string;
 function reset() {
   roundId = randomId();
-  time = 300;
+  time = roundSeconds;
   for (const item of items) {
     item.wait = 0;
     item.model.visible = true;
@@ -579,8 +584,7 @@ function kill(a: Rider, b: Rider) {
   if (b.dead || b.safe > 0) return;
 
   if (!a.ground) a.combo++;
-  const mult = Math.min(3, 1 + 0.5 * Math.max(0, a.combo - 1));
-  const points = (b === leader && b.score > 0 ? 20 : 10) * mult;
+  const points = stompPoints(a.combo, b === leader && b.score > 0);
   if (a === me) {
     stats.kills++;
     stats.best = Math.max(stats.best, a.combo);
@@ -644,8 +648,8 @@ function power(a: Rider, dir: T.Vector3) {
     return;
   }
   if (a.power === 0) {
-    a.tornado = 0.5;
-    a.v.y = 33;
+    a.tornado = ability.tornadoSeconds;
+    a.v.y = ability.tornadoVy;
     a.energy = Math.max(a.energy, 100 / drain(a.p.y));
     a.dive = false;
     a.ground = false;
@@ -657,12 +661,12 @@ function power(a: Rider, dir: T.Vector3) {
     }
     a.meteor = true;
     a.dive = true;
-    a.v.y = -49;
+    a.v.y = ability.meteorVy;
   }
   if (a.power === 2) {
-    a.dash = 0.27;
+    a.dash = ability.dashSeconds;
     a.dive = false;
-    a.v.copy(dir).normalize().multiplyScalar(52);
+    a.v.copy(dir).normalize().multiplyScalar(ability.dashSpeed);
     a.v.y = 3;
   }
   if (a === me) tip('');
@@ -722,12 +726,12 @@ function blocked(a: T.Vector3, b: T.Vector3) {
 function shock(a: Rider) {
   for (const b of players) {
     if (a === b || b.dead || b.safe || a.ignore[b.i] > simTime || blocked(a.p, b.p)) continue;
-    const dist = a.p.distanceTo(b.p);
-    if (dist <= 3) kill(a, b);
-    else if (dist < 6) {
-      b.v.addScaledVector(b.p.clone().sub(a.p).normalize(), 17);
-      b.v.y = Math.max(b.v.y, 7);
-      a.ignore[b.i] = b.ignore[a.i] = simTime + 0.35;
+    const result = resolveShock(a.p.distanceTo(b.p));
+    if (result === 'stomp') kill(a, b);
+    else if (result === 'push') {
+      b.v.addScaledVector(b.p.clone().sub(a.p).normalize(), ability.pushSpeed);
+      b.v.y = Math.max(b.v.y, ability.pushLift);
+      a.ignore[b.i] = b.ignore[a.i] = simTime + contact.ignoreSeconds;
     }
   }
 }
@@ -841,7 +845,14 @@ function move(a: Rider, dt: number) {
 
   const sprint =
     a === me && a.ground && !!(buttons & 32 || keys.has('ShiftLeft') || keys.has('ShiftRight'));
-  const speed = a === me ? (a.ground ? (sprint ? 13 : 5) : 15) : 9;
+  const speed =
+    a === me
+      ? a.ground
+        ? sprint
+          ? movement.sprint
+          : movement.walk
+        : movement.air
+      : movement.bot;
   const launch = sprint && (flap || stroke) && a.energy > 0 && Math.hypot(v.x, v.z) > 9;
 
   if (!a.dash) {
@@ -850,11 +861,11 @@ function move(a: Rider, dt: number) {
     v.z = T.MathUtils.damp(v.z, dir.z * speed, steer, dt);
     a.dive = a.meteor || (!a.ground && dive);
     const cost = drain(p.y);
-    if (a.meteor) v.y = -49;
-    else if (a.dive) v.y = T.MathUtils.damp(v.y, -34, 6, dt);
+    if (a.meteor) v.y = ability.meteorVy;
+    else if (a.dive) v.y = T.MathUtils.damp(v.y, movement.diveVy, 6, dt);
     else if (stroke && a.energy > 0) {
-      v.y = Math.max(v.y, Math.min(18, Math.max(-1, v.y) + 9.4));
-      a.energy = Math.max(0, a.energy - 3.45 * cost);
+      v.y = Math.max(v.y, Math.min(movement.flapLimit, Math.max(-1, v.y) + movement.flapImpulse));
+      a.energy = Math.max(0, a.energy - movement.flapCost * cost);
       beatAge = 0;
       sound('flap');
       dust.emit(p, 0xcaffff, 9, 3, 0.36);
@@ -864,7 +875,7 @@ function move(a: Rider, dt: number) {
         sound('flap');
       }
       v.y = T.MathUtils.damp(v.y, 15 * thrust, v.y > 15 ? 2.5 : 4, dt);
-      a.energy = Math.max(0, a.energy - dt * 13 * cost * (0.45 + 0.55 * thrust));
+      a.energy = Math.max(0, a.energy - dt * movement.holdCost * cost * (0.45 + 0.55 * thrust));
     } else {
       v.y = T.MathUtils.damp(v.y, -8, v.y > 0 ? 1.55 : 2.6, dt);
       if (!a.ground) a.energy = Math.max(0, a.energy - dt * 3 * (cost - 1));
@@ -897,7 +908,10 @@ function move(a: Rider, dt: number) {
     if (a === me && (keys.has('ShiftLeft') || keys.has('ShiftRight'))) shiftGround = true;
     p.y = h;
     v.y = 0;
-    a.energy = Math.min(100, a.energy + dt * (sprint ? 32 : 85));
+    a.energy = Math.min(
+      100,
+      a.energy + dt * (sprint ? movement.sprintRecharge : movement.recharge)
+    );
     a.combo = 0;
     if (a.meteor) {
       burst(p, 0xff5312, 6);
@@ -976,41 +990,43 @@ function move(a: Rider, dt: number) {
   }
 }
 
-const contactHeight = 2.55;
 function duel(a: Rider, b: Rider) {
   if (a.dead || b.dead || a.safe || b.safe || a.ignore[b.i] > simTime) return;
   const top = a.p.y > b.p.y ? a : b,
     low = top === a ? b : a;
-  const gap = top.p.y - low.p.y,
-    old = top.previous.y - low.previous.y;
-  if (gap > contactHeight || blocked(a.p, b.p)) return;
-  // Interpolate both trajectories at the instant the feet cross the helmet.
-  if (old >= contactHeight && old > gap && top.v.y <= -3 && !top.ground) {
-    const t = (old - contactHeight) / (old - gap);
-    const d = Math.hypot(
-      T.MathUtils.lerp(a.previous.x - b.previous.x, a.p.x - b.p.x, t),
-      T.MathUtils.lerp(a.previous.z - b.previous.z, a.p.z - b.p.z, t)
-    );
-    if (d <= (top.dive ? 1.85 : 1.45)) {
-      kill(top, low);
-      if (!top.meteor) {
-        top.v.y = 13;
-        top.dive = false;
-        top.energy = Math.min(100, top.energy + 24);
-      }
-      return;
-    }
-  }
+  const gap = top.p.y - low.p.y;
+  if (gap > contact.height) return;
   const dx = a.p.x - b.p.x,
-    dz = a.p.z - b.p.z,
-    d = Math.hypot(dx, dz);
-  if (d > 2.2) return;
+    dz = a.p.z - b.p.z;
+  const result = resolveContact({
+    gap,
+    previousGap: top.previous.y - low.previous.y,
+    dx,
+    dz,
+    previousDx: a.previous.x - b.previous.x,
+    previousDz: a.previous.z - b.previous.z,
+    vy: top.v.y,
+    grounded: top.ground,
+    diving: top.dive,
+    blocked: blocked(a.p, b.p),
+  });
+  if (result === 'none') return;
+  if (result === 'stomp') {
+    kill(top, low);
+    if (!top.meteor) {
+      top.v.y = contact.rebound;
+      top.dive = false;
+      top.energy = Math.min(100, top.energy + contact.energyReward);
+    }
+    return;
+  }
+  const d = Math.hypot(dx, dz);
   const normal = new V(d ? dx / d : 1, 0, d ? dz / d : 0);
-  a.ignore[b.i] = b.ignore[a.i] = simTime + 0.35;
+  a.ignore[b.i] = b.ignore[a.i] = simTime + contact.ignoreSeconds;
   for (const rider of [a, b]) {
     const sign = rider === a ? 1 : -1;
-    rider.v.addScaledVector(normal, sign * 11 - rider.v.dot(normal));
-    rider.p.addScaledVector(normal, sign * (2.22 - d) * 0.5);
+    rider.v.addScaledVector(normal, sign * contact.push - rider.v.dot(normal));
+    rider.p.addScaledVector(normal, sign * (contact.separation - d) * 0.5);
     walls(rider.p, rider.p.y, 3.4, 0.72, rider.v);
   }
   if (a === me || b === me) {
@@ -1034,7 +1050,7 @@ function hatch(e: EscapeEgg, captured: boolean) {
     a.previous.copy(a.p);
     a.reborn = visualTime;
     smoke.spawn(a.p, visualTime, true);
-    a.score += 5;
+    a.score += rewards.escape;
     a.celebrate = 0.34;
     dust.emit(a.p, 0xfff0af, 36, 6, 0.83, 1, 1);
     burst(a.p, 0xffda50, 3.8);
@@ -1042,7 +1058,7 @@ function hatch(e: EscapeEgg, captured: boolean) {
       yaw = view;
       stats.escaped++;
       sound('hatch');
-      tip('¡Escapaste! · +5');
+      tip('¡Escapaste! · +' + rewards.escape);
     }
   } else if (a === me) {
     sound('lost');
@@ -1070,34 +1086,34 @@ function steer(e: EscapeEgg, dt: number) {
       .clampLength(0, 1)
       .applyAxisAngle(new V(0, 1, 0), yaw);
     if (keys.delete('hop')) e.buffered = 0.145;
-    if (near < 6 && !e.urgent && e.age >= 1.5) sound('danger');
+    if (near < egg.dangerRadius && !e.urgent && e.age >= egg.protectedSeconds) sound('danger');
   } else if (Math.hypot(p.x, p.z) > edgeLimit - 4) input.set(-p.x, 0, -p.z).normalize();
-  e.urgent = near < 6 && e.age >= 1.5;
+  e.urgent = near < egg.dangerRadius && e.age >= egg.protectedSeconds;
   e.jump = Math.max(0, e.jump - dt);
   e.buffered = Math.max(0, e.buffered - dt);
   if (e.age >= 0) {
     const prev = e.age;
     e.age += dt;
-    if (hero && prev < 1.5 && e.age >= 1.5) sound('exposed');
-    if (hero && prev < 4 && e.age >= 4) sound('soon');
-    if (e.age < 5 && e.grounded && !e.jump && (hero ? e.buffered > 0 : near < 32)) {
+    if (hero && prev < egg.protectedSeconds && e.age >= egg.protectedSeconds) sound('exposed');
+    if (hero && prev < egg.escapeSeconds - 1 && e.age >= egg.escapeSeconds - 1) sound('soon');
+    if (e.age < egg.escapeSeconds && e.grounded && !e.jump && (hero ? e.buffered > 0 : near < 32)) {
       if (!hero) input.applyAxisAngle(new V(0, 1, 0), rand() - 0.5);
       input.normalize();
-      e.vx = input.x * 5.5;
-      e.vz = input.z * 5.5;
-      e.vy = 5.55;
+      e.vx = input.x * egg.hopSpeed;
+      e.vz = input.z * egg.hopSpeed;
+      e.vy = egg.hopVy;
       e.grounded = false;
-      e.jump = hero ? 0.34 : 0.54 + rand() * 0.22;
+      e.jump = hero ? egg.hopDelay : 0.54 + rand() * 0.22;
       e.buffered = 0;
       e.bounces = 0;
       if (hero) sound('hop');
       dust.emit(p, 0xffeaa0, 4, 2, 0.39);
-    } else if (e.age < 5 && !e.grounded && e.bounces === 0) {
+    } else if (e.age < egg.escapeSeconds && !e.grounded && e.bounces === 0) {
       e.vx += input.x * dt * 2;
       e.vz += input.z * dt * 2;
     }
   }
-  e.lock = e.age < 1.5 || e.age >= 5 ? 1 : 0;
+  e.lock = e.age < egg.protectedSeconds || e.age >= egg.escapeSeconds ? 1 : 0;
   e.pose?.(
     simTime,
     e.age,
@@ -1131,7 +1147,7 @@ function step(dt: number) {
 
     if (e.owner) {
       steer(e, dt);
-      if (e.age >= 5.5) {
+      if (e.age >= egg.escapeSeconds + egg.hatchSeconds) {
         hatch(e, false);
         dispose(e.obj);
         eggs.splice(i, 1);
@@ -1187,7 +1203,7 @@ function step(dt: number) {
     }
     if (e.lock) continue;
 
-    let nearest = e.owner ? 1.93 : 3.4,
+    let nearest = e.owner ? egg.captureRadius : egg.attractRadius,
       a: Rider | undefined;
     for (const b of players) {
       if (b.dead) continue;
@@ -1197,7 +1213,7 @@ function step(dt: number) {
         a = b;
       }
     }
-    if (a && nearest > 2.35) {
+    if (a && nearest > egg.pickupRadius) {
       p.x += (a.p.x - p.x) * dt * 6;
       p.z += (a.p.z - p.z) * dt * 6;
       p.y += (a.p.y + 1.25 - p.y) * dt * 6;
@@ -1231,7 +1247,7 @@ function step(dt: number) {
     }
     for (const a of players) {
       if (a.dead || Math.hypot(a.p.x - o.p.x, a.p.y + 1.4 - o.p.y, a.p.z - o.p.z) > 2.55) continue;
-      const value = o.gem ? 8 : 2;
+      const value = o.gem ? rewards.crystal : rewards.plume;
       a.score += value;
       o.wait = o.gem ? 57 : 36;
       o.model.visible = false;
@@ -1241,7 +1257,7 @@ function step(dt: number) {
         if (o.gem) stats.crystals++;
         else stats.plumes++;
         sound(o.gem ? 'crystal' : 'feather', stats.plumes % 5);
-        tip(o.gem ? '+8 · Cristal celeste' : '+2 · Pluma dorada');
+        tip('+' + value + (o.gem ? ' · Cristal celeste' : ' · Pluma dorada'));
       }
       break;
     }
@@ -1356,7 +1372,7 @@ function draw(t: number) {
       b.dead ||
       b.safe ||
       b === me ||
-      dy < contactHeight ||
+      dy < contact.height ||
       me.safe > 0 ||
       me.ignore[b.i] > simTime ||
       blocked(me.p, b.p) ||
@@ -1369,7 +1385,7 @@ function draw(t: number) {
     marker.visible = true;
     marker.position.copy(b.p);
     marker.position.y += 0.15;
-    marker.material.color.setHex(d <= 1.85 ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
+    marker.material.color.setHex(d <= contact.diveRadius ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
   }
 
   for (const a of players) {
@@ -1444,15 +1460,15 @@ function draw(t: number) {
       dist = flight ? 10 : 7.8;
     cam.position.set(p.x + Math.sin(yaw) * dist, p.y + 3.1 + pitch * 6, p.z + Math.cos(yaw) * dist);
     cam.lookAt(p.x - Math.sin(yaw) * 1.7, p.y + 0.3, p.z - Math.cos(yaw) * 1.7);
-    const left = Math.max(0, 5 - escape.age);
+    const left = Math.max(0, egg.escapeSeconds - escape.age);
     el('eggTime').textContent = flight
       ? 'En el aire'
-      : escape.age >= 5
+      : escape.age >= egg.escapeSeconds
         ? '¡Renaciendo!'
         : seconds(left) + ' para renacer';
-    el('eggFill').style.width = (flight ? 100 : left * 20) + '%';
+    el('eggFill').style.width = (flight ? 100 : (left * 100) / egg.escapeSeconds) + '%';
     el('eggHint').textContent =
-      escape.age >= 5
+      escape.age >= egg.escapeSeconds
         ? '¡Lo lograste!'
         : (escape.lock ? 'Protección · ' : escape.urgent ? '¡Cuidado! · ' : '') +
           (pad.active ? 'Palanca + pulsa A' : 'WASD + pulsa Espacio');
@@ -1481,7 +1497,7 @@ function draw(t: number) {
 
   renderer.render(scene, cam);
   el('combo').textContent =
-    me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + Math.min(3, 1 + 0.5 * (me.combo - 1)) : '';
+    me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + comboMultiplier(me.combo) : '';
   const secs = Math.ceil(time);
   el('clock').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
   el('energy').style.width = me.energy + '%';
@@ -1547,7 +1563,8 @@ function draw(t: number) {
   ctx.restore();
 }
 
-const intro = el('info').innerHTML;
+const intro = `Cae sobre rivales y roba poderes. Busca plumas (+${rewards.plume}) y cristales (+${rewards.crystal}).<br />Gana quien sume más puntos en <b>${roundSeconds / 60} minutos</b>.`;
+el('info').innerHTML = intro;
 function menu() {
   reset();
   mode = 'start';

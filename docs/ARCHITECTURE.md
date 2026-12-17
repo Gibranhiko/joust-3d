@@ -1,4 +1,4 @@
-# Arquitectura · 1.8
+# Arquitectura de la arena
 
 ```mermaid
 flowchart LR
@@ -6,6 +6,10 @@ flowchart LR
   A --> P[poll]
   P --> S[step]
   S --> M[move / duel / steer]
+  M --> C[core/combat]
+  C --> B[core/balance]
+  A --> R[core/random]
+  A --> G[profile] --> H[core/progress]
   S --> D[draw]
   D --> V[motion / powerArt / escape]
   A --> W[valley / terrain / treasure]
@@ -13,6 +17,8 @@ flowchart LR
 ```
 
 El diagrama resume responsabilidades. Para imports exactos consulta REPO_MAP.md. El bucle frame lee entrada, mezcla audio, subdivide el tiempo y dibuja. Los estados de jinetes, huevos y estadísticas viven en memoria junto a escena, DOM y efectos. Los bots deciden en move y steer. Geometría del jinete en riders.glb y música en feathers.mp3.
+
+El núcleo compila con ES2022 sin DOM. balance.ts concentra tiempos, movimiento, combate, habilidades y puntuación. random.ts crea secuencias independientes para decoración y simulación. La semilla de simulación corresponde al estado posterior a construir la isla en 8f6b795. Los cambios de decoración no deben avanzar esa secuencia.
 
 **Riesgos observados**
 
@@ -26,7 +32,7 @@ Aplicar al crear reglas o modificar una mecánica que se pueda aislar. Extraer u
 
 | Responsabilidad | Límite |
 |---|---|
-| Reglas y balance | Usar `src/core/` al hacer la primera extracción. Importar solo otros módulos del núcleo, incluso para tipos. Recibir datos simples y devolver resultados explícitos. |
+| Reglas y balance | Mantener en `src/core/`. Importar solo otros módulos del núcleo, incluso para tipos. Recibir datos simples y devolver resultados explícitos. |
 | Coordinación | arena.ts transforma teclas y mando en acciones, llama a las reglas y aplica cada resultado una vez. En red, el servidor decide y el cliente presenta. |
 | Plataforma | Mantener Three.js, DOM, audio, IndexedDB, red y futuros SDK fuera del núcleo. Los adaptadores dependen de las reglas. El núcleo funciona sin navegador ni motor. |
 

@@ -4,6 +4,8 @@ Juego web 3D de vuelos, pisotones, robo de poderes y escape como huevo. Una isla
 
 Entrada viva en index.html → src/arena.ts. classic.html → src/main.ts pertenece al prototipo anterior. Los documentos históricos de raíz pueden describir ese prototipo.
 
+Reglas portables en src/core. Consultar balance con `npm run -s context -- balance`.
+
 Invitado local con resumen y plumas por ronda completada. Siguiente en docs/BACKLOG.md, EGG-203 para migración y respaldo. Stack en docs/STACK.md.
 
 - Ubicación rápida con `npm run -s context` para ver temas. Ejemplos con `npm run -s context -- egg` y `npm run -s context -- impact pickup`.
