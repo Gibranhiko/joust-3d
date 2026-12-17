@@ -429,6 +429,8 @@ const completed = new Set<string>();
 let lastScores = players.map(() => 0);
 let table = standings(lastScores);
 let leader: Rider | undefined;
+let hintText = '',
+  hintKey = '';
 let mode = 'start',
   notice = 0;
 const keys = new Set<string>();
@@ -561,6 +563,7 @@ function reset() {
   lastCue = -1;
   elapsed = revision = savedAt = savedPlumes = sessionDiscoveries = 0;
   completed.clear();
+  hintText = hintKey = '';
   gestureEnd = 0;
   for (const item of items) {
     item.wait = 0;
@@ -1363,17 +1366,18 @@ function trackAdventure() {
     sound((sessionDiscoveries | discovered) === 127 ? 'win' : 'crystal');
   }
   if (found || savedPlumes !== stats.plumes || elapsed - savedAt >= 30) void checkpoint();
-  if (tutorial && notice > 0) {
-    const shown = el('tip').textContent ?? '';
-    if (
-      (shown.startsWith('Aletea para') && completed.has('flap')) ||
-      (shown.startsWith('En el aire,') && stats.kills) ||
-      (shown.startsWith('Atrapa el huevo') && stats.eggs) ||
-      (shown.startsWith('Prueba tu poder') && stats.uses)
-    ) {
-      notice = 0;
-      el('tip').textContent = '';
-    }
+  if (
+    tutorial &&
+    hintText &&
+    el('tip').textContent === hintText &&
+    ((hintKey === 'flap' && completed.has('flap')) ||
+      (hintKey === 'stomp' && stats.kills) ||
+      (hintKey === 'egg' && stats.eggs) ||
+      (hintKey === 'power' && stats.uses))
+  ) {
+    notice = 0;
+    el('tip').textContent = '';
+    hintText = '';
   }
   if (notice > 0 || me.dead) return;
   if (completed.delete('lead') && leader === me) {
@@ -1389,17 +1393,19 @@ function trackAdventure() {
     }
   if (tutorial && elapsed > 1) {
     const hint = !completed.has('flap')
-      ? ['Aletea para subir', 'Espacio', 'A']
+      ? ['Aletea para subir', 'Espacio', 'A', 'flap']
       : !stats.kills
-        ? ['En el aire, cae sobre un rival', 'Shift', 'B']
+        ? ['En el aire, cae sobre un rival', 'Shift', 'B', 'stomp']
         : !stats.eggs
-          ? ['Atrapa el huevo para robar su poder', '', '']
+          ? ['Atrapa el huevo para robar su poder', '', '', 'egg']
           : !stats.uses && me.power >= 0
-            ? ['Prueba tu poder', 'F', 'X']
+            ? ['Prueba tu poder', 'F', 'X', 'power']
             : undefined;
     if (hint && !completed.has(hint[0])) {
       completed.add(hint[0]);
-      tip(hint[0] + (hint[1] ? ' · ' + hint[pad.active ? 2 : 1] : ''));
+      hintKey = hint[3];
+      hintText = hint[0] + (hint[1] ? ' · ' + hint[pad.active ? 2 : 1] : '');
+      tip(hintText);
     }
   }
 }
@@ -1869,7 +1875,6 @@ function frame(now: number) {
     mode === 'play',
     drama > 0.37 || reward > 0.49,
     me.dead || me.ground ? 0 : Math.max(0, -me.v.y),
-    false,
     me.dead ? (eggs.some(e => e.owner === me && e.age >= 3) ? 1.55 : 1.4) : 1,
     Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );

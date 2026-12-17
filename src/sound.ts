@@ -47,14 +47,7 @@ export function wake() {
 }
 let player: HTMLAudioElement;
 let pulse = -1;
-export function mix(
-  play: boolean,
-  slow: boolean,
-  speed: number,
-  last: boolean,
-  tempo: number,
-  water: number
-) {
+export function mix(play: boolean, slow: boolean, speed: number, tempo: number, water: number) {
   if (!ctx) return;
   const t = ctx.currentTime;
   fx.gain.setTargetAtTime(vol('effects'), t, 0.04);
@@ -70,7 +63,7 @@ export function mix(
     player.playbackRate = Math.abs(diff) < 0.012 ? target : player.playbackRate + 0.27 * diff;
   }
   const beat = Math.floor((player.currentTime * 92) / 30);
-  if (beat !== pulse && (last || tempo > 1) && play) hiss(5300, 2400, 0.073, 0.075);
+  if (beat !== pulse && tempo > 1 && play) hiss(5300, 2400, 0.073, 0.075);
   pulse = beat;
 }
 export function rumble(strong = false) {
