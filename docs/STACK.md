@@ -12,6 +12,27 @@ Fuente de versiones resueltas en package-lock.json. Revisar al cambiar dependenc
 
 Sin Next.js, React, SSR ni backend activo. Conservar entrega estática mientras alcance. Evaluar el mantenimiento de un servidor antes de añadir red.
 
+## Portabilidad a Steam y Roblox
+
+Prioridad propuesta · conservar la web y probar Steam para Windows primero. Evaluar Roblox como adaptación independiente si las pruebas justifican invertir en juego social. Ninguna ruta requiere cambiar el MVP ahora.
+
+| Destino | Reutilización | Primera prueba antes de comprometerse |
+|---|---|---|
+| Steam | Empaquetar la arena web compilada con [Electron](https://www.electronjs.org/docs/latest/tutorial/tutorial-packaging). Mantener TypeScript, Three.js, DOM y audio. La [API de Steamworks](https://partner.steamgames.com/doc/sdk/api) es opcional | Abrir el ejecutable desde otra carpeta sin Vite ni red. Resolver rutas de recursos, jugar con mando, verificar audio, captura de ratón, FPS y recarga tras actualizar. Medir tamaño y coste de mantener Chromium antes de elegir el contenedor |
+| Roblox | Reutilizar diseño, parámetros, ejemplos de contacto y modelos de Blender tras [validar la importación](https://create.roblox.com/docs/studio/importer). Adaptar controles, cámara, UI, físicas, sonido y red a Studio y [Luau](https://create.roblox.com/docs/scripting) | Una plataforma, dos jugadores y un ave. Comparar aleteo, pisotón, rebote y escape con la web. Acordar escala, ejes y articulaciones antes de portar la isla |
+
+### Límites para los próximos tickets
+
+Seguir el [contrato de módulos portables](ARCHITECTURE.md#modulos-portables). Para Roblox, evaluar [roblox-ts](https://roblox-ts.com/docs/) en un proyecto aislado con su propia configuración. Compilar primero la misma regla de contacto que usa la web y comparar los tres casos de EGG-204 en Studio. Comprobar también el umbral exacto de picada. Si el compilador exige cambios específicos del motor, mantener el contrato y adaptar esa regla en Luau. Reservar [Roblox/js-to-lua](https://github.com/Roblox/js-to-lua) para conversiones puntuales revisadas. Ninguna herramienta sustituye las APIs web o Three.js por las de Roblox.
+
+- **EGG-203** · Definir un formato de progreso versionado con datos simples, independiente de las claves de IndexedDB. Probar exportar, validar, restaurar y reimportar sin duplicar rondas. Incluir un invitado antiguo sin contadores. Preservar la copia previa si falla. Migrar al escritorio requiere una transferencia explícita.
+- **EGG-204** · Al aislar duel, pasar posiciones anterior y actual, velocidad, estado de picada y bloqueo como números y banderas. Devolver un resultado de contacto. Dejar modelos, audio, pausas y DOM en el cliente. Conservar tres ejemplos comparables en cualquier motor, descenso centrado, roce lateral y plataforma interpuesta. Véase [combate](modules/combat.md).
+- **Al tocar controles o balance** · Separar acciones como aletear de teclas y botones. Registrar unidades de tiempo, distancias y umbrales. Extraer solo las reglas que se vayan a probar. Evitar una capa universal para motores hipotéticos.
+
+### Datos entre plataformas
+
+En escritorio, evaluar un archivo de progreso por usuario con escritura atómica y [Steam Auto-Cloud](https://partner.steamgames.com/doc/features/cloud). Excluir el directorio interno de IndexedDB y las preferencias de hardware. En Roblox usar [DataStoreService](https://create.roblox.com/docs/cloud-services/data-stores) desde el servidor. Tratar el progreso de Roblox como independiente hasta validar identidad, políticas y conflictos. Un archivo local editable sirve para progreso personal, nunca para acreditar premios competitivos.
+
 ## Datos, caché y servidores
 
 | Necesidad | Decisión actual | Cuándo revisarla |

@@ -20,10 +20,23 @@ El diagrama resume responsabilidades. Para imports exactos consulta REPO_MAP.md.
 - frame limita el delta a 100 ms y usa pasos de hasta 1/90 s. drama y reward ralentizan la simulación local. Replicar estas pausas globalmente congelaría a otros jugadores.
 - La ruta clásica usa GameEngine y SaveManager. No hay enlace de ese guardado con el ciclo de arena.
 
-**Extracción gradual propuesta**
+## Módulos portables <a id="modulos-portables"></a>
 
-1. Al añadir perfiles, separar un resumen de ronda con ID estable y datos simples. Adaptador local fuera de draw. Mantener stats como datos de la ronda.
-2. Para la prueba de red, aislar una regla de contacto con entradas numéricas. El servidor resuelve el evento y cada cliente reproduce el efecto una vez. Separar reloj de simulación y presentación.
-3. Extraer otras reglas solo al necesitarlas. Mantener juego sin red.
+Aplicar al crear reglas o modificar una mecánica que se pueda aislar. Extraer una regla a la vez, sin reorganizar el resto de arena.ts.
+
+| Responsabilidad | Límite |
+|---|---|
+| Reglas y balance | Usar `src/core/` al hacer la primera extracción. Importar solo otros módulos del núcleo, incluso para tipos. Recibir datos simples y devolver resultados explícitos. |
+| Coordinación | arena.ts transforma teclas y mando en acciones, llama a las reglas y aplica cada resultado una vez. En red, el servidor decide y el cliente presenta. |
+| Plataforma | Mantener Three.js, DOM, audio, IndexedDB, red y futuros SDK fuera del núcleo. Los adaptadores dependen de las reglas. El núcleo funciona sin navegador ni motor. |
+
+**Contrato de una regla**
+
+- Usar números, cadenas, booleanos, listas y registros con campos explícitos. Convertir vectores y referencias de escena en coordenadas e IDs estables al entrar. Evitar índices de arreglo como identidad.
+- Indicar unidades y ejes. Ejemplos del juego actual incluyen tiempo en segundos, velocidad en unidades de isla por segundo y altura positiva hacia arriba. Pasar el delta de simulación y cualquier valor aleatorio como entradas.
+- Separar la decisión de sus efectos. Una regla de contacto devuelve pisotón, rebote o ausencia de contacto. Quien la llama modifica el marcador, crea el huevo o reproduce el sonido. La pausa visual sigue siendo local.
+- Mantener el resumen de ronda versionado separado del medio de almacenamiento. En EGG-203 validar y migrar datos sin abrir IndexedDB dentro de la transformación.
+
+**Comprobación al extraer** · Ejecutar la regla con datos simples sin iniciar la escena. Comparar el resultado con la mecánica actual, incluyendo un caso límite. Conservar los ejemplos junto a la [mecánica](modules/combat.md). La compatibilidad con Luau se considera pendiente hasta probar la [ruta de destino](STACK.md#portabilidad-a-steam-y-roblox).
 
 **Índice** · `npm run map` actualiza la foto de imports locales estáticos en src. Las consultas usan TypeScript en vivo. Impacto muestra hasta 12 ubicaciones por definición, incluyendo referencias que no son llamadas. No rastrea strings, efectos indirectos ni despacho dinámico. Buscar también con rg cuando corresponda.
