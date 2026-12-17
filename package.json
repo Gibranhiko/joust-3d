@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "map": "node tools/repo-map.mjs --write",
+    "context": "node tools/repo-map.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
