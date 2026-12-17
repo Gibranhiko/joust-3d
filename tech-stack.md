@@ -1,5 +1,7 @@
 # Tech Stack — 3D Joust Game
 
+> Documento histórico del prototipo. Para Eggbound consulta [stack y mantenimiento](docs/STACK.md).
+
 > See [technical-assessment.md](technical-assessment.md) for the full evaluation behind each decision.
 
 ---

@@ -6,12 +6,20 @@ import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
+import { guestSession } from './profile';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import url from './riders.glb?url&inline';
 
 const el = (id: string) => document.getElementById(id)!;
+const session = guestSession();
+void session.then(({ profile, local }) => {
+  const code = profile.id.slice(0, 6).toUpperCase();
+  el('guest').textContent = local
+    ? 'Invitado #' + code + ' · Perfil local'
+    : 'Invitado temporal · Sin guardado';
+});
 const V = T.Vector3,
   tau = Math.PI * 2,
   scene = new T.Scene(),

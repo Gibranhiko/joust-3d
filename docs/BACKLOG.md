@@ -1,9 +1,10 @@
 # MVP 2.0 · TODO → ACTIVE → DONE
 
-Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado. Primer pendiente EGG-201.
+Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 
 - DONE EGG-100 · Guías, skills, mapa y consulta local de símbolos.
-- TODO EGG-201 · 1.9 · Perfil invitado con ID estable y esquema versionado. Recargar recupera el perfil sin red.
+- TODO EGG-101 · Mantenimiento · Actualizar Vite a una rama soportada y revisar avisos aplicables. Validar arena, clásico y portable.
+- DONE EGG-201 · 1.9 · Perfil invitado con ID estable y esquema versionado. Recarga sin red verificada en Chrome con el HTML portátil.
 - TODO EGG-202 · 1.9 · Guardar resumen y plumas una vez por ronda. Reintentar o reiniciar no duplica premios.
 - TODO EGG-203 · 1.9 · Migración, respaldo e indicador local. Si falla el almacenamiento, se puede jugar y se avisa.
 - TODO EGG-204 · 1.9 · Prueba acotada de red. Dos clientes ven el mismo contacto sin compartir pausas visuales.
