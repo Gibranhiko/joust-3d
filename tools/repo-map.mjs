@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 const topics = {
   combat: 'duel resolveContact contact blocked kill shock resolveShock stompPoints',
   flight: 'poll movement drain move walls rig',
+  camera: 'FollowCamera cameraInput positionCamera recenter',
   egg: 'egg drop steer step hatch livingEgg',
   powers: 'ability cooldown power active equip pickup ready deny decorations drawBadge',
   world: 'terrain valley treasure island floor walls blocked',

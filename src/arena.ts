@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { FollowCamera } from './followCamera';
 import { titleScene } from './titleScene';
 import { createMenus } from './menus';
 import { badge, decorations, drawBadge } from './powerArt';
@@ -407,9 +408,10 @@ function dispose(o: T.Mesh) {
   o.geometry.dispose();
   if (!Array.isArray(o.material)) o.material.dispose();
 }
-let pitch = 0.38,
-  yaw = 0,
-  time = roundSeconds,
+const follow = new FollowCamera();
+const autoCamera = el('autoCamera') as HTMLInputElement;
+const travel = new V();
+let time = roundSeconds,
   mode = 'start',
   notice = 0,
   leader = me;
@@ -418,9 +420,24 @@ const keys = new Set<string>();
 const pad = { x: 0, z: 0, turn: 0, look: 0, thrust: 0, dive: false, active: false };
 let suppressFlap = false,
   suppressDive = false;
-let buttons = 0,
-  assist = 0,
-  manual = 0;
+let buttons = 0;
+function recenter() {
+  follow.recenter(Math.PI + me.body.rotation.y);
+}
+function cameraInput(dt: number) {
+  const key = (code: string) => Number(keys.has(code));
+  const x = key('KeyD') - key('KeyA') + pad.x;
+  const z = key('KeyS') - key('KeyW') + pad.z;
+  follow.look(-(key('KeyE') - key('KeyQ') + pad.turn) * dt * 2.6, pad.look * dt * 1.65);
+  const escape = me.dead ? eggs.find(e => e.owner === me) : undefined;
+  const moving = escape
+    ? escape.age >= 0 && escape.bounces === 0 && Math.hypot(escape.vx, escape.vz) > 1
+    : !me.dash && !me.meteor && Math.hypot(me.v.x, me.v.z) > 1;
+  follow.steer(dt, x, z, moving, autoCamera.checked);
+  const sin = Math.sin(follow.movementYaw),
+    cos = Math.cos(follow.movementYaw);
+  travel.set(x * cos + z * sin, 0, z * cos - x * sin).clampLength(0, 1);
+}
 function stick(g: Gamepad | undefined, i: number) {
   const x = g?.axes[i] ?? 0,
     y = g?.axes[i + 1] ?? 0,
@@ -458,11 +475,7 @@ function poll() {
   }
   if (pressed & 1) keys.add(me.dead ? 'hop' : 'flap');
   if (!me.dead && pressed & 4) keys.add('KeyF');
-  if (pressed & 2048) {
-    yaw = Math.PI + me.body.rotation.y;
-    pitch = 0.38;
-    manual = 0.7;
-  }
+  if (pressed & 2048) recenter();
 }
 
 function flash(id: string) {
@@ -520,10 +533,7 @@ function spawn(a: Rider, initial = false) {
     beatAge = 1;
     keys.delete('flap');
     keys.delete('hop');
-    yaw = angle;
-    pitch = 0.38;
-    assist = 0;
-    manual = 0;
+    if (initial) follow.reset(angle);
   }
 }
 let roundId: string;
@@ -623,8 +633,6 @@ function kill(a: Rider, b: Rider) {
 
   if (b === me) {
     tip('');
-    pitch = 0.38;
-    assist = 0;
     drama = reward = 0;
     focus.copy(b.p);
     focus.y += 1.2;
@@ -750,14 +758,7 @@ function move(a: Rider, dt: number) {
     stroke = false;
   let flap: boolean, dive: boolean, use: boolean;
   if (a === me) {
-    const key = (k: string) => Number(keys.has(k));
-    yaw -= (key('KeyE') - key('KeyQ') + pad.turn) * dt * 2.6;
-    pitch = T.MathUtils.clamp(pitch + pad.look * dt * 1.65, -0.06, 1.05);
-    if (pad.look) manual = 0.65;
-    dir
-      .set(key('KeyD') - key('KeyA') + pad.x, 0, key('KeyS') - key('KeyW') + pad.z)
-      .clampLength(0, 1)
-      .applyAxisAngle(new V(0, 1, 0), yaw);
+    dir.copy(travel);
 
     beatAge += dt;
     const tap = keys.delete('flap');
@@ -835,7 +836,7 @@ function move(a: Rider, dt: number) {
       use = false;
     }
   }
-  if (use) power(a, dir.lengthSq() ? dir : new V(-Math.sin(yaw), 0, -Math.cos(yaw)));
+  if (use) power(a, dir.lengthSq() ? dir : new V(-Math.sin(follow.yaw), 0, -Math.cos(follow.yaw)));
 
   const sprint =
     a === me && a.ground && !!(buttons & 32 || keys.has('ShiftLeft') || keys.has('ShiftRight'));
@@ -977,10 +978,6 @@ function move(a: Rider, dt: number) {
       flash('bar');
     } else if (oldEnergy > 20 && a.energy <= 20) sound('low');
     if (oldEnergy < 100 && a.energy === 100) sound('full');
-    manual = Math.max(0, manual - dt);
-    assist = T.MathUtils.damp(assist, a.dive && !manual ? 0.27 : 0, 6, dt);
-    cam.fov = T.MathUtils.damp(cam.fov, 64 + Math.min(8, p.y * 0.2), 3, dt);
-    cam.updateProjectionMatrix();
   }
 }
 
@@ -1033,8 +1030,7 @@ const focus = new V();
 type EscapeEgg = (typeof eggs)[number];
 function hatch(e: EscapeEgg, captured: boolean) {
   const a = e.owner!;
-  const p = e.obj.position,
-    view = yaw;
+  const p = e.obj.position;
   spawn(a);
   if (!captured) {
     a.p.copy(p);
@@ -1049,13 +1045,13 @@ function hatch(e: EscapeEgg, captured: boolean) {
     dust.emit(a.p, 0xfff0af, 36, 6, 0.83, 1, 1);
     burst(a.p, 0xffda50, 3.8);
     if (a === me) {
-      yaw = view;
       stats.escaped++;
       sound('hatch');
       tip('¡Escapaste! · +' + rewards.escape);
     }
   } else if (a === me) {
     sound('lost');
+    follow.center(Math.PI + a.body.rotation.y);
     tip('Te atraparon · Vuelves al combate');
   }
 }
@@ -1072,13 +1068,7 @@ function steer(e: EscapeEgg, dt: number) {
     if (!hero) input.subVectors(p, b.p).setY(0).normalize();
   }
   if (hero) {
-    const key = (k: string) => Number(keys.has(k));
-    yaw -= (pad.turn + key('KeyE') - key('KeyQ')) * dt * 2.6;
-    pitch = T.MathUtils.clamp(pitch + pad.look * dt * 1.6, 0.1, 0.78);
-    input
-      .set(pad.x + key('KeyD') - key('KeyA'), 0, pad.z + key('KeyS') - key('KeyW'))
-      .clampLength(0, 1)
-      .applyAxisAngle(new V(0, 1, 0), yaw);
+    input.copy(travel);
     if (keys.delete('hop')) e.buffered = 0.145;
     if (near < egg.dangerRadius && !e.urgent && e.age >= egg.protectedSeconds) sound('danger');
   } else if (Math.hypot(p.x, p.z) > edgeLimit - 4) input.set(-p.x, 0, -p.z).normalize();
@@ -1113,9 +1103,9 @@ function steer(e: EscapeEgg, dt: number) {
     e.age,
     e.grounded,
     e.vy,
-    input.x * Math.cos(yaw) - input.z * Math.sin(yaw),
+    input.x * Math.cos(follow.yaw) - input.z * Math.sin(follow.yaw),
     e.urgent,
-    hero ? yaw : Math.atan2(input.x, input.z)
+    hero ? follow.yaw : Math.atan2(input.x, input.z)
   );
   if (hero) {
     const dest = p.clone();
@@ -1325,7 +1315,41 @@ const salute = rig(mascot, 'Alba');
 stage.add(mascot);
 const endCam = new T.PerspectiveCamera(38, 1, 0.1, 40);
 const lookout = titleScene(scene, models);
-function draw(t: number) {
+function positionCamera(dt: number, p: T.Vector3, escape?: EscapeEgg) {
+  const { yaw } = follow;
+  const { distance, ahead, eyeY, targetY } = follow.frame(
+    dt,
+    p.y,
+    Math.hypot(me.v.x, me.v.z),
+    me.ground ? 0 : me.v.y,
+    me.dive,
+    !!escape,
+    !!escape && escape.age < 0,
+    autoCamera.checked
+  );
+  const sin = Math.sin(yaw),
+    cos = Math.cos(yaw);
+  cam.position.set(p.x + sin * distance, eyeY, p.z + cos * distance);
+  cam.position.y = Math.max(cam.position.y, terrain(cam.position.x, cam.position.z) + 0.55);
+  cam.lookAt(p.x - sin * ahead, targetY, p.z - cos * ahead);
+  cam.fov = T.MathUtils.damp(cam.fov, 64 + Math.min(8, p.y * 0.2), 3, dt);
+  cam.updateProjectionMatrix();
+  world.sight(cam.position, p);
+  floating.forEach((m, i) => {
+    const a = pads[i + 1],
+      dx = a.x - p.x,
+      dz = a.z - p.z;
+    const along = T.MathUtils.clamp(dx * sin + dz * cos, 0, distance);
+    const obscured =
+      p.y < a.y &&
+      cam.position.y > a.y - a.r * 0.93 &&
+      Math.hypot(dx - along * sin, dz - along * cos) < a.r + 1.5;
+    m.material.opacity = obscured ? 0.14 : T.MathUtils.damp(m.material.opacity, 1, 12, dt);
+    m.material.depthWrite = m.material.opacity > 0.98;
+  });
+  if (drama > 0.52) cam.position.y += Math.sin(drama * 112) * (drama - 0.52) * 0.49;
+}
+function draw(t: number, dt: number) {
   if (mode === 'start') {
     world.update(t);
     lookout.render(renderer, t);
@@ -1457,10 +1481,7 @@ function draw(t: number) {
     me.shadow.position.set(point.x, floor(point, point.y - 1.06) + 0.12, point.z);
   }
   if (escape) {
-    const flight = escape.age < 0,
-      dist = flight ? 10 : 7.8;
-    cam.position.set(p.x + Math.sin(yaw) * dist, p.y + 3.1 + pitch * 6, p.z + Math.cos(yaw) * dist);
-    cam.lookAt(p.x - Math.sin(yaw) * 1.7, p.y + 0.3, p.z - Math.cos(yaw) * 1.7);
+    const flight = escape.age < 0;
     const left = Math.max(0, egg.escapeSeconds - escape.age);
     el('eggTime').textContent = flight
       ? 'En el aire'
@@ -1473,29 +1494,8 @@ function draw(t: number) {
         ? '¡Lo lograste!'
         : (escape.lock ? 'Protección · ' : escape.urgent ? '¡Cuidado! · ' : '') +
           (pad.active ? 'Palanca + pulsa A' : 'WASD + pulsa Espacio');
-  } else {
-    cam.position.set(
-      p.x + Math.sin(yaw) * 10,
-      p.y + 1.1 + 15 * Math.tan(Math.min(1.08, pitch + assist)),
-      p.z + Math.cos(yaw) * 10
-    );
-    cam.lookAt(p.x - Math.sin(yaw) * 5, p.y + 1.1, p.z - Math.cos(yaw) * 5);
   }
-  world.sight(cam.position, p);
-  floating.forEach((m, i) => {
-    const a = pads[i + 1],
-      dx = a.x - p.x,
-      dz = a.z - p.z;
-    const t = T.MathUtils.clamp((dx * Math.sin(yaw) + dz * Math.cos(yaw)) / 10, 0, 1);
-    const blocked =
-      p.y < a.y &&
-      cam.position.y > a.y - a.r * 0.93 &&
-      Math.hypot(dx - 10 * t * Math.sin(yaw), dz - 10 * t * Math.cos(yaw)) < a.r + 1.5;
-    m.material.opacity = blocked ? 0.14 : 1;
-    m.material.depthWrite = !blocked;
-  });
-  if (drama > 0.52) cam.position.y += Math.sin(drama * 112) * (drama - 0.52) * 0.49;
-
+  if (mode === 'play') positionCamera(dt, p, escape);
   renderer.render(scene, cam);
   el('combo').textContent =
     me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + comboMultiplier(me.combo) : '';
@@ -1544,7 +1544,7 @@ function draw(t: number) {
   ctx.clearRect(0, 0, 152, 152);
   ctx.save();
   ctx.translate(76, 76);
-  ctx.rotate(yaw);
+  ctx.rotate(follow.yaw);
   function dot(x: number, z: number, r: number, c: string) {
     ctx.beginPath();
     ctx.arc(x * 0.65, z * 0.65, r, 0, tau);
@@ -1658,6 +1658,7 @@ window.onkeydown = e => {
     pause();
     return;
   }
+  if (e.code === 'KeyC') recenter();
   if (e.code === 'Tab') e.preventDefault();
   if (e.code === 'Space') keys.add(me.dead ? 'hop' : 'flap');
   if (e.code !== 'KeyF' || !me.dead) keys.add(e.code);
@@ -1671,9 +1672,7 @@ window.onblur = () => {
 };
 window.onmousemove = e => {
   if (mode === 'play' && (document.pointerLockElement || e.buttons)) {
-    if (e.movementY) manual = 0.65;
-    yaw -= e.movementX * 0.003;
-    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.002, -0.06, 0.85);
+    follow.look(-e.movementX * 0.003, e.movementY * 0.002);
   }
 };
 renderer.domElement.onclick = () => {
@@ -1687,6 +1686,8 @@ function frame(now: number) {
   if (mode === 'play') visualTime += (now - last) / 1000;
   last = now;
   poll();
+  const frameDt = dt;
+  if (mode === 'play') cameraInput(frameDt);
 
   mix(
     mode === 'play',
@@ -1719,7 +1720,7 @@ function frame(now: number) {
   }
   if (mode === 'end') finishTime += (now - lastEnd) / 1000;
   lastEnd = now;
-  draw(mode === 'start' ? now / 1000 : simTime + finishTime);
+  draw(mode === 'start' ? now / 1000 : simTime + finishTime, frameDt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

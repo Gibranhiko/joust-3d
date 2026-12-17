@@ -42,7 +42,7 @@ En escritorio, evaluar un archivo de progreso por usuario con escritura atómica
 | Necesidad | Decisión actual | Cuándo revisarla |
 |---|---|---|
 | Estado en vivo | Jugadores, IA y físicas en memoria. Evitar escrituras por cuadro | Al compartir una partida, una sala autoritativa resuelve contactos y recompensas |
-| Progreso | IndexedDB local por origen y perfil del navegador. Transacciones por ronda. localStorage solo para preferencias | Al recuperar en otro dispositivo, validar identidad, permisos por jugador, conflictos y respaldos. Evaluar Postgres administrado |
+| Progreso | IndexedDB local por origen y perfil del navegador. Transacciones por ronda en 1.9. localStorage solo para preferencias | [EGG-1001](modules/persistence.md) reutilizará IndexedDB para guardado incremental. Evaluar Postgres administrado al sincronizar dispositivos |
 | Caché de datos | Sin Redis ni copia adicional de IndexedDB | Solo si mediciones muestran lecturas remotas repetidas o coordinación entre varios servidores |
 | Distribución | Alojamiento estático HTTPS o HTML portátil. Sin service worker | Si controlamos las cabeceras, revalidar HTML y dar caché larga solo a recursos con hash. Probar una actualización real antes de prometer web offline |
 | Multijugador | Sin proceso permanente ni credenciales de servidor en el cliente | EGG-204 prueba dos clientes. Evaluar un único proceso Node con WebSocket seguro antes de escalar |

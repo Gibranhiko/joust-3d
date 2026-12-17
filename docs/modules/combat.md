@@ -1,5 +1,7 @@
 # Combate
 
+El aro actual en draw indica proximidad horizontal. [EGG-1101 a 1103](../ASISTENCIA.md) proponen anticipar el cruce y ayudar antes del contacto. Repetir los casos de referencia con idénticas trayectorias para verificar que la ayuda no modifica el veredicto de colisión.
+
 duel filtra protección y contactos recientes, consulta obstáculos y entrega distancias relativas a resolveContact. arena.ts aplica el resultado. resolveShock resuelve el área del meteorito por separado. Consultar valores actuales con npm run -s context -- balance.
 
 Casos de referencia de EGG-102. Usar separación vertical de 2.55 a 2, velocidad vertical −3, jinete en el aire y separación horizontal constante.

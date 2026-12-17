@@ -2,6 +2,9 @@
 
 | Estado | Elección | Motivo |
 |---|---|---|
+| Acordada para el próximo incremento | [Seguimiento general y asistencia de picada independientes](ASISTENCIA.md) | Facilitar el recorrido y el ataque sin forzar la vista hacia los enemigos ni ampliar colisiones |
+| Acordada después de cámara | [Aventura libre](AVENTURA.md) como único modo del MVP | Combate y exploración comparten isla. El jugador decide cuándo cerrar y el tiempo activo se muestra al final |
+| Acordada para Aventura libre | Guardado incremental antes de retirar el límite | Conservar recompensas durante sesiones largas y separar el progreso personal de la clasificación de sesión |
 | Vigente | Three.js y TypeScript con Vite | Conservar el juego y sus controles |
 | Vigente | Tickets locales y consultas con TypeScript instalado | Contexto reducido sin servicio de indexación |
 | Vigente para nuevas reglas | [Modularización gradual](ARCHITECTURE.md#modulos-portables) | Mantener reglas independientes de motor y plataforma, con juego local |

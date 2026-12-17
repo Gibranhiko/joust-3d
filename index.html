@@ -792,6 +792,13 @@
         font-size: 18px;
       }
       @media (max-height: 650px) {
+        #cover #mix {
+          margin: 12px 0;
+          gap: 8px;
+        }
+        #mix label {
+          padding: 10px 14px;
+        }
         .panel {
           padding: 15px 22px 22px;
         }
@@ -1018,6 +1025,7 @@
             >Efectos <input type="range" id="effects" value="80" /><output for="effects"></output
           ></label>
           <label>Vibración del mando <input type="checkbox" id="rumble" checked /></label>
+          <label>Cámara automática <input type="checkbox" id="autoCamera" checked /></label>
         </div>
         <button data-back class="primary">Volver</button>
       </section>

@@ -2,11 +2,11 @@
 
 Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las consultas leen el código actual.
 
-`npm run context -- combat|flight|egg|powers|world|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
+`npm run context -- combat|flight|camera|egg|powers|world|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
 
 ## Arena y clásico
 
-- Arena `arena` → titleScene, menus, powerArt, sound, sparks, motion, valley, poof, escape, profile, progressMenu, core/combat, core/balance, core/random
+- Arena `arena` → followCamera, titleScene, menus, powerArt, sound, sparks, motion, valley, poof, escape, profile, progressMenu, core/combat, core/balance, core/random
 - Arena `core/backup` → core/progress
 - Arena `core/balance`
 - Arena `core/combat` → core/balance
@@ -19,6 +19,7 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 - Otro `entities/Pterodactyl`
 - Otro `entities/Rider` → types
 - Arena `escape` → core/balance, poof
+- Arena `followCamera`
 - Otro `GameEngine` → scenes/GameScene, scenes/MenuScene, systems/InputSystem, systems/AudioSystem, systems/PhysicsSystem, managers/AssetManager, managers/SaveManager, ui/HUD, ui/Minimap, ui/PlatformEditor, platformLayout
 - Otro `main` → GameEngine
 - Otro `managers/AssetManager`
@@ -52,43 +53,46 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 
 ## Funciones de arena.ts
 
-- resize L37-42
-- piece L53-62
-- cone L63-65
-- island L69-90
-- mesh L170-174
-- warningRing L176-193
-- rider L194-274
-- active L296-298
-- equip L299-306
-- pickup L307-323
-- floor L351-356
-- drop L357-397
-- burst L398-404
-- dispose L405-409
-- stick L424-430
-- poll L431-466
-- flash L468-473
-- deny L474-482
-- ready L483-487
-- tip L488-491
-- spawn L492-528
-- reset L530-576
-- kill L577-633
-- seconds L634-636
-- power L637-673
-- walls L676-711
-- blocked L712-719
-- shock L720-731
-- move L732-985
-- duel L987-1030
-- hatch L1034-1061
-- steer L1062-1125
-- step L1126-1285
-- ranking L1288-1305
-- draw L1328-1565
+- resize L38-43
+- piece L54-63
+- cone L64-66
+- island L70-91
+- mesh L171-175
+- warningRing L177-194
+- rider L195-275
+- active L297-299
+- equip L300-307
+- pickup L308-324
+- floor L352-357
+- drop L358-398
+- burst L399-405
+- dispose L406-410
+- recenter L424-426
+- cameraInput L427-440
+- stick L441-447
+- poll L448-479
+- flash L481-486
+- deny L487-495
+- ready L496-500
+- tip L501-504
+- spawn L505-538
+- reset L540-586
+- kill L587-641
+- seconds L642-644
+- power L645-681
+- walls L684-719
+- blocked L720-727
+- shock L728-739
+- move L740-982
+- duel L984-1027
+- hatch L1031-1057
+- steer L1058-1115
+- step L1116-1275
+- ranking L1278-1295
+- positionCamera L1318-1351
+- draw L1352-1565
 - menu L1575-1590
 - results L1591-1618
 - pause L1619-1634
 - start L1635-1645
-- frame L1685-1724
+- frame L1684-1725

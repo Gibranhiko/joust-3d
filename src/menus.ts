@@ -4,11 +4,35 @@ import { points, roundSeconds } from './core/balance';
 type Root = 'home' | 'pause' | 'end';
 type Page = Root | 'settings' | 'help' | 'confirm';
 const el = (id: string) => document.getElementById(id)!;
+for (const id of ['music', 'effects', 'rumble', 'autoCamera']) {
+  const input = el(id) as HTMLInputElement;
+  try {
+    const saved = localStorage.getItem('egg-' + id);
+    if (saved !== null) {
+      if (input.type === 'checkbox') input.checked = saved === 'true';
+      else input.value = saved;
+    }
+  } catch {
+    /* Optional platform feature unavailable. */
+  }
+  input.oninput = () => {
+    try {
+      localStorage.setItem(
+        'egg-' + id,
+        input.type === 'checkbox' ? String(input.checked) : input.value
+      );
+    } catch {
+      /* Optional platform feature unavailable. */
+    }
+  };
+}
+
 const cover = el('cover');
 const screens = Array.from(cover.querySelectorAll<HTMLElement>('[data-screen]'));
 const instructions = [
   ['Moverte', 'WASD', 'Palanca izquierda'],
   ['Girar cámara', 'Ratón o Q / E', 'Palanca derecha'],
+  ['Centrar cámara', 'C', 'R3'],
   ['Aletear o saltar', 'Espacio', 'A · RT para subir'],
   ['Correr en tierra', 'Shift', 'RB'],
   ['Caer en picada', 'Shift', 'B o LT'],

@@ -1,5 +1,18 @@
 # Revisión breve
 
+Para [cámara y asistencia](ASISTENCIA.md), comparar en la misma ruta la cámara actual, el seguimiento solo y finalmente la ayuda de picada.
+
+- Recorrer una curva a pie, correr, despegar, volar, aterrizar y escapar como huevo. Contar correcciones manuales y pérdidas de vista. Probar también sin rivales.
+- Mirar atrás en reposo, retroceder y mantener desplazamiento lateral. Comprobar que el recentrado no cambia el rumbo ni pelea con el ratón, Q/E o stick derecho. Repetir a 30 y 60 FPS.
+- Probar un rival quieto, dos cruzándose, una evasión y una plataforma interpuesta. Registrar intentos, aciertos, cambios de blanco involuntarios y cancelaciones. Preguntar al jugador si sintió que dirigió la caída.
+
+Para [Aventura libre](AVENTURA.md), validar estos casos al implementarla.
+
+- Cruzar los cinco minutos en modo huevo. Comprobar que la sesión continúa, la eclosión funciona y la pausa excluye tiempo del resumen.
+- Guardar tres plumas, recoger dos más, repetir el guardado y reenviar el primero. Tras recargar deben quedar cinco. Interrumpir otra escritura y comprobar que el último avance confirmado sigue disponible.
+- Probar empate inicial, líder único, empate con puntos y nuevo líder. Comparar corona, bono, tabla y resumen.
+- Probar ambas salidas y su cancelación con teclado y mando. Simular un fallo, reintentar y volver a jugar. Verificar premios una sola vez y objetivos reiniciados.
+
 Usa solo las filas afectadas. Marca verificado con evidencia, problema reproducible o pendiente. Las metas siguientes aún requieren medición.
 
 | Área | Comprobación |

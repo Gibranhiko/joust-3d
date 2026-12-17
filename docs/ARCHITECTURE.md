@@ -23,6 +23,21 @@ El núcleo compila con ES2022 sin DOM. balance.ts concentra tiempos, movimiento,
 
 En portada, titleScene.ts renderiza una cámara y actores propios sobre la isla sin ejecutar step. menus.ts controla foco, acciones y retorno entre vistas. arena.ts sigue siendo dueño de la ronda. La presentación de pausa no reinicia el reloj.
 
+## Próximo incremento · Cámara y asistencia
+
+[EGG-1106](ASISTENCIA.md) implementado en src/followCamera.ts. La cámara es presentación local. Separar el rumbo que interpreta el movimiento del ángulo visual interpolado. Si el jugador sostiene el stick, conservar la intención en coordenadas del mundo durante el recentrado automático. El giro manual sí actualiza la referencia de control. Usar tiempo de cuadro para suavizar la vista, con límites ante pausas.
+
+Para EGG-1101 a 1103, extraer selección y predicción a `src/core/targeting.ts` al implementarlas. Pasar datos simples, obstáculos y dirección al núcleo. Devolver candidato, proyección y corrección acotada. Compartir la predicción entre indicador y movimiento. La decisión de impacto sigue en `resolveContact`. Mantener renderizado y audio fuera del núcleo. En red futura el servidor valida movimiento y contacto.
+
+## Siguiente incremento · Aventura libre
+
+Estado objetivo de [EGG-1001 a EGG-1006](AVENTURA.md). El flujo actual de 1.9 sigue cerrando por tiempo.
+
+- Crear el ID al iniciar cada aventura. Compartir una ruta de cierre para resumen y salida directa. Congelar una sola instantánea antes de cualquier reinicio. En red futura, cerrar la participación local y dejar activa la sala.
+- Separar tiempo activo y tiempo de simulación. El primero acumula segundos reales durante juego visible y activo. El segundo conserva pausas dramáticas, recargas y eclosión. Revisar en arena.ts el fin automático, las alertas musicales y el HUD, además del texto de ayuda de menus.ts.
+- Calcular clasificación, empate y bono de líder en una única regla del núcleo. Reutilizar su resultado en corona, combate, tabla y cierre. Derivar los objetivos de las estadísticas existentes.
+- Guardar fuera de draw y de los subpasos físicos. Aplicar el [contrato de progreso](modules/persistence.md) antes de retirar el límite.
+
 **Riesgos observados**
 
 - kill, pickup y step mezclan reglas, contadores y efectos. Un replay o reintento de guardado podría duplicar premios si vuelve a ejecutar estas funciones.

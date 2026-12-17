@@ -2,7 +2,29 @@
 
 Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 
-## Prioridad · Experiencia 1.9 antes de EGG-204
+## Cámara y asistencia de picada
+
+[Historias y criterios](ASISTENCIA.md). Probar EGG-1106 con jugadores antes de implementar la puntería. Los P0 preceden a Aventura libre.
+
+- DONE EGG-1106 · P0 · Cámara de seguimiento suave y giro libre, incluido el modo huevo. Comparar encendida y apagada en Ajustes. Pendiente valoración con mando físico.
+- TODO EGG-1101 · P0 · Elegir un objetivo alcanzable y estable bajo el jugador.
+- TODO EGG-1102 · P0 · Proyectar el aterrizaje y distinguir una oportunidad real de pisotón.
+- TODO EGG-1103 · P0 · Ayudar a dirigir una picada intencional con corrección limitada y cancelable.
+- TODO EGG-1104 · P1 · Afinar el encuadre vertical de ataque sin girar hacia el rival.
+- TODO EGG-1105 · P1 · Ajustar por separado la cámara automática y la intensidad de la asistencia de picada.
+
+## Siguiente incremento · Aventura libre
+
+Un modo para explorar y combatir. [Historias y criterios de aceptación](AVENTURA.md). Empezar por EGG-1001. Entregar los P0 juntos antes del tutorial y de la prueba de red.
+
+- TODO EGG-1001 · P0 · Guardar avances durante la sesión y recuperar lo confirmado sin duplicados.
+- TODO EGG-1002 · P0 · Jugar sin cuenta atrás, con siete bots, reapariciones y recursos renovables.
+- TODO EGG-1003 · P0 · Terminar voluntariamente, guardar y consultar resultado, ganador y duración.
+- TODO EGG-1004 · P0 · Mostrar clasificación, plumas y corona dinámica sin tapar el descenso.
+- TODO EGG-1005 · P1 · Mostrar tres objetivos opcionales por aventura.
+- TODO EGG-1006 · P1 · Acumular experiencia entre aventuras sin afectar el marcador.
+
+## Experiencia 1.9 entregada
 
 - DONE EGG-901 · P0 · Identidad visual común, acción principal y foco legible en PC.
 - DONE EGG-902 · P0 · Portada con protagonista animado e isla en vivo. Jugar en una acción y ayuda aparte.
@@ -14,7 +36,7 @@ Verificación local en Chrome con teclado, ratón y mando estándar simulado. Va
 
 ## Siguientes mejoras de experiencia
 
-- TODO EGG-906 · P1 · Resultados con recompensas animadas, récord y detalle secundario.
+- TODO EGG-906 · P1 · Pulir el resumen de EGG-1003 con animaciones y detalle secundario. Comparar récords solo entre sesiones equivalentes.
 - TODO EGG-907 · P1 · Tutorial contextual que desaparece al demostrar cada habilidad.
 - TODO EGG-908 · P0 antes de publicar · Probar build en iframe privado de itch.io con audio, foco, mando físico y guardado. Coordinar con EGG-801.
 
@@ -31,10 +53,10 @@ Verificación local en Chrome con teclado, ratón y mando estándar simulado. Va
 - DONE EGG-203 · 1.9 · Migración, respaldo JSON e indicador local. Verificados recuperación, importación idempotente, escritura abortada y juego sin almacenamiento.
 - TODO EGG-204 · 1.9 · Prueba acotada de red. Dos clientes ven el mismo contacto sin compartir pausas visuales.
 - TODO EGG-301 · 1.10 · Cinco sombreros, cinco plumajes y tres gestos. Equipamiento persistente y poderes distinguibles.
-- TODO EGG-401 · 1.11 · Exploración libre sin reloj ni agresión. Siete huevos ocultos desbloquean el octavo una sola vez.
+- TODO EGG-401 · 1.11 · En la misma aventura, siete huevos ocultos desbloquean el octavo una sola vez.
 - TODO EGG-501 · 1.12 · Vinculación opcional y sincronización. Recuperar en otro dispositivo sin sobrescribir avances en conflicto.
-- TODO EGG-601 · 1.13 · Dos equipos completan una partida y coinciden en eliminaciones, huevos y marcador.
-- TODO EGG-701 · 1.14 · Sala privada por código, hasta cuatro humanos, bots hasta ocho en arena y revancha.
+- TODO EGG-601 · 1.13 · Dos equipos coinciden en eliminaciones, huevos y marcador al mismo instante. Un jugador puede salir sin cerrar la sesión del otro.
+- TODO EGG-701 · 1.14 · Sala privada por código, hasta cuatro humanos, bots hasta ocho y entrada o salida individual.
 - TODO EGG-801 · 2.0 · Validar sesión privada en itch.io, reingreso y recuperación de progreso entre dispositivos.
 
 Fuera del MVP quedan construcción, jefes, nuevas islas, chat, matchmaking público, tienda, táctil y Steam.

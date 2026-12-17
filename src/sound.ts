@@ -8,25 +8,6 @@ let ctx: AudioContext,
   falls: GainNode;
 const slider = (id: string) => document.getElementById(id) as HTMLInputElement;
 const vol = (id: string) => Number(slider(id).value) / 100;
-for (const id of ['music', 'effects', 'rumble']) {
-  const input = slider(id);
-  try {
-    const saved = localStorage.getItem('egg-' + id);
-    if (saved !== null) {
-      if (id === 'rumble') input.checked = saved === 'true';
-      else input.value = saved;
-    }
-  } catch {
-    /* Optional platform feature unavailable. */
-  }
-  input.oninput = () => {
-    try {
-      localStorage.setItem('egg-' + id, id === 'rumble' ? String(input.checked) : input.value);
-    } catch {
-      /* Optional platform feature unavailable. */
-    }
-  };
-}
 export function wake() {
   if (!ctx) {
     ctx = new AudioContext();

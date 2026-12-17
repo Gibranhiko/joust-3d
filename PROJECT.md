@@ -6,7 +6,7 @@ Entrada viva en index.html → src/arena.ts. classic.html → src/main.ts perten
 
 Reglas portables en src/core. Consultar balance con `npm run -s context -- balance`.
 
-Invitado local con resumen y plumas por ronda completada. Portada, ayuda, ajustes y pausa listos. Para navegar la UI usa `npm run -s context -- menus`. Pendientes en docs/BACKLOG.md. Stack en docs/STACK.md.
+Hoy hay rondas de cinco minutos con resumen y plumas por ronda completada. Probar [EGG-1106](docs/ASISTENCIA.md) con y sin Cámara automática en Ajustes antes de implementar asistencia de picada. Después [Aventura libre](docs/AVENTURA.md) desde EGG-1001, antes de tutorial y red. Para navegar la UI usa `npm run -s context -- menus`. Pendientes en docs/BACKLOG.md. Stack en docs/STACK.md.
 
 - Ubicación rápida con `npm run -s context` para ver temas. Ejemplos con `npm run -s context -- egg` y `npm run -s context -- impact pickup`.
 - docs/ARCHITECTURE.md para límites y riesgos. docs/DECISIONS.md para acuerdos.
