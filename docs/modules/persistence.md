@@ -4,4 +4,6 @@ Actual · profile.ts abre IndexedDB eggbound v1, almacén profiles, clave guest.
 
 sound.ts guarda preferencias con prefijo egg-. stats en arena.ts acumula la ronda. Revisar reset, pickup, step y results. SaveManager es del clásico.
 
-Propuesta EGG-202–203 · Separar ID de perfil e ID de ronda. Aplicar resumen y registrar ID en una transacción. Guardar antes del reinicio. Proteger la última copia válida al migrar. No persistir poderes ni objetos Three.js. Verificar aparte el iframe de itch.io.
+EGG-202 · reset genera un ID de ronda. results copia puntuación, puesto y stats antes de esperar. saveRound comprueba la clave [round, perfil, ronda] y agrega resumen v1 e incrementa rounds y plumes en una transacción. Contadores ausentes equivalen a cero. Cada pluma suma una unidad. Abandonar antes del resultado descarta la ronda. El historial crece una entrada por ronda.
+
+EGG-203 · Proteger la última copia válida al migrar. Probar interrupción y recuperación. Verificar aparte el iframe de itch.io.

@@ -5,7 +5,7 @@ Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 - DONE EGG-100 · Guías, skills, mapa y consulta local de símbolos.
 - DONE EGG-101 · Mantenimiento · Vite 7.3.8 y dependencias revisadas. Arena, clásico y portable validados.
 - DONE EGG-201 · 1.9 · Perfil invitado con ID estable y esquema versionado. Recarga sin red verificada en Chrome con el HTML portátil.
-- TODO EGG-202 · 1.9 · Guardar resumen y plumas una vez por ronda. Reintentar o reiniciar no duplica premios.
+- DONE EGG-202 · 1.9 · Resumen y plumas por ronda completada. Verificados duplicados, reinicio y recarga offline.
 - TODO EGG-203 · 1.9 · Migración, respaldo e indicador local. Si falla el almacenamiento, se puede jugar y se avisa.
 - TODO EGG-204 · 1.9 · Prueba acotada de red. Dos clientes ven el mismo contacto sin compartir pausas visuales.
 - TODO EGG-301 · 1.10 · Cinco sombreros, cinco plumajes y tres gestos. Equipamiento persistente y poderes distinguibles.

@@ -6,7 +6,7 @@ import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
-import { guestSession } from './profile';
+import { guestSession, randomId, saveRound, type GuestProfile } from './profile';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -14,12 +14,13 @@ import url from './riders.glb?url&inline';
 
 const el = (id: string) => document.getElementById(id)!;
 const session = guestSession();
-void session.then(({ profile, local }) => {
+function displayProfile(profile: GuestProfile, local: boolean) {
   const code = profile.id.slice(0, 6).toUpperCase();
   el('guest').textContent = local
-    ? 'Invitado #' + code + ' · Perfil local'
+    ? 'Invitado #' + code + ' · Local · ' + (profile.plumes ?? 0) + ' plumas'
     : 'Invitado temporal · Sin guardado';
-});
+}
+void session.then(({ profile, local }) => displayProfile(profile, local));
 const V = T.Vector3,
   tau = Math.PI * 2,
   scene = new T.Scene(),
@@ -526,7 +527,9 @@ function spawn(a: Rider, initial = false) {
     manual = 0;
   }
 }
+let roundId: string;
 function reset() {
+  roundId = randomId();
   time = 300;
   for (const item of items) {
     item.wait = 0;
@@ -1568,6 +1571,16 @@ function results() {
   const tie = players.some(a => a !== me && a.score === me.score);
   if (tie && place === 1) el('title').textContent = '¡EMPATE!';
   el('info').innerHTML = '<b>#' + place + ' de 8</b> &nbsp; / &nbsp; ' + me.score + ' puntos';
+  const summary = { id: roundId, place, score: me.score, stats: { ...stats } };
+  void session.then(async ({ profile, local }) => {
+    if (!local) return;
+    try {
+      const saved = await saveRound(profile.id, summary);
+      displayProfile(saved, true);
+    } catch {
+      el('guest').textContent = 'No se pudo guardar la partida';
+    }
+  });
   el('table').innerHTML = ranking(true);
   el('totals').innerHTML = [
     ['Derribos', stats.kills],

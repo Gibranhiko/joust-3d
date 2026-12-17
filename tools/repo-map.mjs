@@ -9,7 +9,7 @@ const topics = {
   egg: 'drop steer step hatch livingEgg',
   powers: 'power active equip pickup ready deny decorations drawBadge',
   world: 'terrain valley treasure island floor walls blocked',
-  persistence: 'guestSession loadGuest newGuest reset results pickup step stats',
+  persistence: 'guestSession loadGuest saveRound displayProfile reset results pickup step stats',
   bots: 'move steer duel',
   hud: 'draw menu results pause tip drawBadge',
   audio: 'mix wake sound rumble',
