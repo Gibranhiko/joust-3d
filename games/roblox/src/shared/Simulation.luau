@@ -31,7 +31,7 @@ end
 function Sim.new(i:number,id:number?)
     local x,z,theta=spawnPoint(i)
     return {
-        i=i,id=id or 0,x=x,y=0,z=z,
+        i=i,ack=0,id=id or 0,x=x,y=0,z=z,
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
@@ -103,7 +103,7 @@ local function hatch(a,caught)
     a.vx,a.vy,a.vz=0,0,0
     a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
 end
-local function move(a,input)
+local function move(a,input,preview)
     a.px,a.py,a.pz=a.x,a.y,a.z
     for _,key in {'safe','grace','nextBeat','cooldown','boost','hop','buffer'} do
         a[key]=math.max(0,a[key]-dt)
@@ -120,7 +120,7 @@ local function move(a,input)
         a.vy-=21*dt
         integrate(a)
         if a.ground then a.vx,a.vz=0,0 end
-        if a.age>=5.5 then hatch(a,false) end
+        if a.age>=5.5 and not preview then hatch(a,false) end
         return
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
@@ -130,7 +130,11 @@ local function move(a,input)
         elseif a.power==3 then a.boost,a.cooldown=.27,2.5 end
     end
     local speed=if a.id==0 then 8 elseif a.ground then (if input.run then 13 else 5) else 15
-    local rate=if a.ground then 11 elseif length(x,z)>.1 then 5 else 2.1
+    local steering=length(x,z)>.1
+    local rate=if a.ground then 11 elseif steering then 5 else 2.1
+    if a.id~=0 then
+        rate=if a.ground then 18 elseif steering then 12 else 5
+    end
     a.vx=damp(a.vx,x*speed,rate)
     a.vz=damp(a.vz,z*speed,rate)
     local thin=math.max(0,(a.y-15)/15)
@@ -156,6 +160,9 @@ local function move(a,input)
         a.energy=math.min(100,a.energy+dt*(if input.run then 32 else 85))
         a.meteor,a.dive=false,false
     end
+end
+function Sim.preview(rider:Rider,input:Input)
+    move(rider,input,true)
 end
 function Sim.contact(top:Rider,low:Rider):string
     local gap=top.y-low.y
@@ -196,7 +203,7 @@ end
 function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number)
     for _,a in list do
         local input=inputs[a.id] or ai(a,list,tick)
-        move(a,input)
+        move(a,input,false)
         input.tap,input.use=false,false
     end
     for i,a in list do

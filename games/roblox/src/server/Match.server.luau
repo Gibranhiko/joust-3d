@@ -36,12 +36,14 @@ end)
 for _,player in Players:GetPlayers() do enter(player) end
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
-remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use)
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
     local id=player.UserId
     local state=controls[id]
     if not state or budgets[id]<1 then return end
     budgets[id]-=1
     if type(x)~="number" or type(z)~="number" or not (x*x+z*z<=1.01) then return end
+    if type(seq)~="number" or not (seq>=0 and seq<2^31 and seq%1==0) then return end
+    state.seq=seq
     state.x,state.z=x,z
     state.tap=state.tap or tap==true
     state.hold=hold==true
@@ -61,7 +63,7 @@ RunService.Heartbeat:Connect(function(dt)
             controls[id]=neutral()
         end
     end
-    carry+=math.min(dt,.15)
+    carry+=math.min(dt,.25)
     local send=false
     while carry>=Sim.dt do
         carry-=Sim.dt
@@ -69,5 +71,11 @@ RunService.Heartbeat:Connect(function(dt)
         Sim.step(actors,controls,tick)
         if tick%3==0 then send=true end
     end
-    if send then remote:FireAllClients(actors) end
+    if send then
+        for _,a in actors do
+            local input=controls[a.id]
+            if input and input.seq then a.ack=input.seq end
+        end
+        remote:FireAllClients(actors)
+    end
 end)

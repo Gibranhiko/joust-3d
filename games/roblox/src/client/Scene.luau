@@ -30,6 +30,8 @@ local function model(parent,name)
     return m
 end
 local floating={}
+local cliffs={}
+local faded=false
 local function island(x,y,z,r)
     local land=model(root,"Pradera")
     local h=if y>0 then 2.4 else 9
@@ -82,20 +84,29 @@ function Scene.build()
         part(root,"Ball",V(.7,.46,.34),CF(x,.15,z)*rot(0,a,.4),"55AD52")
         part(root,"Ball",V(.39,.4,.39),CF(x+.27,.4,z),if i%2==0 then "FFF9DA" else "FFD349")
     end
+    local waterfall=model(root,"Cascada")
     for i=-3,3 do
         local h=15-math.abs(i)*2
-        part(root,"Block",V(4,h,6),CF(i*3.7,h/2,-45),"845D58")
-        part(root,"Block",V(4,.7,6),CF(i*3.7,h,-45),"85C445")
+        part(waterfall,"Block",V(4,h,6),CF(i*3.7,h/2,-45),"845D58")
+        part(waterfall,"Block",V(4,.7,6),CF(i*3.7,h,-45),"85C445")
         if math.abs(i)<2 then
-            part(root,"Block",V(3.7,h,1),CF(i*3.7,h/2,-41.8),"64EAFE",Enum.Material.Glass)
+            part(waterfall,"Block",V(3.7,h,1),CF(i*3.7,h/2,-41.8),"64EAFE",Enum.Material.Glass)
             for j=1,4 do
-                part(root,"Ball",V(2,1.9,2.5),CF(i*3.7+j-2.5,.45,-41),"E5FFFF")
+                part(waterfall,"Ball",V(2,1.9,2.5),CF(i*3.7+j-2.5,.45,-41),"E5FFFF")
             end
         end
     end
+    cliffs=waterfall:GetChildren()
 end
 function Scene.sight(eye,focus)
     local delta=eye-focus
+    -- Fade the waterfall when looking back through it from the edge.
+    local obstructed=math.min(eye.Z,focus.Z)<-38 and math.min(eye.Y,focus.Y)<17
+        and math.min(eye.X,focus.X)<16 and math.max(eye.X,focus.X)>-16
+    if obstructed~=faded then
+        faded=obstructed
+        for _,p in cliffs do p.LocalTransparencyModifier=if faded then .93 else 0 end
+    end
     for _,pad in floating do
         local t=(pad.center.Y-focus.Y)/math.max(.01,delta.Y)
         local closest=focus+math.clamp(t,0,1)*delta-pad.center
@@ -146,7 +157,7 @@ function Scene.rider(i,localSlot)
         local target=V(a.x,a.y,a.z)
         local blend=1-math.exp(-dt*32)
         if not pos or (target-pos).Magnitude>9 then pos=target end
-        pos=pos:Lerp(target,blend)
+        pos=if hero then target else pos:Lerp(target,blend)
         yaw=yaw or a.yaw
         yaw+=math.atan2(math.sin(a.yaw-yaw),math.cos(a.yaw-yaw))*blend
         local base=CF(pos)*rot(0,yaw,0)

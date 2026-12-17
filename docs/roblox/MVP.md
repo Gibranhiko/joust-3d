@@ -8,7 +8,7 @@ En Windows las herramientas locales están en `%LOCALAPPDATA%\EggboundTools`. Si
 
 ## Simulación
 
-Match.server controla cuatro plazas. La entrada solicita dirección, aleteo, carrera, picada y uso de poder. El servidor valida la magnitud, limita la frecuencia y neutraliza controles antiguos. Ejecuta Simulation a 60 pasos por segundo y envía estados a 20 Hz. Play interpola posiciones y calcula la cámara local. Evaluar la latencia antes de añadir predicción.
+Match.server controla cuatro plazas. La entrada solicita dirección, aleteo, carrera, picada y uso de poder. El servidor valida la magnitud, limita la frecuencia y neutraliza controles antiguos. Ejecuta Simulation a 60 pasos por segundo y envía estados a 20 Hz. Play suaviza los rivales y calcula la cámara local. El servidor procesa hasta 250 ms de pasos por fotograma para absorber caídas breves de FPS.
 
 El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.45, picada de 1.85 y rebote lateral hasta 2.2. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. Meteorito se limita al descenso rápido en esta prueba. El vuelo usa desgaste progresivo por altura.
 
@@ -28,6 +28,36 @@ Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persiste
 
 ## Respuesta de los controles
 
-Play envía dirección y botones hasta 30 veces por segundo con envío inmediato de aleteos y poderes. El jugador local espera el estado confirmado del servidor (20 Hz). Scene suaviza el modelo y Play vuelve a suavizar el seguimiento de cámara. Las frecuencias de red son distintas de los FPS de pantalla.
+Play envía dirección y botones hasta 30 veces por segundo y transmite los toques de aleteo y poder de inmediato. Prediction usa el movimiento de Simulation a 60 pasos por segundo para mostrar la respuesta local. Cada estado incluye el último número de entrada aplicado. El cliente reproduce solo los pasos posteriores, hasta 72, suaviza correcciones menores de tres studs y descarta el historial al entrar o salir del huevo. El servidor resuelve impactos, capturas, poderes obtenidos y puntos. El HUD usa esos resultados.
 
-En Luau, con dirección horizontal constante desde reposo y pasos de 1/60 s, alcanzar el 90 % de la velocidad objetivo tomó 28 pasos en vuelo (467 ms) y 13 caminando (217 ms). Al invertir la dirección en ese punto, cambiar el signo de la velocidad tomó 8 y 4 pasos respectivamente. Esto mide aceleración de la simulación. Falta medir tiempo de fotograma, latencia hasta el primer cambio visible y tráfico en Studio. Aún no se puede atribuir la lentitud al equipo, al motor o al juego.
+En la prueba Luau a 60 pasos por segundo, con dirección constante desde reposo, se midió el tiempo hasta el 90 % de velocidad. Para invertir se contó hasta que cambió el signo de la velocidad.
+
+| Movimiento | Antes | Ahora |
+| --- | ---: | ---: |
+| Aceleración en vuelo | 467 ms | 200 ms |
+| Inversión en vuelo al alcanzar el 90 % | 133 ms | 67 ms |
+| Aceleración en tierra | 217 ms | 133 ms |
+
+Las velocidades máximas siguen en 5, 13 y 15 studs/s al caminar, correr y volar. Los bots conservan sus parámetros. La prueba anterior mide física, no latencia de pantalla.
+
+## Medición en Studio · 17 dic 2026
+
+En una copia temporal se automatizaron toques desde el suelo, giros, vuelo y picadas. Tres intervalos de 60 s tras 15 s de calentamiento. Studio usó la RTX 5060 Laptop. Ventana de juego de 1094 × 550. Pulsa P en Studio para mostrar la media de FPS y milisegundos por fotograma del último segundo. Se desactiva con la misma tecla.
+
+| Play individual | Fotograma mediano | p95 de fotograma | p95 del código visual |
+| --- | ---: | ---: | ---: |
+| Antes | 199.8–200.1 ms | 201.8–202.4 ms | 1.9–2.0 ms |
+| Con predicción | 200.0–200.1 ms | 201.9 ms | 2.0–2.3 ms |
+
+En las primeras dos corridas con predicción la mediana del primer cambio de altura se registró en el siguiente fotograma (~197 ms). La de la confirmación de aleteo fue de 798–998 ms. El marcador de altura puede activarse por un rebote o por interpolación previa. No equivale a latencia física del botón. La tercera corrida tuvo una pausa larga. La prueba individual usó un historial inicial de 15 pasos. Se amplió a 72 tras reproducir impulsos visuales repetidos con retraso simulado.
+
+La sesión automatizada rondó 5 FPS incluso al retirar la escena y desconectar EggboundFlight (5.75 FPS en 12 s con el servidor y HUD activos). El coste del código visual excluye GPU y trabajo interno del motor. No se aisló la causa del límite. Repetir con la ventana activa y comprobar CPU, GPU y calidad gráfica antes de recortar arte. El objetivo de 60 FPS sigue sin validar.
+
+Con dos clientes locales y dos bots se forzó un derribo seguido de captura. Ambos clientes registraron 10 puntos y huevo, luego 15 puntos y Meteorito. Las ventanas de 1094 × 587 registraron estos rangos en tres intervalos de 60 s. Las latencias son medianas por intervalo con diez toques programados, medidas desde el envío de la intención en el script.
+
+| Cliente | FPS | FPS sin escena | p95 de fotograma | Cambio de altura | Confirmación |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10 | 9.55 | 102–102.4 ms | 97–98 ms | 302–397 ms |
+| 2 | 8.5–8.6 | 8.45 | 118.5–129.2 ms | 25–28 ms | 144–147 ms |
+
+Al cierre de cada intervalo, el ping local registrado fue de 3–8 ms y Stats informó 27–33 Kbps de recepción y 0.85–0.92 Kbps de envío. No son medidas de internet. La prueba sin escena duró 12 s por cliente. El muestreo automatizado quedó fuera del lugar jugable.

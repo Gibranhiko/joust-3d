@@ -39,6 +39,32 @@ local energy=panel(ui,26,65,194,5,"",10)
 energy.BackgroundColor3=green
 local score=panel(ui,-181,12,165,42,"",17)
 score.TextColor3=gold
+-- Studio only. Measure the active play window without opening the profiler.
+if Run:IsStudio() then
+    local meter=panel(ui,-181,60,165,26,"",13)
+    meter.Visible=false
+    local connection
+    User.InputBegan:Connect(function(input,processed)
+        if processed or input.KeyCode~=Enum.KeyCode.P then return end
+        if connection then
+            connection:Disconnect()
+            connection=nil
+            meter.Visible=false
+            return
+        end
+        local frames,elapsed=0,0
+        meter.Visible=true
+        meter.Text="Midiendo…"
+        connection=Run.RenderStepped:Connect(function(dt)
+            frames+=1
+            elapsed+=dt
+            if elapsed>=1 then
+                meter.Text=string.format("%.0f FPS · %.1f ms",frames/elapsed,elapsed*1000/frames)
+                frames,elapsed=0,0
+            end
+        end)
+    end)
+end
 local hint=panel(ui,0,84,350,38,"",15)
 hint.AnchorPoint=Vector2.new(.5,0)
 hint.Position=UDim2.new(.5,0,0,84)
@@ -175,11 +201,31 @@ remote.OnClientEvent:Connect(function(list)
     end
 end)
 local function axis(a,b) return (down[a] and 1 or 0)-(down[b] and 1 or 0) end
+local predict=require(script.Parent:WaitForChild("Prediction")).new(Sim)
 local lastSend=0
 Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,function(dt)
     if not own then return end
     local now=os.clock()
-    dt=math.min(.1,dt)
+    dt=math.min(.25,dt)
+    local dir=stick+Vector2.new(axis(key.D,key.A),axis(key.S,key.W))
+    if dir.Magnitude>1 then dir=dir.Unit end
+    if dir.Magnitude<.03 then anchoredYaw=nil else anchoredYaw=anchoredYaw or yaw end
+    local turn=axis(key.E,key.Q)+look.X
+    if turn~=0 or look.Y~=0 then rotate(-turn*dt*2.6,look.Y*dt*1.65) end
+    local move=rot(0,anchoredYaw or yaw,0):VectorToWorldSpace(V(dir.X,0,dir.Y))
+    local shift=down[key.LeftShift] or down[key.RightShift]
+    local input={
+        x=move.X,z=move.Z,tap=tap,use=use,
+        hold=not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,
+        dive=(down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun))==true,
+        run=(down[key.ButtonR1] or shift)==true,
+    }
+    local view,seq=predict(own,input,dt)
+    if now-lastSend>=1/30 or tap or use then
+        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq)
+        lastSend=now
+        tap,use=false,false
+    end
     local pos,heading
     for i,a in latest do
         if not models[i] or models[i].id~=a.id then
@@ -187,14 +233,9 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
             models[i]=Scene.rider(i,own.i)
             models[i].id=a.id
         end
-        local p,h=models[i].update(a,dt,now)
+        local p,h=models[i].update(if a==own then view else a,dt,now)
         if a==own then pos,heading=p,h end
     end
-    local dir=stick+Vector2.new(axis(key.D,key.A),axis(key.S,key.W))
-    if dir.Magnitude>1 then dir=dir.Unit end
-    if dir.Magnitude<.03 then anchoredYaw=nil else anchoredYaw=anchoredYaw or yaw end
-    local turn=axis(key.E,key.Q)+look.X
-    if turn~=0 or look.Y~=0 then rotate(-turn*dt*2.6,look.Y*dt*1.65) end
     if center then
         local u=math.min(1,(now-center.at)/center.length)
         local blend=u*u*(3-2*u)
@@ -205,21 +246,12 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         yaw+=math.clamp(angle(heading-yaw)*dt*2.2,-dt*.785,dt*.785)
         pitch+=(.38-pitch)*(1-math.exp(-dt*2.4))
     end
-    if now-lastSend>=1/30 or tap or use then
-        local move=rot(0,anchoredYaw or yaw,0):VectorToWorldSpace(V(dir.X,0,dir.Y))
-        local shift=down[key.LeftShift] or down[key.RightShift]
-        local dive=down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun)
-        local run=down[key.ButtonR1] or shift
-        remote:FireServer(move.X,move.Z,tap,not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,dive==true,run==true,use)
-        lastSend=now
-        tap,use=false,false
-    end
     local floor=Sim.floor(pos.X,pos.Y,pos.Z)
     local height=pos.Y-floor
     local target=pos+V(0,if own.egg then 1.4 else 2.25,0)
     if not focus or (focus-target).Magnitude>14 then focus=target end
-    focus=focus:Lerp(target,1-math.exp(-dt*16))
-    local steep=if own.egg then .12 elseif own.dive then .37 else math.clamp(height*.012,0,.22)
+    focus=focus:Lerp(target,1-math.exp(-dt*31))
+    local steep=if own.egg then .12 elseif view.dive then .37 else math.clamp(height*.012,0,.22)
     if now<manual then steep=0 end
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
@@ -230,7 +262,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     Scene.sight(eye,focus)
     camera.CFrame=CF(eye,focus)
     camera.Focus=CF(focus)
-    ring.Transparency=if own.egg or own.vy>=0 or height<.25 then 1 else .5
+    ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
     ring.CFrame=CF(pos.X,floor+.065,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=green
 end)

@@ -97,3 +97,42 @@ held[-1].dive=true
 for t=1,300 do Sim.step({flyer},held,t) end
 assert(flyer.ground and flyer.energy==100)
 print("Egg protection, exhaustion and recovery OK")
+
+local Prediction=require("../src/client/Prediction")
+local predict=Prediction.new(Sim)
+local server=Sim.new(1,1)
+local idle={x=0,z=0}
+local tap={x=0,z=0,tap=true}
+local first,seq=predict(server,tap,Sim.dt)
+assert(first.y>0 and first.beat==1 and server.beat==0)
+local stale=table.clone(server)
+local nextView=predict(stale,idle,Sim.dt)
+assert(nextView.beat==1 and nextView.y>first.y)
+local confirmed=table.clone(server)
+Sim.step({confirmed},{tap},1)
+confirmed.ack=seq
+local view=predict(confirmed,idle,Sim.dt)
+assert(view.beat==1 and view.y>nextView.y)
+local hit=table.clone(confirmed)
+hit.egg,hit.hit,hit.age=true,1,5.49
+view=predict(hit,idle,Sim.dt)
+assert(view.egg and view.escaped==0 and view.points==0)
+local recovered=Sim.new(1,1)
+view=predict(recovered,idle,Sim.dt)
+assert(view.ground and view.y==0 and not view.egg)
+local fly=Sim.new(1,1)
+fly.y,fly.ground=20,false
+local right={x=1,z=0}
+for t=1,12 do Sim.step({fly},{right},t) end
+assert(fly.vx>=13.5 and fly.vx<=15)
+for t=1,4 do Sim.step({fly},{{x=-1,z=0}},t) end
+assert(fly.vx<0)
+print("Local preview, replay, egg authority, 200 ms flight and reversal OK")
+
+-- Even at five frames per second an old snapshot must not erase a pending tap.
+local delayed=Prediction.new(Sim)
+local initial=Sim.new(1,1)
+for frame=1,5 do
+    local shown=delayed(table.clone(initial),{x=0,z=0,tap=frame==1},.2)
+    assert(shown.beat==1 and initial.beat==0)
+end
