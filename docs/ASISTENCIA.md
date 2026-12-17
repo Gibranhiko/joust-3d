@@ -1,6 +1,6 @@
 # Cámara y asistencia de picada
 
-EGG-1106 disponible para probar. EGG-1101 a 1105 siguen pendientes salvo el selector de cámara. Como jugador quiero recorrer la isla con el stick izquierdo, mirar alrededor cuando quiera y decidir a quién atacar. La cámara sigue a mi personaje incluso sin rivales. La ayuda de puntería solo interviene al atacar.
+EGG-1101 a 1106 disponibles para probar. Como jugador quiero recorrer la isla con el stick izquierdo, mirar alrededor cuando quiera y decidir a quién atacar. La cámara sigue a mi personaje incluso sin rivales. La ayuda de puntería solo interviene al atacar.
 
 ## EGG-1106 · Seguimiento general en tercera persona
 
@@ -51,5 +51,5 @@ Como jugador quiero ver al rival durante la caída sin perder de vista el suelo.
 
 Como jugador quiero escoger cuánta ayuda recibo sin cambiar los controles.
 
-- En Ajustes, ofrecer cámara automática sí/no y asistencia de picada desactivada, suave o intensa. Probar por defecto seguimiento activo y picada suave. Topes experimentales de corrección del 0 %, 25 % y 45 %.
+- En Ajustes, ofrecer cámara automática sí/no y asistencia de picada desactivada, suave o intensa. Al iniciar, seguimiento activo y picada sin ayuda para evaluar primero la cámara. Topes experimentales de corrección del 0 %, 25 % y 45 %.
 - Con cámara automática desactivada, conservar seguimiento de posición, giro libre y R3. Con asistencia desactivada conservar la proyección informativa. Guardar preferencias locales y comprobar las combinaciones con teclado y mando.

@@ -27,9 +27,9 @@ Prioridad propuesta · conservar la web y probar Steam para Windows primero. Eva
 
 ### Límites para los próximos tickets
 
-Seguir el [contrato de módulos portables](ARCHITECTURE.md#modulos-portables). Para Roblox, evaluar [roblox-ts](https://roblox-ts.com/docs/) en un proyecto aislado con su propia configuración. Compilar primero la misma regla de contacto que usa la web y comparar los tres casos de EGG-204 en Studio. Comprobar también el umbral exacto de picada. Si el compilador exige cambios específicos del motor, mantener el contrato y adaptar esa regla en Luau. Reservar [Roblox/js-to-lua](https://github.com/Roblox/js-to-lua) para conversiones puntuales revisadas. Ninguna herramienta sustituye las APIs web o Three.js por las de Roblox.
+Seguir el [contrato de módulos portables](ARCHITECTURE.md#modulos-portables). Para Roblox, evaluar [roblox-ts](https://roblox-ts.com/docs/) en un proyecto aislado con su propia configuración. Compilar primero la misma regla de contacto que usa la web y comparar los cinco casos de EGG-204 en Studio. Comprobar también el umbral exacto de picada. Si el compilador exige cambios específicos del motor, mantener el contrato y adaptar esa regla en Luau. Reservar [Roblox/js-to-lua](https://github.com/Roblox/js-to-lua) para conversiones puntuales revisadas. Ninguna herramienta sustituye las APIs web o Three.js por las de Roblox.
 
-- **EGG-203** · [Formato JSON v1](modules/persistence.md) disponible en desarrollo. Migrar al escritorio requiere una transferencia explícita. Conservar los IDs de ronda para evitar premios duplicados.
+- **EGG-203** · [Formato JSON v2 con lectura v1](modules/persistence.md) disponible en desarrollo. Migrar al escritorio requiere una transferencia explícita. Conservar los IDs de ronda para evitar premios duplicados.
 - **EGG-204** · Reutilizar resolveContact en la prueba de red con los [casos de referencia](modules/combat.md). Comparar ambos clientes con la decisión del servidor. Mantener modelos, audio, pausas y DOM en cada cliente.
 - **Al tocar controles o balance** · Separar acciones como aletear de teclas y botones. Registrar unidades de tiempo, distancias y umbrales. Extraer solo las reglas que se vayan a probar. Evitar una capa universal para motores hipotéticos.
 
@@ -42,10 +42,10 @@ En escritorio, evaluar un archivo de progreso por usuario con escritura atómica
 | Necesidad | Decisión actual | Cuándo revisarla |
 |---|---|---|
 | Estado en vivo | Jugadores, IA y físicas en memoria. Evitar escrituras por cuadro | Al compartir una partida, una sala autoritativa resuelve contactos y recompensas |
-| Progreso | IndexedDB local por origen y perfil del navegador. Transacciones por ronda en 1.9. localStorage solo para preferencias | [EGG-1001](modules/persistence.md) reutilizará IndexedDB para guardado incremental. Evaluar Postgres administrado al sincronizar dispositivos |
+| Progreso | IndexedDB local por origen y perfil del navegador. [Guardado incremental](modules/persistence.md) por aventura. localStorage para preferencias y vestidor | Evaluar Postgres administrado al sincronizar dispositivos |
 | Caché de datos | Sin Redis ni copia adicional de IndexedDB | Solo si mediciones muestran lecturas remotas repetidas o coordinación entre varios servidores |
 | Distribución | Alojamiento estático HTTPS o HTML portátil. Sin service worker | Si controlamos las cabeceras, revalidar HTML y dar caché larga solo a recursos con hash. Probar una actualización real antes de prometer web offline |
-| Multijugador | Sin proceso permanente ni credenciales de servidor en el cliente | EGG-204 prueba dos clientes. Evaluar un único proceso Node con WebSocket seguro antes de escalar |
+| Multijugador | Sin proceso permanente ni credenciales de servidor en el cliente | EGG-204 verificado con dos clientes locales en memoria. Evaluar un único proceso Node con WebSocket seguro antes de escalar |
 
 IndexedDB es la fuente local del progreso. Borrar datos, cambiar de origen o la [expulsión por el navegador](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) pueden dejar al jugador sin acceso. Probar el iframe de itch.io por separado. El ID invitado permite asociar datos locales, nunca autorizar operaciones remotas. Para publicar, consultar [caché HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching).
 

@@ -6,7 +6,7 @@ Para [cámara y asistencia](ASISTENCIA.md), comparar en la misma ruta la cámara
 - Mirar atrás en reposo, retroceder y mantener desplazamiento lateral. Comprobar que el recentrado no cambia el rumbo ni pelea con el ratón, Q/E o stick derecho. Repetir a 30 y 60 FPS.
 - Probar un rival quieto, dos cruzándose, una evasión y una plataforma interpuesta. Registrar intentos, aciertos, cambios de blanco involuntarios y cancelaciones. Preguntar al jugador si sintió que dirigió la caída.
 
-Para [Aventura libre](AVENTURA.md), validar estos casos al implementarla.
+Para [Aventura libre](AVENTURA.md), repetir estos casos al cambiar las reglas.
 
 - Cruzar los cinco minutos en modo huevo. Comprobar que la sesión continúa, la eclosión funciona y la pausa excluye tiempo del resumen.
 - Guardar tres plumas, recoger dos más, repetir el guardado y reenviar el primero. Tras recargar deben quedar cinco. Interrumpir otra escritura y comprobar que el último avance confirmado sigue disponible.
@@ -26,3 +26,9 @@ Usa solo las filas afectadas. Marca verificado con evidencia, problema reproduci
 | Sensación | Observar una partida sin instrucciones. Anotar dónde se confunde y si quiere repetir |
 
 `npm run typecheck` y `npm run build` verifican integración. El script test histórico es un marcador vacío. La diversión requiere prueba humana.
+
+## Verificación local de Aventura libre
+
+- Chrome con Radeon 780M a 1120×630. Tras dos segundos de calentamiento, 8494 cuadros en 60 segundos, intervalo p95 de 7,1 ms. Siete bots y jugador quieto. Dos guardados periódicos. Falta medir combate intenso.
+- Tiempo adelantado a 5:07, empate, cancelar cierre, otra aventura, salida directa, migración de datos v1, reintento tras fallo y recarga. Siete hallazgos por posición simulada, Huevo solar y vestidor persistentes.
+- Iframe local a 960×540 con foco, reproducción de audio y progreso tras recarga. Mando estándar simulado en el portátil. Pendientes mando físico, iframe privado de itch.io y recorrido humano de los siete escondites.

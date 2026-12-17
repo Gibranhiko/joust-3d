@@ -1,6 +1,11 @@
 # Aventura libre · después de cámara y asistencia
 
-La versión 1.9 publicada en el repositorio aún usa rondas de cinco minutos. Estas historias describen el cambio acordado. Los intervalos de guardado, el desempate y la conversión de experiencia son propuestas para probar.
+Implementada en la arena web. Se mantienen siete bots. El jugador decide cuándo terminar desde pausa. La clasificación se congela en ese momento.
+
+## Exploración y vestidor
+
+- EGG-301 · En portada, abre Vestidor y pulsa cada opción para cambiar el aspecto o el gesto. G o Y en tierra activa el gesto. Moverse, despegar o usar un poder lo interrumpe.
+- EGG-401 · Cuatro huevos morados en tierra y tres en plataformas. Cada hallazgo se conserva entre visitas. El séptimo desbloquea el Huevo solar como octava pieza y adorno de Alba, sin puntos extra.
 
 ## EGG-1001 · Conservar lo ganado
 

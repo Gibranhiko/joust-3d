@@ -2,16 +2,18 @@
 
 Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las consultas leen el código actual.
 
-`npm run context -- combat|flight|camera|egg|powers|world|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
+`npm run context -- combat|flight|targeting|camera|egg|powers|world|adventure|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
 
 ## Arena y clásico
 
-- Arena `arena` → followCamera, titleScene, menus, powerArt, sound, sparks, motion, valley, poof, escape, profile, progressMenu, core/combat, core/balance, core/random
+- Arena `arena` → wardrobe, secrets, core/targeting, followCamera, titleScene, menus, powerArt, sound, sparks, motion, valley, poof, escape, profile, core/adventure, progressMenu, core/combat, core/balance, core/random
+- Arena `core/adventure`
 - Arena `core/backup` → core/progress
 - Arena `core/balance`
 - Arena `core/combat` → core/balance
 - Arena `core/progress`
 - Arena `core/random`
+- Arena `core/targeting` → core/balance
 - Otro `devBackups` → core/backup, profile
 - Otro `entities/Egg` → types, entities/Rider
 - Otro `entities/Enemy` → entities/Rider, types
@@ -30,9 +32,10 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 - Arena `poof`
 - Arena `powerArt`
 - Arena `profile` → core/progress, core/backup
-- Arena `progressMenu` → core/progress, profile
+- Arena `progressMenu` → core/adventure, core/progress, profile
 - Otro `scenes/GameScene` → types, platformLayout, entities/Player, entities/Enemy, entities/Egg, entities/Pterodactyl, systems/InputSystem, systems/PhysicsSystem, systems/AISystem, systems/CollisionSystem, systems/WaveSystem, systems/AudioSystem, ui/ParticleSystem, ui/FloatingText, ui/Minimap, shaders/LavaMaterial
 - Otro `scenes/MenuScene` → managers/SaveManager
+- Arena `secrets` → valley
 - Otro `shaders/LavaMaterial`
 - Arena `sound`
 - Arena `sparks`
@@ -50,49 +53,54 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 - Otro `ui/ParticleSystem`
 - Otro `ui/PlatformEditor` → platformLayout, types
 - Arena `valley`
+- Arena `wardrobe`
 
 ## Funciones de arena.ts
 
-- resize L38-43
-- piece L54-63
-- cone L64-66
-- island L70-91
-- mesh L171-175
-- warningRing L177-194
-- rider L195-275
-- active L297-299
-- equip L300-307
-- pickup L308-324
-- floor L352-357
-- drop L358-398
-- burst L399-405
-- dispose L406-410
-- recenter L424-426
-- cameraInput L427-440
-- stick L441-447
-- poll L448-479
-- flash L481-486
-- deny L487-495
-- ready L496-500
-- tip L501-504
-- spawn L505-538
-- reset L540-586
-- kill L587-641
-- seconds L642-644
-- power L645-681
-- walls L684-719
-- blocked L720-727
-- shock L728-739
-- move L740-982
-- duel L984-1027
-- hatch L1031-1057
-- steer L1058-1115
-- step L1116-1275
-- ranking L1278-1295
-- positionCamera L1318-1351
-- draw L1352-1565
-- menu L1575-1590
-- results L1591-1618
-- pause L1619-1634
-- start L1635-1645
-- frame L1684-1725
+- resize L41-46
+- piece L57-66
+- cone L67-69
+- island L73-94
+- mesh L175-179
+- warningRing L181-198
+- rider L199-279
+- active L301-303
+- equip L304-311
+- pickup L312-328
+- floor L356-361
+- drop L362-402
+- burst L403-409
+- dispose L410-414
+- recenter L442-444
+- cameraInput L445-458
+- stick L459-465
+- poll L466-499
+- flash L501-506
+- deny L507-515
+- ready L516-520
+- tip L521-524
+- spawn L525-558
+- reset L560-613
+- kill L614-671
+- seconds L672-674
+- power L675-711
+- walls L714-749
+- blocked L750-757
+- shock L758-769
+- move L770-1046
+- duel L1048-1091
+- hatch L1095-1121
+- steer L1122-1179
+- step L1180-1339
+- leaderName L1340-1342
+- checkpoint L1343-1360
+- trackAdventure L1361-1411
+- ranking L1413-1430
+- gesture L1468-1470
+- positionCamera L1471-1505
+- draw L1506-1707
+- menu L1730-1745
+- results L1746-1784
+- pause L1785-1805
+- start L1806-1818
+- frame L1862-1907
