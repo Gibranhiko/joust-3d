@@ -101,13 +101,14 @@ export class FollowCamera {
     diving: boolean,
     egg: boolean,
     launched: boolean,
-    automatic: boolean
+    automatic: boolean,
+    aligned = false
   ) {
     this.eggMix = damp(this.eggMix, egg ? 1 : 0, 7, dt);
     this.groundEgg = damp(this.groundEgg, egg && !launched ? 1 : 0, 6, dt);
     const bird = 1 - this.eggMix;
     const vertical = automatic && !egg ? clamp(-vy * 0.008, -0.085, 0.115) : 0;
-    const tilt = this.manual || egg ? 0 : diving ? 0.27 : vertical;
+    const tilt = this.manual || egg ? 0 : diving ? (automatic && aligned ? 0.33 : 0.27) : vertical;
     this.offset = damp(this.offset, tilt, diving ? 6 : 4, dt);
     this.lead = damp(this.lead, automatic && !egg ? clamp((speed - 5) / 10, 0, 1) : 0, 4, dt);
     // Damp short wing beats and touchdowns. Bound lag on rapid dives and respawns.

@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { DiveGuide } from './core/targeting';
 import { FollowCamera } from './followCamera';
 import { titleScene } from './titleScene';
 import { createMenus } from './menus';
@@ -408,6 +409,9 @@ function dispose(o: T.Mesh) {
   o.geometry.dispose();
   if (!Array.isArray(o.material)) o.material.dispose();
 }
+const guide = new DiveGuide();
+const guidance = el('guidance') as HTMLInputElement;
+let lastCue = -1;
 const follow = new FollowCamera();
 const autoCamera = el('autoCamera') as HTMLInputElement;
 const travel = new V();
@@ -539,6 +543,8 @@ function spawn(a: Rider, initial = false) {
 let roundId: string;
 function reset() {
   roundId = randomId();
+  guide.reset();
+  lastCue = -1;
   time = roundSeconds;
   for (const item of items) {
     item.wait = 0;
@@ -595,7 +601,10 @@ function kill(a: Rider, b: Rider) {
     if (a.combo > 1) sound('combo', Math.min(5, a.combo));
   }
   b.combo = 0;
-  if (b === me) stats.falls++;
+  if (b === me) {
+    stats.falls++;
+    guide.reset();
+  }
 
   a.score += points;
   if (a !== me) a.rest = 1.5 + rand();
@@ -850,6 +859,39 @@ function move(a: Rider, dt: number) {
       : movement.bot;
   const launch = sprint && (flap || stroke) && a.energy > 0 && Math.hypot(v.x, v.z) > 9;
 
+  if (a === me) {
+    if (a.ground || a.safe || active(a) || v.y >= 0) guide.reset();
+    else {
+      const candidates = players
+        .filter(
+          b =>
+            b !== a &&
+            !b.dead &&
+            !b.safe &&
+            !(a.ignore[b.i] > simTime) &&
+            p.y > b.p.y &&
+            floor(p) <= b.p.y + 0.1 &&
+            !blocked(p, b.p)
+        )
+        .map(b => ({ id: b.i, p: b.p, v: b.v }));
+      const correction = guide.update(
+        p,
+        v,
+        dir,
+        dive,
+        guidance.valueAsNumber,
+        candidates,
+        pads,
+        terrain,
+        dt
+      );
+      if (correction) dir.applyAxisAngle(new V(0, 1, 0), -correction);
+      if (guide.ready && simTime - lastCue > 0.85) {
+        sound('navigate');
+        lastCue = simTime;
+      } else if (guide.ready) lastCue = simTime;
+    }
+  }
   if (!a.dash) {
     const steer = a.ground ? 9 : dir.lengthSq() ? 5 : 2.1;
     v.x = T.MathUtils.damp(v.x, dir.x * speed, steer, dt);
@@ -1305,7 +1347,20 @@ const marker = new T.Mesh(
 );
 marker.rotation.x = -Math.PI / 2;
 marker.renderOrder = 10;
-scene.add(marker);
+const projection = new T.Mesh(
+  new T.RingGeometry(0.72, 0.82, 28),
+  new T.MeshBasicMaterial({
+    color: 0xfff8ca,
+    side: T.DoubleSide,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+  })
+);
+projection.rotation.x = -Math.PI / 2;
+const confirmRing = new T.Mesh(new T.RingGeometry(1.2, 1.34, 32), marker.material);
+marker.add(confirmRing);
+scene.add(marker, projection);
 
 const stage = new T.Scene();
 stage.background = new T.Color(0x19345a);
@@ -1325,7 +1380,8 @@ function positionCamera(dt: number, p: T.Vector3, escape?: EscapeEgg) {
     me.dive,
     !!escape,
     !!escape && escape.age < 0,
-    autoCamera.checked
+    autoCamera.checked,
+    !!guide.target
   );
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw);
@@ -1387,32 +1443,20 @@ function draw(t: number, dt: number) {
     o.model.position.y = o.p.y + 0.21 * Math.sin(t * 3 + o.p.x);
     o.model.rotation.y = t * 1.85 + o.p.z;
   }
-  marker.visible = false;
-  let nearest = 10;
-  for (const b of players) {
-    const dy = me.p.y - b.p.y,
-      d = Math.hypot(b.p.x - me.p.x, b.p.z - me.p.z);
-    if (
-      me.dead ||
-      b.dead ||
-      b.safe ||
-      b === me ||
-      dy < contact.height ||
-      me.safe > 0 ||
-      me.ignore[b.i] > simTime ||
-      blocked(me.p, b.p) ||
-      dy > 32 ||
-      d >= nearest ||
-      floor(me.p) > b.p.y + 0.1
-    )
-      continue;
-    nearest = d;
-    marker.visible = true;
-    marker.position.copy(b.p);
+  const aim = guide.target;
+  const target = aim ? players[aim.id] : undefined;
+  marker.visible = !!target && !target.dead && !me.dead && !me.ground;
+  if (marker.visible && target) {
+    marker.position.copy(target.p);
     marker.position.y += 0.15;
-    marker.material.color.setHex(d <= contact.diveRadius ? 0x00ff84 : d < 5 ? 0xffbf00 : 0xffffff);
+    marker.material.color.setHex(guide.ready ? 0x00ff84 : 0xffbf00);
+    confirmRing.visible = guide.ready;
   }
-
+  projection.visible = !!guide.landing && !me.dead && !me.ground;
+  if (projection.visible && guide.landing) {
+    const { x, y, z } = guide.landing;
+    projection.position.set(x, y + 0.12, z);
+  }
   for (const a of players) {
     const { p, body } = a;
     a.danger.visible = a.meteor && !a.dead;
@@ -1576,7 +1620,7 @@ function menu() {
   reset();
   mode = 'start';
   // Keep the title free of stale effects, pickup markers and round actors.
-  marker.visible = false;
+  marker.visible = projection.visible = false;
   for (const a of players)
     a.body.visible = a.crown.visible = a.shadow.visible = a.danger.visible = false;
   for (const e of eggs) e.obj.visible = false;

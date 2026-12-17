@@ -4,7 +4,7 @@ import { points, roundSeconds } from './core/balance';
 type Root = 'home' | 'pause' | 'end';
 type Page = Root | 'settings' | 'help' | 'confirm';
 const el = (id: string) => document.getElementById(id)!;
-for (const id of ['music', 'effects', 'rumble', 'autoCamera']) {
+for (const id of ['music', 'effects', 'rumble', 'autoCamera', 'guidance']) {
   const input = el(id) as HTMLInputElement;
   try {
     const saved = localStorage.getItem('egg-' + id);
@@ -108,7 +108,10 @@ export function createMenus(actions: { play: () => void; restart: () => void; ex
   for (const id of ['play', 'resume', 'again']) el(id).onclick = actions.play;
   for (const input of cover.querySelectorAll<HTMLInputElement>('input[type=range]')) {
     const update = () => {
-      input.nextElementSibling!.textContent = input.value + '%';
+      input.nextElementSibling!.textContent =
+        input.id === 'guidance'
+          ? ['Sin ayuda', 'Suave', 'Intensa'][input.valueAsNumber]
+          : input.value + '%';
     };
     input.addEventListener('input', update);
     update();
@@ -137,7 +140,9 @@ export function createMenus(actions: { play: () => void; restart: () => void; ex
       const field = all[index];
       if (field instanceof HTMLInputElement) {
         if (field.type === 'range') {
-          field.value = String(field.valueAsNumber + Math.sign(direction) * 5);
+          field.value = String(
+            field.valueAsNumber + Math.sign(direction) * (field.id === 'guidance' ? 1 : 5)
+          );
           field.dispatchEvent(new Event('input'));
         } else if (field.checked !== direction > 0) field.click();
         sound('navigate');

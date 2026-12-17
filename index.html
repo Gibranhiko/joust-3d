@@ -764,6 +764,17 @@
       #mix input[type='range'] {
         height: 8px;
       }
+      #mix label:has(#guidance) {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #mix #guidance {
+        width: 28%;
+      }
+      #mix output[for='guidance'] {
+        width: 5em;
+        font-size: 14px;
+      }
       #mix output {
         width: 3em;
         color: #7af1d2;
@@ -1026,6 +1037,12 @@
           ></label>
           <label>Vibración del mando <input type="checkbox" id="rumble" checked /></label>
           <label>Cámara automática <input type="checkbox" id="autoCamera" checked /></label>
+          <label
+            >Ayuda de picada
+            <input type="range" id="guidance" min="0" max="2" step="1" value="0" /><output
+              for="guidance"
+            ></output
+          ></label>
         </div>
         <button data-back class="primary">Volver</button>
       </section>
