@@ -1,13 +1,9 @@
-# Eggbound · Aventura libre
+# Eggbound · Roblox primero
 
-Juego web 3D de vuelos, pisotones, robo de poderes y escape como huevo. Una isla, un jugador y siete bots. [Salas opcionales](docs/SALAS.md) para 1–4 personas con `npm run rooms`. Vite, TypeScript, Three.js. Arranque con `npm run dev` desde este directorio.
+Un lugar, una isla, tres plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
 
-Entrada viva en index.html → src/arena.ts. classic.html → src/main.ts pertenece al prototipo anterior. Los documentos históricos de raíz pueden describir ese prototipo.
-
-Reglas portables en src/core. Consultar balance con `npm run -s context -- balance`.
-
-[Aventura libre](docs/AVENTURA.md) sin límite, guardado incremental local, vestidor y huevos ocultos. [Cámara automática](docs/ASISTENCIA.md) activa y asistencia de picada opcional. La prueba de red local se ejecuta con `node tools/contact-lab.mjs`. Para navegar la UI usa `npm run -s context -- menus`. Pendientes en docs/BACKLOG.md. Stack en docs/STACK.md.
-
-- Ubicación rápida con `npm run -s context` para ver temas. Ejemplos con `npm run -s context -- egg` y `npm run -s context -- impact pickup`.
-- docs/ARCHITECTURE.md para límites y riesgos. docs/DECISIONS.md para acuerdos.
-- docs/DESIGN_PILLARS.md para producto. docs/QUALITY.md para revisión.
+- Controles, cámara y HUD en games/roblox/src/client/Play.client.luau.
+- Escenario y jinetes en client/Scene.luau. Datos visuales generados desde assets/blender/Jinetes.blend.
+- Simulación en shared/Simulation.luau. Servidor y validación en server/Match.server.luau.
+- Herramientas y límites en [MVP](docs/roblox/MVP.md). Prioridades en [backlog](docs/BACKLOG.md).
+- Web congelada en games/web. Referencia original en la etiqueta local web-mvp-v1. Para abrirla usa npm run dev desde games/web. Sin dependencia de Node para Roblox.

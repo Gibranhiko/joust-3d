@@ -1,84 +1,31 @@
-# 3D Joust
+# Eggbound
 
-A browser-based 3D remake of the 1982 Atari arcade classic, built with Three.js and TypeScript.
+Juego de vuelo, pisotones y robo de poderes. El desarrollo activo está en [Roblox](games/roblox). La [versión web](games/web) se conserva como referencia jugable.
 
-## Play
+## Probar en Studio
 
-```bash
-npm install
-npm run dev
+Desde la raíz, con [Rojo 7.8](https://rojo.space/docs/v7/getting-started/installation/) instalado, ejecuta:
+
+```powershell
+Set-Location games/roblox
+rojo build -o Eggbound.rbxlx
 ```
 
-Open `http://localhost:5173` in your browser.
+Abre el archivo local en Studio y pulsa **Play (F5)**. La isla y los jinetes aparecen al jugar. En modo edición el mapa se ve vacío. Para dos jugadores usa **Server & Clients** con dos clientes. Evita el modo Run, que simula sin jugador.
 
-## Controls
+| Acción | Teclado y ratón | Mando |
+|---|---|---|
+| Moverte | WASD | Stick izquierdo |
+| Mirar | Arrastrar con botón derecho o Q/E | Stick derecho |
+| Centrar | C | R3 |
+| Aletear | Espacio | A o RT |
+| Correr | Shift desde tierra | RB |
+| Picada | Shift en el aire | B o LT |
+| Poder | F | X |
+| Brincar como huevo | Dirección + toques de Espacio | Stick + toques de A |
 
-| Key | Action |
-|-----|--------|
-| `WASD` / Arrow keys | Move |
-| `Space` | Flap wings (gain altitude) |
+Sube por encima de otro jinete y cae sobre él. El huevo sale disparado, está protegido 1.5 segundos y vuelve a ser jinete si escapa. Atrápalo para equipar Tornado, Meteorito o Dash. El marcador dura la sesión.
 
-## How to play
+Se probó el juego en Studio con un jugador y con dos clientes locales. Siguen pendientes la validación con mando físico y las mediciones de rendimiento. El archivo de Studio se genera localmente a partir del código del repo.
 
-- Collide with enemy riders — the **higher player wins** the joust
-- The losing rider drops an **egg** — collect it for bonus points
-- Survive waves of increasingly aggressive enemies
-- Falling into the **lava** costs a life
-- Game over when all lives are lost
-
-## Tech stack
-
-| Layer | Tool |
-|-------|------|
-| Renderer | Three.js |
-| Physics | Manual AABB (Rapier planned — Phase 1) |
-| Audio | Howler.js |
-| Language | TypeScript |
-| Build | Vite |
-
-See [tech-stack.md](tech-stack.md) and [technical-assessment.md](technical-assessment.md) for full stack decisions and rationale.
-
-## Project structure
-
-```
-src/
-├── main.ts              Entry point
-├── GameEngine.ts        Renderer, game loop, HUD
-├── types.ts             Constants, platform layout, wave config
-├── entities/
-│   ├── Rider.ts         Base class for Player and Enemy
-│   ├── Player.ts
-│   ├── Enemy.ts
-│   └── Egg.ts
-├── systems/
-│   ├── InputSystem.ts   Keyboard state
-│   ├── PhysicsSystem.ts Gravity, platform collision
-│   ├── AISystem.ts      Enemy patrol / chase / evade
-│   ├── CollisionSystem.ts  Joust resolution, egg pickup
-│   ├── WaveSystem.ts    Wave progression and spawning
-│   └── AudioSystem.ts   Sound effects and music
-└── scenes/
-    └── GameScene.ts     Main gameplay orchestration
-```
-
-## Roadmap
-
-See [plan.md](plan.md) for the full 11-phase development roadmap.
-
-**Current phase: Phase 0 complete** — TypeScript, modular architecture, bug-free base.
-
-Next up:
-- **Phase 1** — Rapier physics integration
-- **Phase 2** — GLTF ostrich models and skeletal animation
-- **Phase 3** — Arena polish, lava shader, particles
-- **Phase 4** — Full audio
-- **Phase 5** — Advanced AI and 10+ wave progression
-- **Phase 8** — Online multiplayer (Colyseus)
-
-## Scripts
-
-```bash
-npm run dev      # Start dev server at localhost:5173
-npm run build    # Production build → dist/
-npm run preview  # Preview production build locally
-```
+[Backlog](docs/BACKLOG.md) · [Diseño técnico y pruebas](docs/roblox/MVP.md) · [Decisiones](docs/DECISIONS.md)

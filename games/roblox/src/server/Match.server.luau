@@ -1,0 +1,73 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Sim = require(ReplicatedStorage.Eggbound.Simulation)
+Players.CharacterAutoLoads = false
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "Flight"
+local actors, controls, last, budgets = {}, {}, {}, {}
+for i=1,4 do actors[i] = Sim.new(i,0) end
+local function neutral()
+    return {x=0,z=0}
+end
+local function enter(player)
+    local id=player.UserId
+    if controls[id] then return end
+    for i,a in actors do
+        if a.id==0 then
+            actors[i]=Sim.new(i,id)
+            controls[id]=neutral()
+            last[id]=os.clock()
+            budgets[id]=6
+            return
+        end
+    end
+    player:Kick("Esta prueba admite hasta cuatro jugadores.")
+end
+Players.PlayerAdded:Connect(enter)
+Players.PlayerRemoving:Connect(function(player)
+    local id=player.UserId
+    for i,a in actors do
+        if a.id==id then actors[i]=Sim.new(i,0) end
+    end
+    controls[id],last[id],budgets[id]=nil,nil,nil
+end)
+for _,player in Players:GetPlayers() do enter(player) end
+
+-- Accept intentions only. Positions, hit results and rewards never come from a client.
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use)
+    local id=player.UserId
+    local state=controls[id]
+    if not state or budgets[id]<1 then return end
+    budgets[id]-=1
+    if type(x)~="number" or type(z)~="number" or not (x*x+z*z<=1.01) then return end
+    state.x,state.z=x,z
+    state.tap=state.tap or tap==true
+    state.hold=hold==true
+    state.dive=dive==true
+    state.run=run==true
+    state.use=state.use or use==true
+    last[id]=os.clock()
+end)
+remote.Parent=ReplicatedStorage
+
+local carry,tick=0,0
+RunService.Heartbeat:Connect(function(dt)
+    local now=os.clock()
+    for id,input in controls do
+        budgets[id]=math.min(6,budgets[id]+dt*45)
+        if now-last[id]>.35 and (input.hold or input.dive or input.x~=0 or input.z~=0) then
+            controls[id]=neutral()
+        end
+    end
+    carry+=math.min(dt,.15)
+    local send=false
+    while carry>=Sim.dt do
+        carry-=Sim.dt
+        tick+=1
+        Sim.step(actors,controls,tick)
+        if tick%3==0 then send=true end
+    end
+    if send then remote:FireAllClients(actors) end
+end)

@@ -38,3 +38,7 @@ npm-debug.log*
 
 # Claude Code settings (local overrides — keep .claude/settings.json if you want to share hooks)
 .claude/settings.local.json
+
+# Roblox Studio and local Rojo builds
+games/roblox/*.rbxl*
+*.blend1

@@ -1,0 +1,16 @@
+{
+  "name": "Eggbound",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {"Eggbound":{"$path":"src/shared"}},
+    "ServerScriptService": {"EggboundServer":{"$path":"src/server"}},
+    "StarterPlayer": {"StarterPlayerScripts":{"EggboundClient":{"$path":"src/client"}}},
+    "TextChatService": {
+      "$properties":{"ChatVersion":"TextChatService"},
+      "ChatWindowConfiguration":{"$className":"ChatWindowConfiguration","$properties":{"Enabled":false}},
+      "ChatInputBarConfiguration":{"$className":"ChatInputBarConfiguration","$properties":{"Enabled":false}}
+    },
+    "Workspace": {"$properties":{"StreamingEnabled":false}},
+    "Lighting": {"$properties":{"Technology":"Voxel","ClockTime":14,"Brightness":2.2,"GlobalShadows":true}}
+  }
+}
