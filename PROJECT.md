@@ -6,7 +6,7 @@ Entrada viva en index.html → src/arena.ts. classic.html → src/main.ts perten
 
 Reglas portables en src/core. Consultar balance con `npm run -s context -- balance`.
 
-Invitado local con resumen y plumas por ronda completada. Siguiente en docs/BACKLOG.md, EGG-203 para migración y respaldo. Stack en docs/STACK.md.
+Invitado local con resumen y plumas por ronda completada. Menú Respaldo para transferir progreso en JSON. Siguiente en docs/BACKLOG.md, EGG-204 para probar contactos en red. Stack en docs/STACK.md.
 
 - Ubicación rápida con `npm run -s context` para ver temas. Ejemplos con `npm run -s context -- egg` y `npm run -s context -- impact pickup`.
 - docs/ARCHITECTURE.md para límites y riesgos. docs/DECISIONS.md para acuerdos.

@@ -188,6 +188,31 @@
       button:hover {
         background: #ffdf60;
       }
+      #backups, #closeBackup {
+        width: auto;
+        padding: 5px 10px;
+        font-size: 12px;
+        color: #92fbd9;
+        background: #245069;
+        box-shadow: none;
+      }
+      #backups:disabled { display: none; }
+      #backupDialog {
+        margin: auto;
+        width: min(430px, 94vw);
+        background: #101c3d;
+        border: 1px solid #86ecff88;
+        border-radius: 22px;
+        padding: 24px;
+        color: white;
+        text-align: center;
+      }
+      #backupDialog::backdrop { background: #06132ccc; }
+      #backupDialog h2 { color: #ffdc54; }
+      #backupDialog p { margin: 12px 0; font-size: 14px; }
+      #backupDialog button { margin: 6px 0; font-size: 15px; }
+      #backupDialog button:disabled { opacity: 0.6; }
+      #backupMessage { min-height: 1.6em; color: #86ecff; }
       @media (max-height: 550px) {
         article {
           max-height: 95vh;
@@ -573,6 +598,7 @@
     <div id="cover">
       <article>
         <small>ISLA CORONA · TODOS CONTRA TODOS<br /><span id="guest" role="status">Cargando perfil…</span></small>
+        <button id="backups" disabled>Respaldo</button>
         <h1 id="title">EGGBOUND</h1>
         <div id="info"></div>
         <p>
@@ -612,6 +638,17 @@
         </div>
       </article>
     </div>
+    <dialog id="backupDialog" aria-labelledby="backupTitle">
+      <h2 id="backupTitle">Mi progreso</h2>
+      <p><b id="backupStats"></b></p>
+      <p>Tu progreso vive en este navegador. Guarda una copia antes de cambiar de equipo o borrar los datos del sitio.</p>
+      <button id="exportBackup">Descargar copia</button>
+      <button id="importBackup">Importar copia</button>
+      <input id="backupFile" type="file" accept=".json,application/json" hidden />
+      <p>Se agregan solo partidas nuevas. Para cambiar de invitado necesitas un perfil vacío.</p>
+      <div id="backupMessage" role="status"></div>
+      <button id="closeBackup">Volver</button>
+    </dialog>
     <script type="module" src="/src/arena.ts"></script>
   </body>
 </html>

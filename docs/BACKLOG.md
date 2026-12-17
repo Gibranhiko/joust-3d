@@ -10,7 +10,7 @@ Una línea por ticket. Antes de mover a DONE comprueba el resultado indicado.
 - DONE EGG-105 · Separar validación y acumulación del progreso de IndexedDB.
 - DONE EGG-201 · 1.9 · Perfil invitado con ID estable y esquema versionado. Recarga sin red verificada en Chrome con el HTML portátil.
 - DONE EGG-202 · 1.9 · Resumen y plumas por ronda completada. Verificados duplicados, reinicio y recarga offline.
-- TODO EGG-203 · 1.9 · Migración, respaldo e indicador local. Si falla el almacenamiento, se puede jugar y se avisa.
+- DONE EGG-203 · 1.9 · Migración, respaldo JSON e indicador local. Verificados recuperación, importación idempotente, escritura abortada y juego sin almacenamiento.
 - TODO EGG-204 · 1.9 · Prueba acotada de red. Dos clientes ven el mismo contacto sin compartir pausas visuales.
 - TODO EGG-301 · 1.10 · Cinco sombreros, cinco plumajes y tres gestos. Equipamiento persistente y poderes distinguibles.
 - TODO EGG-401 · 1.11 · Exploración libre sin reloj ni agresión. Siete huevos ocultos desbloquean el octavo una sola vez.

@@ -6,8 +6,8 @@ import { rig } from './motion';
 import { valley, terrain, treasure, radius } from './valley';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
-import { guestSession, randomId, saveRound } from './profile';
-import type { GuestProfile } from './core/progress';
+import { randomId } from './profile';
+import { managingProgress, recordResult } from './progressMenu';
 import { comboMultiplier, resolveContact, resolveShock, stompPoints } from './core/combat';
 import {
   ability,
@@ -26,14 +26,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import url from './riders.glb?url&inline';
 
 const el = (id: string) => document.getElementById(id)!;
-const session = guestSession();
-function displayProfile(profile: GuestProfile, local: boolean) {
-  const code = profile.id.slice(0, 6).toUpperCase();
-  el('guest').textContent = local
-    ? 'Invitado #' + code + ' · Local · ' + (profile.plumes ?? 0) + ' plumas'
-    : 'Invitado temporal · Sin guardado';
-}
-void session.then(({ profile, local }) => displayProfile(profile, local));
 const V = T.Vector3,
   tau = Math.PI * 2,
   scene = new T.Scene(),
@@ -450,7 +442,7 @@ function poll() {
   [pad.turn, pad.look] = stick(g, 2);
   pad.thrust = g?.buttons[7]?.value ?? 0;
   pad.dive = !!(now & 2) || (g?.buttons[6]?.value ?? 0) > 0.25;
-  if (!document.hasFocus()) return;
+  if (!document.hasFocus() || managingProgress()) return;
   if (mode !== 'play') {
     if (mode === 'end' && finishTime < 0.4) return;
     if (mode === 'end' && pressed & 2) menu();
@@ -1588,16 +1580,7 @@ function results() {
   const tie = players.some(a => a !== me && a.score === me.score);
   if (tie && place === 1) el('title').textContent = '¡EMPATE!';
   el('info').innerHTML = '<b>#' + place + ' de 8</b> &nbsp; / &nbsp; ' + me.score + ' puntos';
-  const summary = { id: roundId, place, score: me.score, stats: { ...stats } };
-  void session.then(async ({ profile, local }) => {
-    if (!local) return;
-    try {
-      const saved = await saveRound(profile.id, summary);
-      displayProfile(saved, true);
-    } catch {
-      el('guest').textContent = 'No se pudo guardar la partida';
-    }
-  });
+  recordResult({ id: roundId, place, score: me.score, stats: { ...stats } });
   el('table').innerHTML = ranking(true);
   el('totals').innerHTML = [
     ['Derribos', stats.kills],
@@ -1641,6 +1624,7 @@ function pause(end = false) {
   document.querySelector('article')!.scrollTop = 0;
 }
 function start(mouse: boolean) {
+  if (managingProgress()) return;
   if (mode === 'end') menu();
   wake();
   mode = 'play';
@@ -1651,7 +1635,7 @@ el('play').onclick = () => start(true);
 window.addEventListener('pointerdown', wake, { once: true });
 window.addEventListener('keydown', wake, { once: true });
 window.onkeydown = e => {
-  if (e.repeat) return;
+  if (e.repeat || managingProgress()) return;
   if (e.code.startsWith('Shift')) shiftGround = me.ground;
   if (e.code === 'KeyP' && mode === 'play') pause();
   else if (mode === 'play') {

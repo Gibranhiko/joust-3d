@@ -41,7 +41,7 @@ Aplicar al crear reglas o modificar una mecánica que se pueda aislar. Extraer u
 - Usar números, cadenas, booleanos, listas y registros con campos explícitos. Convertir vectores y referencias de escena en coordenadas e IDs estables al entrar. Evitar índices de arreglo como identidad.
 - Indicar unidades y ejes. Ejemplos del juego actual incluyen tiempo en segundos, velocidad en unidades de isla por segundo y altura positiva hacia arriba. Pasar el delta de simulación y cualquier valor aleatorio como entradas.
 - Separar la decisión de sus efectos. Una regla de contacto devuelve pisotón, rebote o ausencia de contacto. Quien la llama modifica el marcador, crea el huevo o reproduce el sonido. La pausa visual sigue siendo local.
-- Mantener el resumen de ronda versionado separado del medio de almacenamiento. En EGG-203 validar y migrar datos sin abrir IndexedDB dentro de la transformación.
+- Mantener el resumen de ronda separado del almacenamiento. core/backup.ts valida, migra y combina datos. profile.ts gestiona transacciones y progressMenu.ts controla la interfaz y los archivos.
 
 **Comprobación al extraer** · Ejecutar la regla con datos simples sin iniciar la escena. Comparar el resultado con la mecánica actual, incluyendo un caso límite. Conservar los ejemplos junto a la [mecánica](modules/combat.md). La compatibilidad con Luau se considera pendiente hasta probar la [ruta de destino](STACK.md#portabilidad-a-steam-y-roblox).
 
