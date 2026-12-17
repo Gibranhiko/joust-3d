@@ -11,6 +11,7 @@ const topics = {
   egg: 'egg drop steer step hatch livingEgg',
   powers: 'ability cooldown power active equip pickup ready deny decorations drawBadge',
   world: 'terrain valley treasure relics island floor walls blocked',
+  rooms: 'Room rooms applyRoom roomInput pairing shareProgress receiveProgress',
   adventure: 'standings goals collection trackAdventure checkpoint results wardrobe gesture',
   persistence: 'checkpoint guestSession saveRound isGuest applyRound recordResult results stats',
   backup: 'migrateGuest makeBackup readBackup mergeBackup exportBackup restoreBackup snapshot',

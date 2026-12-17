@@ -15,7 +15,11 @@ flowchart LR
   A --> G[profile] --> H[core/progress]
   S --> D[draw]
   D --> V[motion / powerArt / escape]
-  A --> W[valley / terrain / treasure]
+  A --> W[valley / core/island / treasure]
+  A --> N[rooms / pair]
+  N --> L[tools/rooms / tools/pair]
+  L --> S2[core/room]
+  S2 --> C
   A --> F[sound / poof / sparks]
 ```
 
@@ -29,13 +33,13 @@ En portada, titleScene.ts renderiza una cámara y actores propios sobre la isla 
 
 [EGG-1106](ASISTENCIA.md) implementado en src/followCamera.ts. La cámara es presentación local. Separar el rumbo que interpreta el movimiento del ángulo visual interpolado. Si el jugador sostiene el stick, conservar la intención en coordenadas del mundo durante el recentrado automático. El giro manual sí actualiza la referencia de control. Usar tiempo de cuadro para suavizar la vista, con límites ante pausas.
 
-EGG-1101 a 1103 concentran selección y predicción en `src/core/targeting.ts`. Pasar datos simples, obstáculos y dirección al núcleo. Devolver candidato, proyección y corrección acotada. Compartir la predicción entre indicador y movimiento. La decisión de impacto sigue en `resolveContact`. Mantener renderizado y audio fuera del núcleo. En red futura el servidor valida movimiento y contacto.
+EGG-1101 a 1103 concentran selección y predicción en `src/core/targeting.ts`. Pasar datos simples, obstáculos y dirección al núcleo. Devolver candidato, proyección y corrección acotada. Compartir la predicción entre indicador y movimiento. La decisión de impacto sigue en `resolveContact`. Mantener renderizado y audio fuera del núcleo. En [salas locales](SALAS.md) el servidor valida movimiento y contacto.
 
 ## Aventura libre
 
 [EGG-1001 a EGG-1006](AVENTURA.md) implementados. core/adventure.ts calcula puestos y objetivos. secrets.ts presenta las siete piezas y wardrobe.ts aplica el aspecto sin tocar colisiones.
 
-- Crear el ID al iniciar cada aventura. Compartir una ruta de cierre para resumen y salida directa. Congelar una sola instantánea antes de cualquier reinicio. En red futura, cerrar la participación local y dejar activa la sala.
+- Crear el ID al iniciar cada aventura. Compartir una ruta de cierre para resumen y salida directa. Congelar una sola instantánea antes de cualquier reinicio. En red, cerrar la participación local y dejar activa la sala.
 - Separar tiempo activo y tiempo de simulación. El primero acumula segundos reales durante juego visible y activo. El segundo conserva pausas dramáticas, recargas y eclosión. El modo huevo conserva su cambio de ritmo musical.
 - Calcular clasificación, empate y bono de líder en una única regla del núcleo. Reutilizar su resultado en corona, combate, tabla y cierre. Derivar los objetivos de las estadísticas existentes.
 - Guardar fuera de draw y de los subpasos físicos. Aplicar el [contrato de progreso](modules/persistence.md).

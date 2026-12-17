@@ -10,6 +10,7 @@
 | Vigente para nuevas reglas | [Modularización gradual](ARCHITECTURE.md#modulos-portables) | Mantener reglas independientes de motor y plataforma, con juego local |
 | Vigente | Autoguardado local y perfil versionado | Recuperar progreso sin pasos manuales. Reservar el JSON para desarrollo |
 | Vigente | IndexedDB para invitado local | Recarga offline validada en Chrome. Iframe local validado, falta itch.io |
+| Vigente en pruebas | [Servidor de salas local](SALAS.md) y vinculación con doble confirmación | Validar partidas y progreso entre navegadores sin contratar infraestructura |
 | Propuesta | Supabase | Validar identidad opcional, permisos y conflictos |
 | Propuesta | Node y Colyseus con autoridad del servidor | Validar latencia y consistencia con dos equipos |
 | Vigente | itch.io privado para navegador de PC | Validar teclado y mando antes de otras plataformas |

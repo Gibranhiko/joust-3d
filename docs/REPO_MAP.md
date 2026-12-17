@@ -2,17 +2,19 @@
 
 Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las consultas leen el código actual.
 
-`npm run context -- combat|flight|targeting|camera|egg|powers|world|adventure|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
+`npm run context -- combat|flight|targeting|camera|egg|powers|world|rooms|adventure|persistence|backup|bots|balance|hud|menus|audio|loop | impact <symbol>`
 
 ## Arena y clásico
 
-- Arena `arena` → wardrobe, secrets, core/targeting, followCamera, titleScene, menus, powerArt, sound, sparks, motion, valley, poof, escape, profile, core/adventure, progressMenu, core/combat, core/balance, core/random
+- Arena `arena` → roomTags, rooms, wardrobe, secrets, core/targeting, followCamera, titleScene, menus, powerArt, sound, sparks, motion, valley, core/island, poof, escape, profile, core/adventure, progressMenu, core/combat, core/balance, core/random
 - Arena `core/adventure`
 - Arena `core/backup` → core/progress
 - Arena `core/balance`
 - Arena `core/combat` → core/balance
+- Arena `core/island`
 - Arena `core/progress`
 - Arena `core/random`
+- Arena `core/room` → core/balance, core/combat, core/island, core/adventure
 - Arena `core/targeting` → core/balance
 - Otro `devBackups` → core/backup, profile
 - Otro `entities/Egg` → types, entities/Rider
@@ -28,14 +30,17 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 - Otro `managers/SaveManager`
 - Arena `menus` → sound, core/balance
 - Arena `motion`
+- Arena `pair` → core/backup, progressMenu
 - Otro `platformLayout` → types
 - Arena `poof`
 - Arena `powerArt`
 - Arena `profile` → core/progress, core/backup
 - Arena `progressMenu` → core/adventure, core/progress, profile
+- Arena `rooms` → pair, core/room
+- Arena `roomTags`
 - Otro `scenes/GameScene` → types, platformLayout, entities/Player, entities/Enemy, entities/Egg, entities/Pterodactyl, systems/InputSystem, systems/PhysicsSystem, systems/AISystem, systems/CollisionSystem, systems/WaveSystem, systems/AudioSystem, ui/ParticleSystem, ui/FloatingText, ui/Minimap, shaders/LavaMaterial
 - Otro `scenes/MenuScene` → managers/SaveManager
-- Arena `secrets` → valley
+- Arena `secrets` → core/island
 - Otro `shaders/LavaMaterial`
 - Arena `sound`
 - Arena `sparks`
@@ -52,55 +57,56 @@ Generado con `npm run map`. Imports y reexportaciones locales estáticas. Las co
 - Otro `ui/Minimap` → entities/Player, entities/Enemy, entities/Egg, entities/Pterodactyl
 - Otro `ui/ParticleSystem`
 - Otro `ui/PlatformEditor` → platformLayout, types
-- Arena `valley`
+- Arena `valley` → core/island
 - Arena `wardrobe`
 
 ## Funciones de arena.ts
 
-- resize L41-46
-- piece L57-66
-- cone L67-69
-- island L73-94
-- mesh L175-179
-- warningRing L181-198
-- rider L199-279
-- active L301-303
-- equip L304-311
-- pickup L312-328
-- floor L356-361
-- drop L362-402
-- burst L403-409
-- dispose L410-414
-- recenter L442-444
-- cameraInput L445-458
-- stick L459-465
-- poll L466-499
-- flash L501-506
-- deny L507-515
-- ready L516-520
-- tip L521-524
-- spawn L525-558
-- reset L560-613
-- kill L614-671
-- seconds L672-674
-- power L675-711
-- walls L714-749
-- blocked L750-757
-- shock L758-769
-- move L770-1046
-- duel L1048-1091
-- hatch L1095-1121
-- steer L1122-1179
-- step L1180-1339
-- leaderName L1340-1342
-- checkpoint L1343-1360
-- trackAdventure L1361-1411
-- ranking L1413-1430
-- gesture L1468-1470
-- positionCamera L1471-1505
-- draw L1506-1707
-- menu L1730-1745
-- results L1746-1784
-- pause L1785-1805
-- start L1806-1818
-- frame L1862-1907
+- resize L44-49
+- piece L60-69
+- cone L70-72
+- island L75-96
+- mesh L170-174
+- warningRing L176-193
+- rider L194-274
+- active L296-298
+- equip L299-306
+- pickup L307-323
+- drop L351-391
+- burst L392-398
+- dispose L399-403
+- recenter L431-433
+- cameraInput L434-447
+- stick L448-454
+- poll L455-488
+- flash L490-495
+- deny L496-504
+- ready L505-509
+- tip L510-513
+- spawn L514-547
+- reset L549-605
+- kill L606-663
+- seconds L664-666
+- power L667-703
+- shock L706-717
+- assistDive L718-752
+- move L753-997
+- duel L999-1042
+- hatch L1046-1072
+- steer L1073-1130
+- step L1131-1285
+- updateScores L1286-1293
+- leaderName L1294-1296
+- checkpoint L1297-1314
+- trackAdventure L1315-1365
+- ranking L1367-1384
+- gesture L1422-1424
+- positionCamera L1425-1459
+- draw L1460-1668
+- roomInput L1691-1704
+- applyRoom L1705-1822
+- menu L1848-1864
+- results L1865-1903
+- pause L1904-1924
+- start L1925-1937
+- frame L1985-2041

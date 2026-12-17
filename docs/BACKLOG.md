@@ -54,9 +54,9 @@ Verificación local en Chrome con teclado, ratón y mando estándar simulado. Va
 - DONE EGG-204 · 1.9 · Prueba acotada de red. Dos clientes ven el mismo contacto sin compartir pausas visuales.
 - DONE EGG-301 · 1.10 · Cinco sombreros, cinco plumajes y tres gestos. Equipamiento persistente y poderes distinguibles.
 - DONE EGG-401 · 1.11 · En la misma aventura, siete huevos ocultos desbloquean el octavo una sola vez.
-- TODO EGG-501 · 1.12 · Vinculación opcional y sincronización. Recuperar en otro dispositivo sin sobrescribir avances en conflicto.
-- TODO EGG-601 · 1.13 · Dos equipos coinciden en eliminaciones, huevos y marcador al mismo instante. Un jugador puede salir sin cerrar la sesión del otro.
-- TODO EGG-701 · 1.14 · Sala privada por código, hasta cuatro humanos, bots hasta ocho y entrada o salida individual.
+- DONE EGG-501 · 1.12 · Vinculación opcional y sincronización. Recuperar en otro dispositivo sin sobrescribir avances en conflicto. [Vinculación local](SALAS.md) validada entre perfiles independientes, sin nube.
+- ACTIVE EGG-601 · 1.13 · Dos equipos coinciden en eliminaciones, huevos y marcador al mismo instante. Un jugador puede salir sin cerrar la sesión del otro. Verificado en dos clientes locales. Falta repetir en dos equipos físicos.
+- DONE EGG-701 · 1.14 · Sala privada por código, hasta cuatro humanos, bots hasta ocho y entrada o salida individual. Verificado en servidor local.
 - TODO EGG-801 · 2.0 · Validar sesión privada en itch.io, reingreso y recuperación de progreso entre dispositivos.
 
 Fuera del MVP quedan construcción, jefes, nuevas islas, chat, matchmaking público, tienda, táctil y Steam.

@@ -1,6 +1,6 @@
 # Eggbound · Aventura libre
 
-Juego web 3D de vuelos, pisotones, robo de poderes y escape como huevo. Una isla, un jugador y siete bots. Vite, TypeScript, Three.js. Arranque con `npm run dev` desde este directorio.
+Juego web 3D de vuelos, pisotones, robo de poderes y escape como huevo. Una isla, un jugador y siete bots. [Salas opcionales](docs/SALAS.md) para 1–4 personas con `npm run rooms`. Vite, TypeScript, Three.js. Arranque con `npm run dev` desde este directorio.
 
 Entrada viva en index.html → src/arena.ts. classic.html → src/main.ts pertenece al prototipo anterior. Los documentos históricos de raíz pueden describir ese prototipo.
 

@@ -32,3 +32,7 @@ Usa solo las filas afectadas. Marca verificado con evidencia, problema reproduci
 - Chrome con Radeon 780M a 1120×630. Tras dos segundos de calentamiento, 8494 cuadros en 60 segundos, intervalo p95 de 7,1 ms. Siete bots y jugador quieto. Dos guardados periódicos. Falta medir combate intenso.
 - Tiempo adelantado a 5:07, empate, cancelar cierre, otra aventura, salida directa, migración de datos v1, reintento tras fallo y recarga. Siete hallazgos por posición simulada, Huevo solar y vestidor persistentes.
 - Iframe local a 960×540 con foco, reproducción de audio y progreso tras recarga. Mando estándar simulado en el portátil. Pendientes mando físico, iframe privado de itch.io y recorrido humano de los siete escondites.
+
+## Salas en localhost
+
+Dos clientes coincidieron en 222 pasos observados, diez con huevo en juego. Dos ventanas de Chrome y dos clientes HTTP llenaron una sala. La quinta conexión quedó fuera, el creador salió y el segundo pudo terminar y volver a jugar solo. Dos perfiles independientes sincronizaron tres aventuras sin repetirlas y la prueba de perfiles incompatibles conservó ambos historiales. Pendientes dos equipos físicos, mando físico y el entorno privado de itch.io.
