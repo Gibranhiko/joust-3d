@@ -16,7 +16,7 @@ Los [tickets web](../games/web/docs/BACKLOG.md) quedan pausados.
 
 Resultados y método en [MVP](roblox/MVP.md#respuesta-de-los-controles). Ahora toca contrastar las mediciones de Studio con juego en primer plano.
 
-- ACTIVE RBX-109 · P0 · Referencia individual y dos clientes registrada. Falta aislar el límite de fotogramas en la sesión automatizada y medir CPU, GPU y calidad en primer plano.
+- ACTIVE RBX-109 · P0 · [Auditoría](roblox/RENDIMIENTO.md) completada en Studio automatizado. 60 FPS con Radeon 780M tras reabrir Studio. Comparar Present y FPS en pantalla física con la misma compilación en ambas GPU y alimentación constante.
 - DONE RBX-110 · P1 · Predicción local con confirmación a 20 Hz. Sin aumentos de frecuencia. Verificados el aleteo con retraso, la transición de huevo y el marcador de ambos clientes.
 - ACTIVE RBX-111 · P1 · Vuelo a 200 ms, inversión a 67 ms y seguimiento de cámara más rápido. Validar precisión del aterrizaje y cancelación de R3 con mando físico.
 - CONDICIONAL RBX-112 · P1 · Si hay fotogramas lentos, localizar el coste dominante en cliente o servidor. Comparar animación de jinetes, escena, sombras y simulación. Optimizar solo lo medido y repetir RBX-109. Registrar diferencia del p95 y verificar que se distinguen poderes, huevos y aterrizajes.

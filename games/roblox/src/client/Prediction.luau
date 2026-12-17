@@ -34,7 +34,8 @@ function Prediction.new(sim)
         confirm(a)
         carry+=math.min(dt,.25)
         local first=true
-        while carry>=sim.dt or (first and (input.tap or input.use)) do
+        -- An edge can borrow the next step, never a second one before time catches up.
+        while carry>=sim.dt-1e-9 or (first and carry>1e-9 and (input.tap or input.use)) do
             carry-=sim.dt
             seq+=1
             local cmd={seq=seq,x=input.x,z=input.z,run=input.run,dive=input.dive,
@@ -48,7 +49,7 @@ function Prediction.new(sim)
         dx,dy,dz=dx*decay,dy*decay,dz*decay
         local view=table.clone(rider)
         view.x,view.y,view.z=view.x+dx,math.max(0,view.y+dy),view.z+dz
-        return view,seq
+        return view,seq,not first
     end
     return advance
 end

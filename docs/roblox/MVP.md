@@ -42,7 +42,9 @@ Las velocidades máximas siguen en 5, 13 y 15 studs/s al caminar, correr y volar
 
 ## Medición en Studio · 17 dic 2026
 
-En una copia temporal se automatizaron toques desde el suelo, giros, vuelo y picadas. Tres intervalos de 60 s tras 15 s de calentamiento. Studio usó la RTX 5060 Laptop. Ventana de juego de 1094 × 550. Pulsa P en Studio para mostrar la media de FPS y milisegundos por fotograma del último segundo. Se desactiva con la misma tecla.
+Ver la [auditoría posterior con MicroProfiler y lugar independiente](RENDIMIENTO.md).
+
+En una copia temporal se automatizaron toques desde el suelo, giros, vuelo y picadas. Tres intervalos de 60 s tras 15 s de calentamiento. Studio usó la RTX 5060 Laptop. Ventana de juego de 1094 × 550. Pulsa P en Studio para mostrar la media de FPS y milisegundos por fotograma del último segundo. Mientras esté visible, el medidor escribe la media y el p95 cada 30 s en la salida local de Studio. Se desactiva con la misma tecla.
 
 | Play individual | Fotograma mediano | p95 de fotograma | p95 del código visual |
 | --- | ---: | ---: | ---: |
@@ -51,7 +53,7 @@ En una copia temporal se automatizaron toques desde el suelo, giros, vuelo y pic
 
 En las primeras dos corridas con predicción la mediana del primer cambio de altura se registró en el siguiente fotograma (~197 ms). La de la confirmación de aleteo fue de 798–998 ms. El marcador de altura puede activarse por un rebote o por interpolación previa. No equivale a latencia física del botón. La tercera corrida tuvo una pausa larga. La prueba individual usó un historial inicial de 15 pasos. Se amplió a 72 tras reproducir impulsos visuales repetidos con retraso simulado.
 
-La sesión automatizada rondó 5 FPS incluso al retirar la escena y desconectar EggboundFlight (5.75 FPS en 12 s con el servidor y HUD activos). El coste del código visual excluye GPU y trabajo interno del motor. No se aisló la causa del límite. Repetir con la ventana activa y comprobar CPU, GPU y calidad gráfica antes de recortar arte. El objetivo de 60 FPS sigue sin validar.
+La sesión automatizada rondó 5 FPS incluso al retirar la escena y desconectar EggboundFlight (5.75 FPS en 12 s con el servidor y HUD activos). El coste del código visual excluye GPU y trabajo interno del motor. No se aisló la causa del límite. Repetir con la ventana activa y comprobar CPU, GPU y calidad gráfica antes de recortar arte. La [repetición con la Radeon](RENDIMIENTO.md) alcanzó 60 FPS en Studio.
 
 Con dos clientes locales y dos bots se forzó un derribo seguido de captura. Ambos clientes registraron 10 puntos y huevo, luego 15 puntos y Meteorito. Las ventanas de 1094 × 587 registraron estos rangos en tres intervalos de 60 s. Las latencias son medianas por intervalo con diez toques programados, medidas desde el envío de la intención en el script.
 

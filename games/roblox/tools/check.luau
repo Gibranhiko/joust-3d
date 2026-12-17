@@ -136,3 +136,21 @@ for frame=1,5 do
     local shown=delayed(table.clone(initial),{x=0,z=0,tap=frame==1},.2)
     assert(shown.beat==1 and initial.beat==0)
 end
+
+-- Play retains an edge until the next available step, including above 60 FPS.
+for _,fps in {30,60,120,144,240} do
+    local advance=Prediction.new(Sim)
+    local snapshot=Sim.new(1,1)
+    local steps=0
+    for frame=1,fps do
+        local shown,sequence,stepped=advance(snapshot,{x=0,z=0,tap=true,use=true},1/fps)
+        assert(stepped==(sequence>steps))
+        assert(sequence<=math.ceil(frame*60/fps))
+        if frame==1 then assert(shown.beat==1) end
+        steps=sequence
+    end
+    assert(steps==60 and snapshot.beat==0)
+    local _,sequence=advance(snapshot,idle,Sim.dt)
+    assert(sequence==61)
+end
+print("Burst prediction stays at 60 steps/s across 30-240 FPS")

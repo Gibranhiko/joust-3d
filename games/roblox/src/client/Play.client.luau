@@ -53,9 +53,20 @@ if Run:IsStudio() then
             return
         end
         local frames,elapsed=0,0
+        local samples,duration={},0
         meter.Visible=true
         meter.Text="Midiendo…"
         connection=Run.RenderStepped:Connect(function(dt)
+            -- Aggregate only frame intervals while the Studio meter is visible.
+            duration+=dt
+            table.insert(samples,dt)
+            if duration>=30 then
+                table.sort(samples)
+                print(string.format("Eggbound | %.1f s | %.1f FPS | p95 %.1f ms",
+                    duration,#samples/duration,samples[math.ceil(#samples*.95)]*1000))
+                table.clear(samples)
+                duration=0
+            end
             frames+=1
             elapsed+=dt
             if elapsed>=1 then
@@ -220,8 +231,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         dive=(down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun))==true,
         run=(down[key.ButtonR1] or shift)==true,
     }
-    local view,seq=predict(own,input,dt)
-    if now-lastSend>=1/30 or tap or use then
+    local view,seq,stepped=predict(own,input,dt)
+    if stepped and (now-lastSend>=1/30 or tap or use) then
         remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq)
         lastSend=now
         tap,use=false,false

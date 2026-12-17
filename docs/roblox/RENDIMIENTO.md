@@ -1,0 +1,59 @@
+# Auditoría de rendimiento de Eggbound · 17 dic 2026
+
+**Resultado actualizado.** El equipo alcanzó 60 FPS en Studio con el juego completo. Mantener el arte. Falta aislar por qué la primera sesión se quedó en 5 FPS.
+
+## Repetición local tras el ajuste de predicción
+
+Se abrió Eggbound-Agil.rbxlx en otra instancia de Studio (SHA-256 de la compilación 6B00AA0411395D092B56F5C0B1D71D0642F5DC661E5F601C9DFBEB0B222EE25D). Direct3D registró AMD Radeon 780M y el equipo funcionaba con batería. Calidad automática, simulación de red en cero. Con isla, bots y una ráfaga de aleteos, el medidor P registró tres ventanas consecutivas de 30 s a 60.0 FPS con p95 de 18.2, 18.2 y 18.0 ms. Son intervalos de render del cliente, no latencia del mando. Cambiaron la instancia, el adaptador y la compilación. Para aislar la GPU, repetir con el mismo binario y alimentación constante en ambos adaptadores.
+
+Se corrigió un adelanto acumulativo al pulsar aleteo o poder por encima de 60 FPS. Ahora solo se anticipa un paso y la entrada se conserva hasta procesarla. La prueba sintética de ráfagas a 30, 60, 120, 144 y 240 FPS mantuvo 60 pasos por segundo. Este fallo no explica los 5 FPS del lugar vacío.
+
+**Diagnóstico inicial.** La sesión de Studio entrega una imagen cada 200 ms incluso en un lugar vacío independiente. El mayor tiempo observado está en la presentación del fotograma. Confirmar fuera del entorno de automatización antes de invertir en arte, cambiar servidores o reescribir física. Hay además un riesgo de probar una compilación anterior.
+
+## Qué se ejecutó
+
+- Revisión de `ca5e272` en `fase-1-arena`. Rojo regeneró el mismo SHA-256 que `Eggbound-Agil.rbxlx`. El archivo que estaba abierto al iniciar, `Eggbound-Roblox.rbxlx`, carecía de Prediction y limitaba el tiempo del servidor a 150 ms por actualización. No sabemos cuál se usó para cada partida anterior.
+- Play local, RTX 5060 Laptop, Direct3D 11, cámara fija, un jugador y tres bots. Copia temporal con 6 s de calentamiento y 2 s de estabilización por fase. Una muestra de 12 s por fase, unos 60 fotogramas. Sin eventos de cambio de foco durante esas ventanas. La vista inicial midió 810 × 550 mientras Studio reorganizaba sus paneles. En juego se observó 1094 × 550. Calidad automática o manual sin verificar.
+- Se midió intervalo entre fotogramas, tiempo del callback de EggboundFlight, tráfico y geometría vía [Stats](https://create.roblox.com/docs/reference/engine/classes/Stats). p95 indica el umbral bajo el que cae el 95 % de las muestras. Los triángulos son la mediana de lo que se veía, no el tamaño total de los modelos.
+
+| Fase | FPS | Mediana ms | p95 ms | p95 del callback ms | Triángulos | Mensajes enviados / recibidos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Completo | 5.00 | 200.13 | 201.88 | 2.480 | 109036 | 61 / 60 |
+| Sin actualizar jinetes | 5.00 | 200.14 | 202.41 | 0.332 | 83524 | 61 / 59 |
+| Además se ocultaron jinetes y huevos | 5.00 | 200.21 | 201.60 | 0.381 | 66484 | 61 / 59 |
+| Sin escena, lógica y animación activas | 5.00 | 200.24 | 203.87 | 0.797 | 28 | 61 / 60 |
+| Sin escena, HUD, simulación ni mensajes del juego | 5.00 | 199.95 | 201.91 | — | 28 | 0 / 0 |
+| Escena restaurada, sin mensajes de juego | 5.00 | 199.74 | 202.99 | 1.625 | 127276 | 0 / 0 |
+| Completo otra vez | 5.00 | 200.18 | 203.36 | 2.007 | 124696 | 61 / 60 |
+
+La prueba sin mensajes mantiene el último estado local y cambia la carga de reconciliación. Las fases de ocultación y congelación no son comparaciones puras de GPU. Los bots cambian de posición y de estado. La instrumentación temporal no se incluye en el juego.
+
+## Diagnóstico por prioridad
+
+**P0 · Presentación de la ventana.** En una captura detallada del [MicroProfiler](https://create.roblox.com/docs/performance-optimization/microprofiler), el hilo principal pasó 193.15 ms en `Perform/Present` de un fotograma de unos 205 ms. Es una captura puntual, no un promedio. La categoría identifica en qué fase se consume el intervalo. No demuestra saturación de CPU o GPU. [Roblox distingue las esperas de render](https://create.roblox.com/docs/performance-optimization/microprofiler/tag-table) y [Microsoft documenta esperas en Present](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-present). No se aisló un controlador ni una configuración concreta.
+
+**Control independiente.** Un segundo lugar con cámara, medidor y carga de avatares deshabilitada, sin módulos de Eggbound, dio 5.00–5.01 FPS en tres intervalos de cinco segundos con 37 triángulos. Al cubrir la ventana con otro Studio se registraron cuatro intervalos de 8.57–8.58 FPS y al recuperar el foco volvió a 5.00. Se excluyeron transiciones. Foco y visibilidad cambiaron juntos. Evitar atribuir la diferencia entre las pruebas anteriores de uno y dos clientes al número de jugadores.
+
+| Medianas de Stats en unidades originales | RenderCPUFrameTime | RenderGPUFrameTime |
+| --- | ---: | ---: |
+| Completo | 0.197320 | 0.000514 |
+| Sin escena ni lógica activa | 0.198414 | 0.000235 |
+| Lugar independiente al frente, primer intervalo | 0.196977 | 0.000267 |
+
+**P1 · Controles y cámara.** [Play](../../games/roblox/src/client/Play.client.luau#L206) lee las intenciones y envía mensajes desde el render. A 5 FPS una pulsación puede esperar casi 200 ms hasta el próximo fotograma. Dos toques dentro del mismo intervalo se fusionan en un booleano. El mismo riesgo existe al recibir varios mensajes antes de un paso del servidor. En [Simulation](../../games/roblox/src/shared/Simulation.luau#L148) los 195 ms entre pulsaciones y los 330 ms al mantener son reglas intencionales.
+
+El primer fotograma tras un toque adelanta 12 pasos de física a 5 FPS y uno a 60 FPS. En Luau desde reposo fueron 1.43 y 0.16 studs de altura. Eso explica el salto visual. Los parámetros de seguimiento de cámara también cambian su efecto perceptible al haber pocos fotogramas. El nuevo control no puede mostrar posiciones intermedias si la pantalla no se actualiza. La versión antigua solo simula 150 de cada 200 ms con ese ritmo de servidor. La actual admite 250 ms.
+
+**P1 · Servidor y red.** En [Match](../../games/roblox/src/server/Match.server.luau#L58) se midieron 25 actualizaciones, 300 pasos y 25 envíos en cinco segundos. La simulación sí alcanzó 60 pasos/s. El trabajo del callback rondó 0.2–0.3 ms por actualización. El envío de estados se agrupa en un solo mensaje por Heartbeat y aquí llegó a 5 Hz en vez de los 20 Hz objetivo. Aumentar el objetivo de red no supera este límite. Se envían cuatro tablas de 34 campos. Tras suspender Flight, DataReceiveKbps bajó de 9.3 a 0.3 sin mejora de FPS. No se probó internet ni un servidor publicado. [Diferencias entre Studio y cliente-servidor](https://create.roblox.com/docs/projects/client-server).
+
+**Persistencia descartada.** Ningún script incluido por [Rojo](../../games/roblox/default.project.json) utiliza DataStoreService, MemoryStoreService, HttpService, Firebase ni Supabase. Flight es el único RemoteEvent propio de la compilación. La web archivada no se carga.
+
+**P2 · Arte y memoria.** En el arranque se contaron 560 piezas en Isla Corona, 59 por jinete principal. [Scene](../../games/roblox/src/client/Scene.luau#L189) mueve seis grupos por jinete, hasta 24 PivotTo por fotograma con cuatro jinetes. Las piezas son locales, ancladas y sin colisión física. Ocultar la escena redujo los triángulos un 99.97 % sin aumentar los FPS. El tiempo del callback de render bajó al omitir las actualizaciones de los modelos. Es una oportunidad secundaria si un dispositivo más modesto supera su presupuesto. La memoria de Luau observada durante estas ventanas cortas no permite descartar fugas de largo plazo.
+
+**P2 · Predicción.** [Prediction](../../games/roblox/src/client/Prediction.luau#L35) conserva 72 pasos y reproduce órdenes sin confirmar. Bajo carga normal las pruebas de Luau pasan. En una prueba sintética extrema, enviar un toque en cada fotograma a 120 FPS durante un segundo produjo 120 pasos locales frente a 60 esperados. Forzar un paso con presupuesto insuficiente puede dejar saldo negativo. No reproduce el límite de 5 FPS. Conviene cubrir ráfagas y desacoplar confirmación visual de avance de tiempo antes de cambiar la red.
+
+## Siguiente prueba decisiva
+
+1. Usar una única compilación identificable del mismo commit y verificar la tecla P. Medir 30 s con la ventana activa directamente en la pantalla física, sin sesión automatizada, primero en un lugar vacío y después en el juego, con el mismo tamaño de ventana. Registrar FPS, p95, calidad y Present.
+2. Si el lugar vacío también es lento, aislar de uno en uno el modo de pantalla, la sincronización y el perfil de energía o controlador. Studio mostraba una actualización pendiente. No se cambió ninguna preferencia ni se instaló la actualización. Si la prueba directa es rápida, comparar con la automatizada y conservar el arte.
+3. Si solo el juego es lento, repetir el perfil con el entorno ya estable y priorizar el coste dominante. Para probar el cliente Roblox fuera de Studio con una experiencia privada se requiere autorización de publicación. Hasta entonces siguen pendientes rendimiento real del cliente, móvil y latencia de internet.
