@@ -6,6 +6,7 @@
     "map": "node tools/repo-map.mjs --write",
     "context": "node tools/repo-map.mjs",
     "dev": "vite",
+    "rooms": "node tools/rooms.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

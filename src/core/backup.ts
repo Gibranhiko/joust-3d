@@ -57,7 +57,14 @@ export function mergeBackup(local: Backup, incoming: Backup) {
   const added: RecordEntry[] = [];
   let profile = { ...local.profile, id: incoming.profile.id };
   for (const record of incoming.rounds) {
-    const next = applyRound(profile, record, existing.get(record.id));
+    const prior = existing.get(record.id);
+    if (prior?.version === 2 && record.version === 2 && prior.revision !== record.revision) {
+      const [older, newer] = prior.revision < record.revision ? [prior, record] : [record, prior];
+      if (older.closed) throw Error('Closed session conflict');
+      // Validate either direction before ignoring an older checkpoint.
+      if (older === record) applyRound(migrateGuest({ version: 1, id: profile.id }), newer, older);
+    }
+    const next = applyRound(profile, record, prior);
     if (next) {
       profile = next;
       added.push(record);

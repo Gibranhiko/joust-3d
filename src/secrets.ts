@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { terrain } from './valley';
+import { terrain } from './core/island';
 
 export function relics(scene: T.Scene, pads: { x: number; y: number; z: number }[]) {
   const sites = [

@@ -2,7 +2,7 @@ import { sound, wake } from './sound';
 import { points } from './core/balance';
 
 type Root = 'home' | 'pause' | 'end';
-type Page = Root | 'settings' | 'help' | 'confirm' | 'style';
+type Page = Root | 'settings' | 'help' | 'confirm' | 'style' | 'rooms' | 'pair';
 const el = (id: string) => document.getElementById(id)!;
 for (const id of ['music', 'effects', 'rumble', 'autoCamera', 'guidance']) {
   const input = el(id) as HTMLInputElement;
@@ -56,7 +56,7 @@ export function createMenus(actions: {
   const controls = () =>
     Array.from(
       cover.querySelectorAll<HTMLElement>('[data-screen]:not([hidden]) :is(button,input)')
-    );
+    ).filter(b => !b.closest('[hidden]'));
   function device(gamepad: boolean) {
     pad = gamepad;
     cover.classList.toggle('pad', pad);
@@ -140,6 +140,14 @@ export function createMenus(actions: {
   function move(direction: number) {
     const all = controls();
     const index = all.indexOf(document.activeElement as HTMLElement);
+    if (
+      page === 'rooms' &&
+      all[index]?.parentElement?.id === 'keypad' &&
+      Math.abs(direction) === 2
+    ) {
+      all[index + Math.sign(direction)]?.focus();
+      return;
+    }
     if (page === 'end') direction = Math.sign(direction);
     if (Math.abs(direction) === 2) {
       const field = all[index];
@@ -149,7 +157,7 @@ export function createMenus(actions: {
             field.valueAsNumber + Math.sign(direction) * (field.id === 'guidance' ? 1 : 5)
           );
           field.dispatchEvent(new Event('input'));
-        } else if (field.checked !== direction > 0) field.click();
+        } else if (field.type === 'checkbox' && field.checked !== direction > 0) field.click();
         sound('navigate');
       }
       return;
@@ -174,6 +182,13 @@ export function createMenus(actions: {
     },
     device,
     key(e: KeyboardEvent) {
+      if (page === 'pair' && document.activeElement?.id === 'pairCode') {
+        if (e.code === 'Backspace') return;
+        if (e.code === 'Enter') {
+          el('connect').click();
+          return;
+        }
+      }
       if (pad) device(false);
       const dir = (
         { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -2, ArrowRight: 2 } as Record<string, number>

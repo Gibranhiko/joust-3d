@@ -1,11 +1,6 @@
 import * as T from 'three';
 
-export const radius = 112.5;
-export function terrain(x: number, z: number) {
-  const hill = (u: number, v: number, w: number, h: number) =>
-    h * Math.max(0, 1 - ((x - u) ** 2 + (z - v) ** 2) / (w * w)) ** 2;
-  return hill(-80, 8, 29, 10) + hill(79, 0, 25, 8) + hill(-5, 86, 23, 6);
-}
+import { radius, pillars, terrain, crosses, treasures } from './core/island';
 export function valley(scene: T.Scene) {
   const ground = new T.RingGeometry(0.01, radius, 192, 86).rotateX(-Math.PI / 2);
   const xyz = ground.attributes.position;
@@ -39,19 +34,10 @@ export function valley(scene: T.Scene) {
   pool.position.set(0, 0.085, -70);
   scene.add(pool);
   const curtains: T.Mesh[] = [];
-  const rockGeos: T.BufferGeometry[] = [];
-  const pillars: { x: number; z: number; r: number }[] = [];
-
-  pillars.push({ x: 0, z: -99, r: 3.5 });
-  rockGeos.push(new T.CylinderGeometry(3.6, 3.5, 13, 8).translate(0, 6.4, -99));
+  const rockGeos = pillars.map(({ r, x, z }, i) =>
+    new T.CylinderGeometry(i ? r * 0.91 : 3.6, r, 13, 8).translate(x, 6.4, z)
+  );
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 6; j++) {
-      const x = side * (14 - j * 1.8),
-        z = -81 - j * 3.4,
-        r = 3.2;
-      pillars.push({ x, z, r });
-      rockGeos.push(new T.CylinderGeometry(r * 0.91, r, 13, 8).translate(x, 6.4, z));
-    }
     for (let i = 0; i < 7; i++) {
       const x = side * 6 + i - 3;
       const stream = new T.Mesh(
@@ -90,15 +76,6 @@ export function valley(scene: T.Scene) {
       leaf.position.set(x, 15.1, -87 + Math.sqrt(256 - x * x) - 0.82);
       scene.add(leaf);
     }
-  function crosses(a: T.Vector3, b: T.Vector3, x: number, z: number, r: number) {
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    const t = T.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-    return a.y + (b.y - a.y) * t < 13.25 && Math.hypot(a.x + t * dx - x, a.z + t * dz - z) < r;
-  }
-  function occluded(a: T.Vector3, b: T.Vector3) {
-    return Math.min(a.z, b.z) < -77 && pillars.some(q => crosses(a, b, q.x, q.z, q.r));
-  }
   function sight(a: T.Vector3, b: T.Vector3) {
     pillars.forEach((q, i) => {
       const hidden = crosses(a, b, q.x, q.z, q.r + 0.36);
@@ -146,9 +123,9 @@ export function valley(scene: T.Scene) {
     }
     lines.instanceMatrix.needsUpdate = foam.instanceMatrix.needsUpdate = true;
   }
-  return { update, pillars, sight, occluded };
+  return { update, sight };
 }
-export function treasure(scene: T.Scene, pads: { x: number; y: number; z: number }[]) {
+export function treasure(scene: T.Scene) {
   const feather = new T.Shape();
   feather.moveTo(-0.46, -0.8);
   feather.lineTo(-0.12, -0.14);
@@ -184,33 +161,6 @@ export function treasure(scene: T.Scene, pads: { x: number; y: number; z: number
     scene.add(model);
     list.push({ p, model, gem, wait: 0 });
   }
-  for (let i = 0; i < 22; i++) {
-    const a = (i * 2 * Math.PI) / 22;
-    put(47 * Math.sin(a), 47 * Math.cos(a));
-  }
-  for (let i = 0; i < 30; i++) {
-    const a = ((i + 0.5) * 2 * Math.PI) / 30;
-    const x = 88 * Math.sin(a),
-      z = 88 * Math.cos(a);
-    put(x, z < -80 && Math.abs(x) < 17 ? -64 : z);
-  }
-  for (let i = 1; i <= 8; i++) {
-    const z = -i * 9;
-    put(-4 * Math.sin(z * 0.1), z);
-  }
-  for (const side of [-1, 1])
-    for (const d of [15, 29, 62, 74, 101]) put(side * d, 6 * Math.sin(side * d * 0.07));
-  for (const [x, z] of [
-    [0, -85],
-    [-6, -80],
-    [80, 0],
-    [-80, 8],
-    [-5, 86],
-  ])
-    put(x, z, true);
-  for (const i of [1, 5, 9, 13, 17]) {
-    const p = pads[i];
-    put(p.x + 4, p.z, true, p.y);
-  }
+  treasures(put);
   return list;
 }

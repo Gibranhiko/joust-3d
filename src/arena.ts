@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { roomTags } from './roomTags';
+import { rooms } from './rooms';
 import { wardrobe } from './wardrobe';
 import { relics } from './secrets';
 import { DiveGuide } from './core/targeting';
@@ -9,7 +11,8 @@ import { badge, decorations, drawBadge } from './powerArt';
 import { wake, mix, sound } from './sound';
 import { sparks } from './sparks';
 import { rig } from './motion';
-import { valley, terrain, treasure, radius } from './valley';
+import { valley, treasure } from './valley';
+import { terrain, pads, radius, blocked, walls, floor } from './core/island';
 import { poofs } from './poof';
 import { livingEgg } from './escape';
 import { randomId } from './profile';
@@ -69,10 +72,9 @@ function cone(x: number, y: number, z: number, r: number, t: number, h: number, 
 }
 const edgeLimit = radius - 2;
 const floating: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
-const pads: { x: number; y: number; z: number; r: number }[] = [];
 function island(x: number, y: number, z: number, r: number) {
   const start = chunks.length;
-  pads.push({ x, y, z, r });
+
   const h = y ? 3.5 : 9;
   cone(x, y - h * 0.64, z, r * 0.56, r, h, 0x785370, 32);
   cone(x, y - h * 0.17, z, r * 0.98, r, h * 0.24, 0xb26e46, 32);
@@ -92,16 +94,9 @@ function island(x: number, y: number, z: number, r: number) {
     scene.add(m);
   }
 }
-island(0, 0, 0, radius);
-for (let i = 0; i < 16; i++) {
-  const a = (i * tau) / 16,
-    d = i % 2 ? 63 : 33;
-  island(Math.sin(a) * d, i % 2 ? 10 : 16 + (i % 8) * 2, Math.cos(a) * d, i % 2 ? 11 : 9);
-}
-
-island(0, 15, -87, 16);
+for (const { x, y, z, r } of pads) island(x, y, z, r);
 const world = valley(scene),
-  items = treasure(scene, pads);
+  items = treasure(scene);
 const secrets = relics(scene, pads);
 for (let i = 0; i < 185; i++) {
   const a = scenery() * tau,
@@ -353,12 +348,6 @@ const eggs: {
     bounces: number;
   }[] = [],
   effects: { obj: T.Mesh; life: number; r: number }[] = [];
-function floor(p: T.Vector3, y = p.y) {
-  let h = terrain(p.x, p.z);
-  for (const a of pads)
-    if (a.y <= y + 0.01 && a.y > h && Math.hypot(a.x - p.x, a.z - p.z) < a.r) h = a.y;
-  return h;
-}
 function drop(p: T.Vector3, type: number, source?: Rider, owner?: Rider) {
   const obj = mesh(new T.SphereGeometry(0.85, 14, 12), colors[type]);
   obj.scale.y = 1.35;
@@ -558,6 +547,9 @@ function spawn(a: Rider, initial = false) {
 }
 let roundId: string;
 function reset() {
+  tags.clear();
+  players.forEach((a, i) => (a.name = originalNames[i]));
+  el('party').textContent = '';
   roundId = randomId();
   guide.reset();
   lastCue = -1;
@@ -711,50 +703,6 @@ function power(a: Rider, dir: T.Vector3) {
 }
 
 // Tops use the ground test. Resolve walls and ceilings separately.
-function walls(p: T.Vector3, oldY: number, height: number, radius: number, v: T.Vector3) {
-  if (oldY < 12.8 && p.z < -76)
-    for (const rock of world.pillars) {
-      const x = p.x - rock.x,
-        z = p.z - rock.z,
-        d = Math.hypot(x, z);
-      if (d < rock.r + radius) {
-        const nx = d ? x / d : 1,
-          nz = d ? z / d : 0,
-          inward = Math.min(0, v.x * nx + v.z * nz);
-        p.x = rock.x + nx * (rock.r + radius);
-        p.z = rock.z + nz * (rock.r + radius);
-        v.x -= nx * inward;
-        v.z -= nz * inward;
-      }
-    }
-  for (const q of pads) {
-    if (!q.y || oldY >= q.y - 0.01 || p.y + height <= q.y - 4) continue;
-    const dx = p.x - q.x,
-      dz = p.z - q.z,
-      d = Math.hypot(dx, dz);
-    if (d >= q.r + radius) continue;
-    if (oldY + height <= q.y - 4 + 0.001 && v.y > 0) {
-      p.y = q.y - 4 - height;
-      v.y = -1.8;
-      continue;
-    }
-    const x = d ? dx / d : 1,
-      z = d ? dz / d : 0;
-    p.x = q.x + x * (q.r + radius);
-    p.z = q.z + z * (q.r + radius);
-    const inward = Math.min(0, v.x * x + v.z * z);
-    v.x -= x * inward;
-    v.z -= z * inward;
-  }
-}
-function blocked(a: T.Vector3, b: T.Vector3) {
-  if (Math.min(a.y, b.y) < 13 && world.occluded(a, b)) return true;
-  return pads.some(q => {
-    if (!q.y || Math.min(a.y, b.y) >= q.y - 0.01 || Math.max(a.y, b.y) < q.y - 4) return false;
-    const t = T.MathUtils.clamp((q.y - 2 - a.y) / (b.y - a.y || 0.001), 0, 1);
-    return Math.hypot(a.x + (b.x - a.x) * t - q.x, a.z + (b.z - a.z) * t - q.z) < q.r;
-  });
-}
 function shock(a: Rider) {
   for (const b of players) {
     if (a === b || b.dead || b.safe || a.ignore[b.i] > simTime || blocked(a.p, b.p)) continue;
@@ -765,6 +713,41 @@ function shock(a: Rider) {
       b.v.y = Math.max(b.v.y, ability.pushLift);
       a.ignore[b.i] = b.ignore[a.i] = simTime + contact.ignoreSeconds;
     }
+  }
+}
+function assistDive(dir: T.Vector3, dive: boolean, dt: number) {
+  const a = me,
+    { p, v } = a;
+  if (a.dead || a.ground || a.safe || active(a) || v.y >= 0) guide.reset();
+  else {
+    const candidates = players
+      .filter(
+        b =>
+          b !== a &&
+          !b.dead &&
+          !b.safe &&
+          !(a.ignore[b.i] > simTime) &&
+          p.y > b.p.y &&
+          floor(p) <= b.p.y + 0.1 &&
+          !blocked(p, b.p)
+      )
+      .map(b => ({ id: b.i, p: b.p, v: b.v }));
+    const correction = guide.update(
+      p,
+      v,
+      dir,
+      dive,
+      guidance.valueAsNumber,
+      candidates,
+      pads,
+      terrain,
+      dt
+    );
+    if (correction) dir.applyAxisAngle(new V(0, 1, 0), -correction);
+    if (guide.ready && simTime - lastCue > 0.85) {
+      sound('navigate');
+      lastCue = simTime;
+    } else if (guide.ready) lastCue = simTime;
   }
 }
 function move(a: Rider, dt: number) {
@@ -881,39 +864,7 @@ function move(a: Rider, dt: number) {
       : movement.bot;
   const launch = sprint && (flap || stroke) && a.energy > 0 && Math.hypot(v.x, v.z) > 9;
 
-  if (a === me) {
-    if (a.ground || a.safe || active(a) || v.y >= 0) guide.reset();
-    else {
-      const candidates = players
-        .filter(
-          b =>
-            b !== a &&
-            !b.dead &&
-            !b.safe &&
-            !(a.ignore[b.i] > simTime) &&
-            p.y > b.p.y &&
-            floor(p) <= b.p.y + 0.1 &&
-            !blocked(p, b.p)
-        )
-        .map(b => ({ id: b.i, p: b.p, v: b.v }));
-      const correction = guide.update(
-        p,
-        v,
-        dir,
-        dive,
-        guidance.valueAsNumber,
-        candidates,
-        pads,
-        terrain,
-        dt
-      );
-      if (correction) dir.applyAxisAngle(new V(0, 1, 0), -correction);
-      if (guide.ready && simTime - lastCue > 0.85) {
-        sound('navigate');
-        lastCue = simTime;
-      } else if (guide.ready) lastCue = simTime;
-    }
-  }
+  if (a === me) assistDive(dir, dive, dt);
   if (!a.dash) {
     const steer = a.ground ? 9 : dir.lengthSq() ? 5 : 2.1;
     v.x = T.MathUtils.damp(v.x, dir.x * speed, steer, dt);
@@ -1330,6 +1281,9 @@ function step(dt: number) {
       effects.splice(i, 1);
     }
   }
+  updateScores();
+}
+function updateScores() {
   if (players.every((a, i) => a.score === lastScores[i])) return;
   const scores = players.map(a => a.score);
   lastScores = scores;
@@ -1646,7 +1600,8 @@ function draw(t: number, dt: number) {
   renderer.render(scene, cam);
   el('combo').textContent =
     me.combo > 1 ? 'COMBO ' + me.combo + '   ×' + comboMultiplier(me.combo) : '';
-  el('loot').textContent = stats.plumes + ' plumas';
+  el('loot').textContent =
+    (lobby.current ? 'Sala ' + lobby.current.code + ' · ' : '') + stats.plumes + ' plumas';
   el('energy').style.width = me.energy + '%';
 
   const id = me.power,
@@ -1699,11 +1654,171 @@ function draw(t: number, dt: number) {
   for (const o of items)
     if (!o.wait && (!o.gem || o.p.distanceTo(me.p) < 23))
       dot(o.p.x, o.p.z, o.gem ? 2.4 : 1.15, o.gem ? '#5bfcff' : '#ffdb55');
-  for (const e of eggs) dot(e.obj.position.x, e.obj.position.z, 2, '#8df9fa');
+  for (const e of eggs) if (e.obj.visible) dot(e.obj.position.x, e.obj.position.z, 2, '#8df9fa');
   for (const a of players)
-    if (!a.dead && a !== me) dot(a.p.x, a.p.z, 3, a === leader ? 'gold' : '#ff7860');
+    if (!a.dead && a !== me)
+      dot(
+        a.p.x,
+        a.p.z,
+        3,
+        a === leader ? 'gold' : lobby.current && a.name.startsWith('J') ? '#6bffde' : '#ff7860'
+      );
   dot(p.x, p.z, 5, 'white');
   ctx.restore();
+}
+
+const tags = roomTags(scene);
+const originalNames = players.map(a => a.name);
+let lastTick = -1;
+let roomEnded = false;
+const lobby = rooms(
+  () => {
+    reset();
+    lastTick = -1;
+    roomEnded = false;
+    follow.reset((lobby.current!.i * Math.PI) / 4);
+    start(false);
+    applyRoom(0);
+    tip('Sala ' + lobby.current!.code + ' · Comparte el código');
+  },
+  () => {
+    roomEnded = true;
+    if (mode === 'play') pause();
+    el('party').textContent = 'Conexión perdida · Tu aventura terminó';
+    el('resume').hidden = true;
+  }
+);
+function roomInput() {
+  const shift = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const flap = keys.delete('flap'),
+    hop = keys.delete('hop');
+  return {
+    x: travel.x,
+    z: travel.z,
+    flap: flap || hop,
+    hold: keys.has('Space') || (!suppressFlap && !!(buttons & 1)) || pad.thrust > 0.12,
+    run: !!(buttons & 32) || shift,
+    dive: pad.dive || (!shiftGround && shift),
+    use: keys.delete('KeyF'),
+  };
+}
+function applyRoom(dt: number) {
+  const { i: seat, frame } = lobby.current!;
+  const fresh = frame.tick !== lastTick;
+  const view = (n: number) => players[n === seat ? 0 : n === 0 ? seat : n];
+  const original = lastTick < 0;
+  if (fresh) {
+    const own = frame.actors[seat];
+    if (!original) {
+      if (own.stats.kills > stats.kills) {
+        tip('¡Derribo!');
+        sound('combo', own.combo);
+      }
+      if (own.stats.eggs > stats.eggs) {
+        tip('+' + rewards.egg + ' · ' + powers[own.power]);
+        sound('crystal');
+      }
+      if (own.stats.escaped > stats.escaped) {
+        sound('hatch');
+        tip('¡Escapaste!');
+      }
+      if (own.stats.plumes > stats.plumes) sound('feather', own.stats.plumes % 5);
+      if (own.stats.crystals > stats.crystals) sound('crystal');
+      if (own.stats.uses > stats.uses && own.power >= 0) sound('use', own.power);
+      if (me.cd > 0 && !own.cd && own.power >= 0) ready();
+      if (own.beat > 0 && own.beat > me.rest && !own.dead) {
+        sound('flap');
+        beatAge = 0;
+      }
+    }
+    me.rest = own.beat;
+    Object.assign(stats, own.stats);
+    items.forEach((o, i) => {
+      o.wait = Number(frame.items[i]);
+      o.model.visible = !o.wait;
+    });
+    frame.nests.forEach((hidden, i) => (eggs[i].obj.visible = !hidden));
+    el('party').textContent =
+      'Sala ' +
+      lobby.current!.code +
+      ' · ' +
+      frame.actors.filter(b => b.human).length +
+      '/4 · La isla sigue activa';
+  }
+  tags.clear();
+  const blend = 1 - Math.exp(-dt * 32);
+  for (const b of frame.actors) {
+    const a = view(b.i);
+    const change = !!a.dead !== b.dead;
+    const snap = original || change || Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) > 8;
+    const k = snap ? 1 : blend;
+    a.p.x += (b.p.x - a.p.x) * k;
+    a.p.y += (b.p.y - a.p.y) * k;
+    a.p.z += (b.p.z - a.p.z) * k;
+    if (b.human && a !== me) tags.show(b.i, a.p, cam, b.dead);
+    a.v.set(b.v.x, b.v.y, b.v.z);
+    a.body.rotation.y +=
+      Math.atan2(Math.sin(b.yaw - a.body.rotation.y), Math.cos(b.yaw - a.body.rotation.y)) * k;
+    a.stride += dt * Math.hypot(b.v.x, b.v.z);
+    if (fresh) {
+      a.name = b.human
+        ? 'J' + (b.i / 2 + 1) + (a === me ? ' · Tú' : '')
+        : b.i === 0
+          ? 'Alba'
+          : originalNames[b.i];
+      a.score = b.score;
+      a.combo = b.combo;
+      a.dive = b.dive;
+      a.ground = b.ground;
+      a.safe = b.safe;
+      a.energy = b.energy;
+      a.tornado = b.tornado;
+      a.meteor = b.meteor;
+      a.dash = b.dash;
+      a.power = b.dead ? -1 : b.power;
+      a.cd = b.cd;
+      if (change) {
+        a.dead = Number(b.dead);
+        a.changed = visualTime;
+        if (b.dead) {
+          a.reborn = -1;
+          smoke.spawn(a.p, visualTime);
+          drop(a.p, b.power, undefined, a);
+          if (a === me) {
+            focus.copy(a.p);
+            sound('lost');
+          }
+        } else {
+          a.reborn = visualTime;
+          a.body.scale.setScalar(0.78);
+          const idx = eggs.findIndex(e => e.owner === a);
+          if (idx >= 0) dispose(eggs.splice(idx, 1)[0].obj);
+        }
+      }
+    }
+    if (b.dead) {
+      const e = eggs.find(e => e.owner === a)!;
+      e.obj.position.copy(a.p);
+      e.obj.position.y += 1.2;
+      e.age = b.age;
+      e.lock = Math.max(0, egg.protectedSeconds - e.age);
+      e.vx = b.v.x;
+      e.vz = b.v.z;
+      e.vy = b.v.y;
+      e.grounded = b.ground;
+      e.pose?.(simTime, e.age, b.ground, b.v.y, b.v.x, false, a === me ? follow.yaw : b.yaw);
+      if (a === me) focus.copy(e.obj.position);
+    }
+  }
+  if (fresh) {
+    lastTick = frame.tick;
+    updateScores();
+  }
+  beatAge += dt;
+  simTime += dt;
+  dust.tick(dt);
+  notice -= dt;
+  if (notice <= 0) el('tip').textContent = '';
 }
 
 const menus = createMenus({
@@ -1722,12 +1837,16 @@ const menus = createMenus({
       el('accept').focus();
       return;
     }
+    lobby.leave();
+    roomEnded = false;
+    el('resume').hidden = false;
     if (summary) pause(true);
     else menu();
   },
   exit: menu,
 });
 function menu() {
+  lobby.leave();
   reset();
   mode = 'start';
   // Keep the title free of stale effects, pickup markers and round actors.
@@ -1804,7 +1923,7 @@ function pause(end = false) {
   }
 }
 function start(mouse: boolean) {
-  if (managingProgress()) return;
+  if (managingProgress() || roomEnded) return;
   if (mode !== 'pause') tutorial = !hasPlayed;
   if (mode === 'end') reset();
   last = performance.now();
@@ -1823,6 +1942,10 @@ window.onkeydown = e => {
   if (closing) return;
   if (managingProgress()) return;
   if (mode !== 'play') {
+    if (lobby.type(e.key)) {
+      e.preventDefault();
+      return;
+    }
     menus.key(e);
     return;
   }
@@ -1878,6 +2001,17 @@ function frame(now: number) {
     me.dead ? (eggs.some(e => e.owner === me && e.age >= 3) ? 1.55 : 1.4) : 1,
     Math.max(0, 1 - Math.hypot(me.p.x, me.p.z + 72) / 42)
   );
+  if (lobby.current) {
+    if (mode === 'play')
+      assistDive(
+        travel,
+        pad.dive || (!shiftGround && (keys.has('ShiftLeft') || keys.has('ShiftRight'))),
+        frameDt
+      );
+    lobby.send(now, mode === 'play', roomInput);
+    if (mode === 'play') applyRoom(frameDt);
+    dt = 0;
+  }
   while (mode === 'play' && dt > 0) {
     const part = Math.min(dt, 1 / 90);
 

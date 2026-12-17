@@ -950,6 +950,80 @@
           font-size: 12px;
         }
       }
+
+      #cover #home #openRoom {
+        width: 76%;
+        margin: 1.4vh auto 0;
+        background: #197b76;
+      }
+      html[data-rooms] #home #logo {
+        width: 76%;
+        margin-bottom: 1.5vh;
+      }
+      #digits {
+        letter-spacing: 6px;
+        font-size: 26px;
+        color: #ffdf70;
+        min-height: 34px;
+      }
+      #digits:empty:before {
+        content: '••••••';
+      }
+      #keypad,
+      .roomActions {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+      }
+      .roomActions {
+        grid-template-columns: 1fr 1fr;
+      }
+      #cover #keypad button {
+        margin-top: 3px;
+        min-height: 32px;
+        height: 4.8vh;
+        padding: 0;
+      }
+      #cover [data-screen='rooms'] button {
+        margin-top: 10px;
+      }
+      #roomMessage {
+        color: #ffd068;
+      }
+      @media (max-height: 600px) {
+        html[data-rooms] #home #logo {
+          width: 58%;
+        }
+      }
+      #cover #home #linkProfile {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        width: auto;
+        font-size: 14px;
+        min-height: 30px;
+        height: 32px;
+        padding: 0 15px;
+      }
+      #pairNumber {
+        letter-spacing: 5px;
+        font-size: 32px;
+        color: #ffdf70;
+      }
+      #pairCode {
+        border: 0;
+        border-radius: 14px;
+        padding: 10px;
+        width: 100%;
+        margin-top: 16px;
+        text-align: center;
+        font: inherit;
+      }
+      @media (max-height: 700px) {
+        #cover #home #linkProfile {
+          bottom: 96%;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1071,6 +1145,41 @@
             >Vestidor
           </button>
         </nav>
+        <button id="linkProfile" data-open="pair" hidden>Sincronizar</button
+        ><button id="openRoom" data-open="rooms" hidden>Sala privada</button>
+      </section>
+      <section data-screen="pair" class="panel" hidden>
+        <small>SOLO EN TU RED DE CONFIANZA</small>
+        <h2>Sincronizar progreso</h2>
+        <div id="pairStart">
+          <p>Abre el juego en ambos equipos. Genera un código en uno y escríbelo en el otro.</p>
+          <button id="offer" class="primary">Generar código</button>
+          <input
+            id="pairCode"
+            aria-label="Código de seis cifras"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Código de 6 cifras"
+            autocomplete="off"
+          />
+          <button id="connect">Vincular</button>
+        </div>
+        <p id="pairText" role="status"></p>
+        <strong id="pairNumber"></strong>
+        <button id="approvePair" class="primary" hidden>Coincide · Sincronizar</button
+        ><button data-back id="pairBack">Volver</button>
+      </section>
+      <section data-screen="rooms" class="panel" hidden>
+        <small>RED LOCAL · 1–4 JUGADORES</small>
+        <h2>Sala privada</h2>
+        <button class="primary" id="createRoom">Crear sala</button>
+        <p>O escribe el código de quien te invitó</p>
+        <div id="digits"></div>
+        <div id="keypad"></div>
+        <div class="roomActions">
+          <button id="erase">Borrar</button><button id="joinRoom">Entrar</button>
+        </div>
+        <small id="roomMessage" role="status"></small><button data-back>Volver</button>
       </section>
       <section data-screen="style" class="panel" hidden>
         <small>ALBA</small>
@@ -1086,6 +1195,7 @@
         <h2>Pausa</h2>
         <p id="pauseScore"></p>
         <div id="goals"></div>
+        <small id="party"></small>
         <button id="resume" class="primary">Continuar</button>
         <button data-open="settings">Ajustes</button>
         <button id="finish">Terminar aventura</button>

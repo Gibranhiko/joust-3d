@@ -1,6 +1,6 @@
 import { collection } from './core/adventure';
 import type { GuestProfile, Adventure } from './core/progress';
-import { guestSession, saveRound } from './profile';
+import { guestSession, saveRound, exportBackup, restoreBackup } from './profile';
 
 const label = document.getElementById('saveStatus')!;
 let owner = '';
@@ -56,4 +56,14 @@ export function recordResult(round: Adventure) {
 }
 export function managingProgress() {
   return devBusy();
+}
+
+export async function shareProgress() {
+  await pending;
+  if (!owner) throw Error('Storage unavailable');
+  return exportBackup(owner);
+}
+export async function receiveProgress(data: Awaited<ReturnType<typeof exportBackup>>) {
+  const { profile } = await restoreBackup(owner, data);
+  show(profile);
 }
