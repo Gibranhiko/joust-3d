@@ -1,7 +1,7 @@
 -- Local targeting only. The server still decides contacts from normal movement.
 local Target={}
 local V=Vector3.new
-local white,yellow,green=Color3.fromHex("FFFFFF"),Color3.fromHex("FFD64D"),Color3.fromHex("54FFA4")
+local yellow,green=Color3.fromHex("FFD64D"),Color3.fromHex("54FFA4")
 
 -- Intersect the segment with the height slice of each pad, then test its radius.
 local function blocked(a,b,pads)
@@ -46,80 +46,98 @@ local function marker(ui)
     return frame,stroke
 end
 
-function Target.new(ui,pads,bugs)
+-- Preview a reachable landing point. Commit once so a moving rider can dodge.
+function Target.new(ui,sim,bugs)
     local frame,stroke=marker(ui)
-    local lock={}
-    function lock.clear()
-        lock.slot,lock.bug,lock.point,lock.owner=nil,nil,nil,nil
+    local aim={}
+    local untilTime,nextScan=0,0
+    local wasDown=false
+    local deadline,radius
+    local function forget()
+        aim.slot,aim.bug,aim.point,aim.owner=nil,nil,nil,nil
         frame.Visible=false
     end
-
-    local function valid(own,p,limit)
-        local from=V(own.x,own.y+1.4,own.z)
-        return (p-from).Magnitude<=limit and not blocked(from,p,pads)
+    function aim.clear()
+        forget()
+        untilTime,nextScan,wasDown=0,0,false
     end
-
-    function lock.select(own,list,side)
-        if not own or own.egg then return false end
-        if lock.point and side==0 then lock.clear();return true end
+    function aim.rebound()
+        aim.clear()
+        wasDown=true
+    end
+    local function scan(a,list,move,now)
         local cam=workspace.CurrentCamera
-        local width=cam.ViewportSize.X
-        local origin=if lock.point then cam:WorldToViewportPoint(lock.point).X else width*.5
-        local best,selected,bug,point=math.huge,nil,nil,nil
-        local function consider(p,i,id)
-            local screen,seen=cam:WorldToViewportPoint(p)
-            if not seen or not valid(own,p,34) or blocked(cam.CFrame.Position,p,pads) then return end
-            if side~=0 and (screen.X-origin)*side<8 then return end
-            local diff=V(p.X-own.x,0,p.Z-own.z)
-            if diff:Dot(cam.CFrame.LookVector)<-2 then return end
-            local score=diff.Magnitude+math.abs(screen.X-origin)/width*32+math.abs(p.Y-own.y)*.45
-            if score<best then best,selected,bug,point=score,i,id,p end
+        local from=V(a.x,a.y,a.z)
+        local oldSlot,oldBug=aim.slot,aim.bug
+        forget()
+        local best=math.huge
+        local function consider(p,i,id,vx,vz)
+            local gap=a.y-p.Y
+            if gap<.2 or gap>17 or (a.x-p.X)^2+(a.z-p.Z)^2>9^2 then return end
+            local time=math.clamp(gap/34+(34+math.clamp(a.vy,-34,18))*.0036,.05,.65)
+            local lead=math.min(.24,time)
+            local point=p+V(vx*lead,0,vz*lead)
+            local offset=V(point.X-a.x,0,point.Z-a.z)
+            local d=offset.Magnitude
+            local reach=if id then 2.15 else 1.85
+            if d>math.min(7,reach+time*12) or move:Dot(offset)<-.25*d then return end
+            local _,seen=cam:WorldToViewportPoint(point)
+            if not seen or blocked(from,point,sim.pads) or blocked(cam.CFrame.Position,p,sim.pads) then return end
+            local score=d+.12*gap-2*move:Dot(offset)/math.max(.5,d)
+            if (i and i==oldSlot) or (id and id==oldBug) then score-=.7 end
+            if score>=best then return end
+            best=score
+            aim.slot,aim.bug,aim.point,aim.owner=i,id,point,i and list[i].id
+            deadline,radius=now+time,reach
         end
-        for i,a in list do
-            if a~=own and not a.egg and a.safe<=0 and i~=lock.slot then
-                consider(V(a.x,a.y+2.55,a.z),i,nil)
+        for i,b in list do
+            if a.safe<=0 and a.grace<=0 and b.i~=a.i and not b.egg and b.safe<=0 and b.grace<=0 and sim.opponents(a,b) then
+                consider(V(b.x,b.y+2.55,b.z),i,nil,b.vx,b.vz)
             end
         end
-        for id,p in bugs do
-            if id~=lock.bug then consider(p,nil,id) end
+        for id,p in bugs do consider(p,nil,id,0,0) end
+    end
+
+    function aim.step(a,list,move,down,tap,now)
+        local pressed=down and not wasDown
+        wasDown=down
+        if a.ground or a.egg or a.meteor or a.boost>0 or tap then
+            forget()
+            untilTime,nextScan=0,0
+            return move,false
         end
-        if not point then return false end
-        lock.slot,lock.bug,lock.point=selected,bug,point
-        lock.owner=selected and list[selected].id
-        return true
+        if pressed or (not down and now>=untilTime and now>=nextScan) then
+            scan(a,list,move,now)
+            nextScan=now+.05
+        end
+        if pressed then untilTime=now+.56 end
+        local diving=now<untilTime or (down and untilTime>0)
+        if not aim.point then return move,diving end
+        local p=aim.point
+        local b=list[aim.slot]
+        local offset=V(p.X-a.x,0,p.Z-a.z)
+        if (aim.bug and not bugs[aim.bug]) or (aim.slot and (not b or b.egg or b.id~=aim.owner
+            or a.safe>0 or a.grace>0 or b.safe>0 or b.grace>0 or not sim.opponents(a,b))) or a.y<p.Y
+            or move:Dot(offset)<-.25*offset.Magnitude or blocked(V(a.x,a.y,a.z),p,sim.pads) then
+            forget()
+            return move,diving
+        end
+        if not diving then return move,false end
+        local time=math.max(.07,deadline-now)
+        local desired=(offset-V(a.vx,0,a.vz)*math.min(.07,time*.55))/(15*math.max(.05,time-.06))
+        if desired.Magnitude>1 then desired=desired.Unit end
+        return move:Lerp(desired,.78),true
     end
-
-    function lock.sync(own,list)
-        if not lock.point then return end
-        local a=list[lock.slot]
-        local p=bugs[lock.bug]
-        if a and a.id==lock.owner and not a.egg and a.safe<=0 then p=V(a.x,a.y+2.55,a.z) end
-        if own.egg or not p or not valid(own,p,40) then lock.clear();return end
-        lock.point=p
-    end
-
-    function lock.assist(a,move)
-        if not lock.point or a.ground or a.vy>=0 or a.boost>0 then return move end
-        local delta=lock.point-V(a.x,a.y,a.z)
-        if delta.Y>=0 or delta.Y< -14 then return move end
-        local offset=V(delta.X,0,delta.Z)
-        local d=offset.Magnitude
-        if d<.2 or d>7 or move:Dot(offset)<0 then return move end
-        local help=offset.Unit*(.3*math.min(1,d/2)*(1-move.Magnitude))
-        return move+help
-    end
-
-    function lock.draw(pos,dive)
-        if not lock.point then return end
-        local p=lock.point
-        local xy,visible=workspace.CurrentCamera:WorldToScreenPoint(p+V(0,if lock.bug then 1 else 2.8,0))
+    function aim.draw(pos)
+        if not aim.point then return end
+        local p=aim.point
+        local xy,visible=workspace.CurrentCamera:WorldToScreenPoint(p+V(0,.45,0))
         frame.Visible=visible
-        if not visible then return end
-        frame.Position=UDim2.fromOffset(xy.X,xy.Y)
-        local radius=if lock.bug then 2.15 elseif dive then 1.85 else 1.45
-        local aligned=(pos.X-p.X)^2+(pos.Z-p.Z)^2<=radius^2
-        stroke.Color=if pos.Y<=p.Y then white elseif aligned then green else yellow
+        if visible then
+            frame.Position=UDim2.fromOffset(xy.X,xy.Y)
+            stroke.Color=if (pos.X-p.X)^2+(pos.Z-p.Z)^2<=radius^2 then green else yellow
+        end
     end
-    return lock
+    return aim
 end
 return Target

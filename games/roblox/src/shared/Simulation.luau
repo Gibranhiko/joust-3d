@@ -22,7 +22,7 @@ function Sim.opponents(a,b)
     local zone=Sim.zone(a.x,a.z)
     return zone~=nil and Sim.inside(zone,b.x,b.z)
 end
-Sim.normalCost,Sim.fullCost=15,35
+Sim.cost=20
 Sim.pads = {
     {x=-17,z=2,y=8,r=8},
     {x=15,z=-6,y=12,r=8.5},
@@ -64,12 +64,12 @@ function Sim.new(i:number,id:number?)
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
-        power=0,mana=100,charge=0,strong=false,boost=0,meteor=false,
+        power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
         recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,
     }
 end
 export type Rider=typeof(Sim.new(1,0))
-export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,charging:boolean?}
+export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?}
 local function integrate(a)
     local old=a.y
     a.x+=a.vx*dt
@@ -129,7 +129,7 @@ local function hatch(a,caught)
         a.escaped+=1
     end
     a.vx,a.vy,a.vz=0,0,0
-    a.charge,a.mana,a.strong=0,math.max(35,a.mana),false
+    a.mana,a.strong=math.max(Sim.cost,a.mana),false
     a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
 end
 local function move(a,input,preview)
@@ -154,23 +154,16 @@ local function move(a,input,preview)
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
     a.pulse=false
-    if a.mana<Sim.normalCost then a.mana=math.min(Sim.normalCost,a.mana+dt*3) end
-    if input.charging and not input.use and a.mana>=Sim.fullCost then
-        a.charge=math.min(1,a.charge+dt)
-    else
-        if input.use and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.normalCost
-            and not (a.power==2 and a.ground) then
-            a.strong=a.charge>=1 and a.mana>=Sim.fullCost
-            a.mana-=if a.strong then Sim.fullCost else Sim.normalCost
-            a.casts+=1
-            a.recovery=.18
-            if a.power==2 then a.meteor=true
-            elseif a.power==3 then a.boost=if a.strong then .37 else .27
-            elseif a.power==1 then a.boost=if a.strong then .62 else .5
-            else a.boost=if a.strong then .28 else .18 end
-            a.pulse=a.strong and a.power~=2
-        end
-        a.charge=0
+    if input.use and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.cost
+        and not (a.power==2 and a.ground) then
+        a.strong,a.primed=a.primed,false
+        a.mana-=Sim.cost
+        a.casts+=1
+        a.recovery=.18
+        if a.power==2 then a.meteor=true
+        elseif a.power==3 then a.boost=if a.strong then .37 else .27
+        elseif a.power==1 then a.boost=if a.strong then .62 else .5
+        else a.boost=if a.strong then .28 else .18 end
     end
     local speed=if a.id==0 then (if input.run then 11.5 else 8) elseif a.ground then (if input.run then 13 else 5) else 15
     local steering=length(x,z)>.1
@@ -244,7 +237,7 @@ local function duel(a,b)
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
     b.hit+=1
-    b.charge,b.pulse,b.strong=0,false,false
+    b.pulse,b.strong=false,false
     b.buffer,b.recovery,b.boost,b.meteor,b.combo=0,0,0,false,0
     if b.power==0 then b.power=(b.i-1)%3+1 end
     local angle=if length(b.x,b.z)>Sim.radius-18 then math.atan2(-b.x,-b.z) else a.yaw+math.pi
@@ -260,8 +253,8 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         for j=i+1,#list do duel(a,list[j]) end
     end
     for _,a in list do
-        if a.egg or not a.strong or not (a.pulse or (a.power==3 and a.boost>0)) then continue end
-        local radius=({[0]=5,10,12,3.4})[a.power]
+        if a.egg or not a.pulse then continue end
+        local radius=12
         for _,b in list do
             local dx,dz=b.x-a.x,b.z-a.z
             local d=length(dx,dz)
@@ -276,8 +269,8 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         if not b.egg or b.age<1.5 or b.age>=5 then continue end
         for _,a in list do
             if not a.egg and Sim.opponents(a,b) and a.boost==0 and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
-                a.power,a.charge,a.strong=b.power,0,false
-                a.mana=math.min(100,a.mana+30)
+                a.power,a.strong=b.power,false
+                a.mana=math.min(100,a.mana+Sim.cost)
                 a.points+=5
                 a.reward+=1
                 hatch(b,true)

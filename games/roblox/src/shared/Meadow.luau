@@ -61,7 +61,7 @@ end
 local function grant(a,gem)
     a.loot+=1
     a.prize=if gem then 2 else 1
-    if gem then a.mana,a.energy=100,100 else a.mana=math.min(100,a.mana+20) end
+    if gem then a.mana,a.energy,a.primed=100,100,true else a.mana=math.min(100,a.mana+20) end
     a.points+=if gem then 5 else 1
 end
 

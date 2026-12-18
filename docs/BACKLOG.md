@@ -62,7 +62,7 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 
 ## Combate y fijación manual
 
-[Diseño](roblox/MVP.md#combate-y-fijación-manual). [Resultados locales](roblox/RENDIMIENTO.md#bots-y-fijación-manual). Pendiente confirmar LB y palanca derecha con mando físico.
+[Diseño](roblox/MVP.md#picada-asistida). [Resultados locales](roblox/RENDIMIENTO.md#bots-y-fijación-manual). La picada asistida sustituye la fijación manual en RBX-166.
 
 - DONE RBX-132 · Preparar, alinear, atacar y retirarse tras rebote o fallo. Reducir al menos 70 % los rebotes repetidos.
 - DONE RBX-133 · Anticipar movimiento sin corregir continuamente la trayectoria de una picada comprometida.
@@ -116,3 +116,16 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - TODO RBX-163 · Ruinas, campo de duelo y coliseo.
 - TODO RBX-164 · Agua, cascadas y atmósfera.
 - TODO RBX-165 · Auditoría visual y de rendimiento del mapa completo.
+
+## Controles directos
+
+[Diseño](roblox/MVP.md#picada-asistida)
+- DONE RBX-166 · Detectar automáticamente candidatos en el aire y liberar LB, Tab y palanca derecha.
+- DONE RBX-167 · Picada con ayuda limitada, dirección contraria y esquiva.
+- DONE RBX-168 · Retícula predictiva y cámara suave.
+- DONE RBX-169 · Disparo al presionar X o F.
+- DONE RBX-170 · Eliminar carga manual y normalizar usos.
+- DONE RBX-171 · Diamante potencia el siguiente uso válido.
+- DONE RBX-172 · Cinco segmentos y efecto dorado.
+- DONE RBX-173 · Actualizar pistas y decisiones de bots.
+- DONE RBX-174 · Probar jugabilidad, predicción y rendimiento en Studio.

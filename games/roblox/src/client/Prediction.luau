@@ -35,11 +35,11 @@ function Prediction.new(sim)
         carry+=math.min(dt,.25)
         local first=true
         -- An edge can borrow the next step, never a second one before time catches up.
-        while carry>=sim.dt-1e-9 or (first and carry>1e-9 and (input.tap or input.use)) do
+        while carry>=sim.dt-1e-9 or (first and carry>1e-9 and (input.tap or input.use or (input.dive and not rider.dive))) do
             carry-=sim.dt
             seq+=1
             local cmd={seq=seq,x=input.x,z=input.z,run=input.run,dive=input.dive,
-                hold=input.hold,charging=input.charging,tap=first and input.tap,use=first and input.use}
+                hold=input.hold,tap=first and input.tap,use=first and input.use}
             if #pending>=MAX_STEPS then table.remove(pending,1) end
             table.insert(pending,cmd)
             sim.preview(rider,cmd)

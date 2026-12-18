@@ -1,5 +1,5 @@
 -- Session-only hints. Read snapshots, never pause the simulation or gate a route.
-return function(sim,bugs,lock)
+return function(sim,bugs,aim)
     local learned,shown={},{}
     local zone,arrival,untilTime=nil,nil,0
     local function tip(id,text,now)
@@ -22,10 +22,8 @@ return function(sim,bugs,lock)
         if speed>2 then learned.move=true end
         if a.ground and speed>64 then learned.run=true end
         if a.beat>0 then learned.flap=true end
-        if lock.point then learned.lock=true end
         if a.dive and not a.meteor then learned.dive=true end
         if a.casts>0 then learned.power=true end
-        if a.charge>=1 or a.strong then learned.charge=true end
         if busy or a.egg then return nil end
         if now<untilTime then return arrival end
         if not zone and a.z>126 then
@@ -39,12 +37,8 @@ return function(sim,bugs,lock)
             end
         end
         if near or zone then
-            if not learned.lock and a.bugs==0 and (a.ground or not learned.flap) then
-                local text=tip("lock",if pad then "LB  ·  Fija un objetivo" else "Tab  ·  Fija un objetivo",now)
-                if text then return text end
-            end
-            if not a.ground and a.y>2 and not learned.dive then
-                return tip("dive",if pad then "B  ·  Cae sobre el objetivo" else "Shift  ·  Cae sobre el objetivo",now)
+            if aim.point and not a.ground and not learned.dive then
+                return tip("dive",if pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
             end
         end
         if not learned.flap and a.z<130 then
@@ -58,11 +52,10 @@ return function(sim,bugs,lock)
             local text=tip("camera",if pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
             if text then return text end
         end
+        if a.primed then return tip("gold",if pad then "X  ·  Poder dorado listo" else "F  ·  Poder dorado listo",now) end
         if a.bugs>0 or a.reward>0 or zone then
             if not learned.power then
                 return tip("power",if pad then "X  ·  Usa tu poder" else "F  ·  Usa tu poder",now)
-            elseif a.mana>=sim.fullCost then
-                return tip("charge",if pad then "Mantén X para cargar y suelta" else "Mantén F para cargar y suelta",now)
             end
         end
         return nil

@@ -113,6 +113,12 @@ end
 function Scene.rider(i,localSlot)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
+    local gold=Instance.new("Highlight")
+    gold.DepthMode=Enum.HighlightDepthMode.Occluded
+    gold.OutlineColor=Color3.fromRGB(255,210,54)
+    gold.FillColor=gold.OutlineColor
+    gold.FillTransparency,gold.OutlineTransparency=.83,.05
+    gold.Enabled,gold.Parent=false,bird
     local groups=RiderMesh.create(1+(i-localSlot)%4,bird,model,part)
     local shell=Shell.new(root,model,part,Sim)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
@@ -123,10 +129,11 @@ function Scene.rider(i,localSlot)
     local pos,yaw,escapes
     local scale=1
     local level,last,posed=nil,0,false
-    local function update(a,dt,now,list,observer,locked)
+    local function update(a,dt,now,list,observer,targeted)
+        gold.Enabled=a.primed and not a.egg
         local target=V(a.x,a.y,a.z)
         if not hero then
-            local d=if locked then 0 else (target-V(observer.x,observer.y,observer.z)).Magnitude
+            local d=if targeted then 0 else (target-V(observer.x,observer.y,observer.z)).Magnitude
             local tier=if d<=40 or (level==0 and d<45) then 0
                 elseif d<=80 or (level==1 and d<86) then 1
                 elseif d<=120 or (level==2 and d<129) then 2 else 3

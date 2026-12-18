@@ -45,7 +45,7 @@ for id=1,3 do
     for tick=1,12 do Sim.step({rider},{input},tick) end
     input.use=true
     Sim.step({rider},{input},13)
-    assert(rider.mana==85)
+    assert(rider.mana==80)
     if id==1 then assert(rider.vy==33)
     elseif id==2 then assert(rider.meteor and rider.vy==-49)
     else assert(rider.vx>51) end
@@ -149,7 +149,7 @@ for _,fps in {30,60,120,144,240} do
         local shown,sequence,stepped=advance(snapshot,{x=0,z=0,tap=true,use=true},1/fps)
         assert(stepped==(sequence>steps))
         assert(sequence<=math.ceil(frame*60/fps))
-        if frame==1 then assert(shown.casts==1 and shown.mana==85) end
+        if frame==1 then assert(shown.casts==1 and shown.mana==80) end
         steps=sequence
     end
     assert(steps==60 and snapshot.beat==0)
@@ -162,16 +162,17 @@ local Meadow=require('../src/shared/Meadow')
 for power=0,3 do
     local hero=Sim.new(1,1)
     hero.power=power
-    local cmd={x=0,z=0,charging=true,use=false}
-    for t=1,60 do Sim.step({hero},{cmd},t) end
-    assert(hero.charge==1 and hero.mana==100)
-    hero.y,hero.ground=9,false
-    cmd.charging,cmd.use=false,true
-    Sim.step({hero},{cmd},61)
-    assert(hero.mana==65 and hero.strong and hero.casts==1 and hero.charge==0)
-    hero.mana=0
-    for t=62,422 do Sim.step({hero},{cmd},t) end
-    assert(hero.mana==15 and hero.casts==1)
+    hero.primed=true
+    local cmd={x=0,z=0}
+    for use=1,6 do
+        hero.y,hero.ground,cmd.use=9,false,true
+        Sim.step({hero},{cmd},use*60)
+        assert(hero.strong==(use==1) and not hero.primed)
+        for t=1,59 do Sim.step({hero},{cmd},use*60+t) end
+        assert(hero.mana==math.max(0,100-use*20) and hero.casts==math.min(5,use))
+    end
+    for t=361,760 do Sim.step({hero},{cmd},t) end
+    assert(hero.mana==0)
 end
 local meadow=Meadow.new(Sim)
 local hero=Sim.new(1,1)
@@ -197,7 +198,7 @@ for i,p in meadow.items do
     if p.kind=="gem" then
         over(i,963,p.y-1.2)
         meadow:step({hero},963)
-        assert(hero.mana==100 and hero.energy==100 and hero.prize==2)
+        assert(hero.mana==100 and hero.energy==100 and hero.prize==2 and hero.primed)
         break
     end
 end
@@ -206,7 +207,7 @@ for t=1,7200 do Sim.step(bots,{},t,meadow,drive) end
 local loot,kills=0,0
 for _,bot in bots do loot+=bot.loot;kills+=bot.kills end
 assert(loot>0 and kills>0)
-print("Charge, reserve, bug stomp, respawn, gems OK. Bot loot and kills",loot,kills)
+print("Instant powers, reserve, bug stomp, respawn, gems OK. Bot loot and kills",loot,kills)
 
 -- Two riders contesting the same item cannot both claim it.
 local field=Meadow.new(Sim)
@@ -226,27 +227,27 @@ for _,r in {one,two} do
 end
 one.bugs=5
 field:step({one,two},724)
-assert(one.bugs==6 and one.prize==2 and one.mana==100 and two.bugs==0)
+assert(one.bugs==6 and one.prize==2 and one.primed and one.mana==100 and two.bugs==0)
 print("Shared pickups, single stomp and sixth reward OK")
 
--- Charged shockwaves move riders inside the radius without awarding a stomp.
-local function push(power,range,charged)
+-- Diamond shockwaves move riders inside the radius without awarding a stomp.
+local function push(power,range,primed)
     local source,target=Sim.new(1,1),Sim.new(2,2)
-    source.x,source.z,source.power,source.charge=0,0,power,if charged then 1 else 0
+    source.x,source.z,source.power,source.primed=0,0,power,primed
     target.x,target.z,target.safe=range,0,0
     if power==2 then source.y,source.ground=.6,false end
     Sim.step({source,target},{{x=0,z=0,use=true},{x=0,z=0}},1)
     assert(not target.egg and source.kills==0)
     return target.vx>0
 end
-assert(push(1,9,true) and not push(1,11,true) and not push(1,9,false))
+assert(not push(1,9,true) and not push(1,11,true) and not push(1,9,false))
 assert(push(2,11,true) and not push(2,13,true) and not push(2,11,false))
-assert(push(3,3,true) and not push(3,6,true))
+assert(not push(3,3,true) and not push(3,6,true))
 local grounded=Sim.new(1,1)
-grounded.power=2
+grounded.power,grounded.primed=2,true
 Sim.step({grounded},{{x=0,z=0,use=true}},1)
-assert(grounded.mana==100 and grounded.casts==0)
-print("Charged ranges and grounded Meteor OK")
+assert(grounded.mana==100 and grounded.casts==0 and grounded.primed)
+print("Diamond ranges and grounded Meteor OK")
 
 -- The garden is shared. The boundary applies to attacks in either direction.
 local visitor,rival=Sim.new(1,1),Sim.new(2,2)
@@ -260,7 +261,7 @@ for _,z in {118,29.4,28.6} do
     Sim.step(visitors,stillInputs,1)
     assert(not rival.egg and rival.grace==0 and visitor.kills==0)
 end
-visitor.y,visitor.z,visitor.power,visitor.charge=0,28.6,1,1
+visitor.y,visitor.z,visitor.power,visitor.primed=.6,28.6,2,true
 stillInputs[1].use=true
 Sim.step(visitors,stillInputs,2)
 assert(rival.grace==0)

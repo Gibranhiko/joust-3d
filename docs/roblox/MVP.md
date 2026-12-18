@@ -14,18 +14,18 @@ El contacto compara la posición al cruzar 2.55 studs de altura con velocidad ve
 
 ## Exploración
 
-La partida empieza con Viento. Mantener F o X prepara una versión más potente y soltar ejecuta. Un toque cuesta 15 de poder y una carga completa de un segundo cuesta 35. Sin energía suficiente para cargar se conserva el toque básico. El mínimo se recupera lentamente. Los diamantes rellenan vuelo y poder, las alitas dan 20 de poder y capturar un huevo da 30 y sustituye la habilidad.
+Se empieza con Viento y cinco usos. X o F ejecuta al presionar. Cada uso consume un segmento de 20. Una alita o una captura recupera uno. La captura también sustituye la habilidad. Al renacer se garantiza al menos un uso. Sin regeneración pasiva.
 
 Las catarinas son blancos de práctica. Cruzar la parte superior en descenso da rebote y recompensa. Los roces, ondas de choque y ataques horizontales no las eliminan. Cada recurso y cada catarina se comparte entre jugadores y reaparece. El servidor decide los contactos.
 
-El poder se recupera a 3 unidades por segundo solo por debajo de 15. Al soltar antes del segundo se ejecuta el movimiento normal. Una animación no se interrumpe con otra y hay 180 ms de recuperación entre activaciones. El servidor calcula el tiempo de carga a partir de la intención mantenida. Perder el foco o transformarse cancela la carga.
+Un diamante rellena vuelo y poder. El contorno y los segmentos dorados anuncian una mejora para el próximo uso válido. No se acumula. Intentar Meteorito desde tierra conserva la mejora. Mantener pulsado no repite el disparo. Se respetan la animación en curso y 180 ms de recuperación.
 
-| Poder | Toque | Carga completa |
+| Poder | Uso | Con diamante |
 | --- | --- | --- |
-| Viento | Salto hacia delante | Más altura y distancia, empuje cercano |
-| Tornado | Ascenso vertical | Más ascenso y ráfaga de 10 studs |
+| Viento | Salto hacia delante | Más altura y distancia |
+| Tornado | Ascenso vertical | Más ascenso |
 | Meteorito | Caída desde el aire | Caída más veloz y onda de 12 studs |
-| Dash | Carrera horizontal | Embestida más larga que aparta rivales |
+| Dash | Carrera horizontal | Embestida más larga |
 
 El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
 
@@ -46,7 +46,7 @@ Simulation comparte las zonas con la predicción. Solo hay pisotones entre jinet
 | Diamante | Ambas barras al máximo y 5 puntos | 32 s |
 | Catarina | Rebote, 2 puntos y premio automático de alita. Cada sexta por jinete entrega diamante en su lugar | 16 s |
 
-Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife mueve localmente las catarinas y diamantes. Los efectos de carga y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
+Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife mueve localmente las catarinas y diamantes. Los efectos del diamante y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
 
 ## Arte
 
@@ -78,21 +78,23 @@ Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persiste
 
 La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. La captura deja un efecto breve en el lugar del huevo y devuelve al jinete al punto de reaparición de su zona.
 
-## Combate y fijación manual
+## Picada asistida
 
 El servidor toma decisiones de IA a 10 Hz y simula el movimiento a 60 Hz. Los bots se reparten rivales, buscan altura y anticipan el movimiento. Una vez iniciada la picada mantienen la dirección para permitir una esquiva. Tras fallar o rebotar se separan durante 0.8 s. Alternan combate, recargas y persecución de huevos.
 
-LB o Tab selecciona un jinete o catarina visible. Otra pulsación suelta el objetivo. Para cambiarlo, mueve la palanca derecha con decisión hacia un lado y vuelve al centro, o mantén A o D y pulsa Tab. Se adquiere a 34 studs y se pierde a más de 40, al interponerse una plataforma, desaparecer el objetivo o entrar en modo huevo. La cámara sigue suavemente al objetivo y cede al ajuste manual. La mira indica selección en blanco, ventaja de altura en amarillo y alineación en verde. La ayuda de descenso corrige la dirección horizontal hasta un 30 % y deja al jugador la decisión de caer. Solo interviene al bajar a menos de 7 studs horizontales y hasta 14 verticales, sin dash. La asistencia disminuye al mover la palanca y se anula al alejarse o dar dirección completa. No cambia los radios de contacto ni envía el objetivo al servidor.
+En vuelo, Targeting busca cada 50 ms jinetes vulnerables de la misma zona y catarinas visibles por debajo. Rechaza trayectorias bloqueadas por plataformas. La mira amarilla muestra el punto previsto hasta 7 studs horizontales y 17 verticales. Verde indica alineación horizontal, sin garantizar el golpe.
+
+Al tocar picada se fija el punto previsto, con hasta 240 ms de anticipación del jinete. La ayuda mezcla un 78 % de corrección hacia ese punto. Un giro contrario anula la ayuda. El rival puede esquivar. Sin candidato se baja libremente. Un toque dura hasta 560 ms y mantener prolonga la caída. Aletear, rebotar por un pisotón o aterrizar interrumpe la picada. La cámara acerca el encuadre al punto un 13 % salvo intervención manual. El servidor recibe movimiento y valida los mismos contactos de siempre.
 
 ## Mando
 
-Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X o F carga al mantener y dispara al soltar. La ventana de la partida debe tener el foco.
+Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X activa el poder. LB y Tab quedan libres. En teclado, pulsa Shift en tierra para correr o en vuelo para bajar. F activa el poder. La ventana de la partida debe tener el foco.
 
 Studio detectó el mando como Gamepad1. En la versión previa, las pulsaciones de A llegaban a InputBegan con gameProcessedEvent activo y el filtro las descartaba. Play reserva los controles del juego mediante ContextActionService con prioridad alta. Los menús y campos de texto conservan la entrada. Los gatillos se activan al 25 % y se liberan al 12 % para evitar repeticiones cerca del umbral. Al desconectar, cancelar o perder foco se limpian las acciones.
 
 ## Respuesta de los controles
 
-Play envía dirección y botones hasta 30 veces por segundo y transmite los toques de aleteo y poder de inmediato. Prediction usa el movimiento de Simulation a 60 pasos por segundo para mostrar la respuesta local. Cada estado incluye el último número de entrada aplicado. El cliente reproduce solo los pasos posteriores, hasta 72, suaviza correcciones menores de tres studs y descarta el historial al entrar o salir del huevo. El servidor resuelve impactos, capturas, poderes obtenidos y puntos. El HUD usa esos resultados.
+Play envía dirección y botones hasta 30 veces por segundo y transmite los cambios de picada y toques de aleteo y poder de inmediato. Prediction usa el movimiento de Simulation a 60 pasos por segundo para mostrar la respuesta local. Cada estado incluye el último número de entrada aplicado. El cliente reproduce solo los pasos posteriores, hasta 72, suaviza correcciones menores de tres studs y descarta el historial al entrar o salir del huevo. El servidor resuelve impactos, capturas, poderes obtenidos y puntos. El HUD usa esos resultados.
 
 En la prueba Luau a 60 pasos por segundo, con dirección constante desde reposo, se midió el tiempo hasta el 90 % de velocidad. Para invertir se contó hasta que cambió el signo de la velocidad.
 

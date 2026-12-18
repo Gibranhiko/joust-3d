@@ -86,7 +86,7 @@ Los promedios coinciden con los de RBX-114 a RBX-117. La prueba local no incluye
 
 ## Bots y fijación manual
 
-RBX-129 a RBX-136. Comparación con 43fc2e9 en Luau, 7200 pasos por escenario. Se cuenta como repetición otro rebote de la misma pareja en un segundo. Las picadas preparadas cuentan entradas al estado de ataque y derribos registrados durante ese estado.
+Medición histórica previa a la picada asistida. RBX-129 a RBX-136. Comparación con 43fc2e9 en Luau, 7200 pasos por escenario. Se cuenta como repetición otro rebote de la misma pareja en un segundo. Las picadas preparadas cuentan entradas al estado de ataque y derribos registrados durante ese estado.
 
 | Escenario | Rebotes repetidos antes | Ahora | Picadas acertadas |
 | --- | ---: | ---: | ---: |
@@ -124,6 +124,12 @@ Pruebas locales en Studio, un cliente y tres bots. Mismo trayecto de 30 s tras c
 
 El gasto de actualizar los jinetes bajó en este recorrido. El p95 del fotograma completo quedó parecido. Como el paso completo del servidor tomó unos 0.08 ms, se conservan IA y puntuación en zonas sin jugadores. No se alteran la frecuencia de red ni la simulación de otros clientes.
 
-El jinete local y el objetivo fijado mantienen detalle completo. Para rivales se usan 40, 80 y 120 studs, con márgenes de salida de 5, 6 y 9. Se pasa de cada fotograma a 20 Hz con efectos reducidos, a 8 Hz con pose rígida y finalmente a ocultación. Al volver se limpia el historial de estelas y eventos. La vegetación en celdas de 32 studs se evalúa cada 0.2 s o al saltar de región. Los suelos y plataformas mantienen su colisión original.
+El jinete local y el candidato de la mira mantienen detalle completo. Para rivales se usan 40, 80 y 120 studs, con márgenes de salida de 5, 6 y 9. Se pasa de cada fotograma a 20 Hz con efectos reducidos, a 8 Hz con pose rígida y finalmente a ocultación. Al volver se limpia el historial de estelas y eventos. La vegetación en celdas de 32 studs se evalúa cada 0.2 s o al saltar de región. Los suelos y plataformas mantienen su colisión original.
 
 La medición del valle incluye el molino ajustado y la plaza de salida, antes de desplazar un cerezo junto a la plataforma. Con el arte nuevo la mediana del bucle de jinetes bajó aproximadamente un 65 % frente a la base. Las cifras excluyen la generación inicial de mallas. Falta verificar en móviles y con varios clientes.
+
+## Controles directos · RBX-174
+
+Play local del 17 de diciembre de 2026. Dos muestras de 30 s en una copia temporal con un jugador y bots. Se inyectaron pulsaciones en el controlador local y se prepararon posiciones en el servidor. X mantenido produjo un único uso, el diamante mejoró el segundo y un toque de B sobre una catarina recuperó el quinto segmento. La mayor parte del intervalo transcurrió en el jardín en reposo. Primera muestra de 59.87 FPS con p95 de 18.55 ms. Tras ajustar el rebote, 60.00 FPS y 18.70 ms. No mide el peor caso de la arena ni la latencia del mando físico.
+
+En la segunda prueba también se ejecutaron Targeting y Simulation con dos jinetes en posiciones controladas. Hubo derribo contra el objetivo quieto y el rebote interrumpió la picada. Correr después de iniciarse la caída evitó el golpe. Mover el atacante en sentido contrario también lo evitó.

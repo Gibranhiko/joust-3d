@@ -84,8 +84,8 @@ function Effects.new(root,part)
         wave.Color=color
     end
     -- Emit from the outside of the rider, so sparks are visible while standing still.
-    local chargeOrigin=anchor(hub,V(0,2,0))
-    local glow=emitter(chargeOrigin,false,1.35,.44,6)
+    local aura=anchor(hub,V(0,2,0))
+    local glow=emitter(aura,false,1.35,.44,6)
     glow.SpreadAngle=Vector2.zero
     glow.EmissionDirection=Enum.NormalId.Front
     glow.LockedToPart=true
@@ -110,16 +110,16 @@ function Effects.new(root,part)
         local tint=colors[power] or hex("72FFC9")
         if loot and loot~=a.loot then burst(if a.prize==2 then colors[1] else colors[3],16) end
         loot=a.loot
-        local level=if a.egg then 0 else math.floor(a.charge*6)
+        local level=if not a.egg and a.primed then 1 else 0
         if stage~=level or prev~=power then
-            glow.Color=ColorSequence.new(tint,white)
-            glow.Rate=level*(if reduced then 2 else 8)
-            if level==6 then burst(tint,12) end
+            glow.Color=ColorSequence.new(colors[3],white)
+            glow.Rate=level*(if reduced then 6 else 26)
+            if level==1 and stage==0 then burst(colors[3],12) end
             stage=level
         end
         if level>0 then
-            local offset=V(2.7*math.cos(now*12),1.4*math.sin(now*7),2.7*math.sin(now*12))
-            chargeOrigin.CFrame=C(V(0,2,0)+offset,V(0,2,0))
+            local offset=V(1.85*math.cos(now*7),1.2*math.sin(now*4),1.85*math.sin(now*7))
+            aura.CFrame=C(V(0,2,0)+offset,V(0,2,0))
         end
         local action=if a.egg then "egg" elseif a.meteor then "fire"
             elseif a.boost>0 then "boost" elseif a.dive then "dive" else "idle"

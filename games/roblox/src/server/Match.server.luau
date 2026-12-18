@@ -38,7 +38,7 @@ end)
 for _,player in Players:GetPlayers() do enter(player) end
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
-remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,charging)
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
     local id=player.UserId
     local state=controls[id]
     if not state or budgets[id]<1 then return end
@@ -51,7 +51,6 @@ remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,charg
     state.hold=hold==true
     state.dive=dive==true
     state.run=run==true
-    state.charging=charging==true
     state.use=state.use or use==true
     last[id]=os.clock()
 end)
@@ -62,7 +61,7 @@ RunService.Heartbeat:Connect(function(dt)
     local now=os.clock()
     for id,input in controls do
         budgets[id]=math.min(6,budgets[id]+dt*45)
-        if now-last[id]>.35 and (input.charging or input.run or input.hold or input.dive or input.x~=0 or input.z~=0) then
+        if now-last[id]>.35 and (input.run or input.hold or input.dive or input.x~=0 or input.z~=0) then
             controls[id]=neutral()
         end
     end

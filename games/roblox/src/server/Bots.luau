@@ -18,7 +18,6 @@ local function retreat(s,a,tick)
         s.failures=0
     end
     s.target=nil
-    s.charging=false
 end
 
 function Bots.new(sim)
@@ -64,7 +63,7 @@ function Bots.new(sim)
         local home=sim.home(a.i)
         local easy=home==sim.duel
         if s.target and not sim.inside(home,s.target.x,s.target.z) then
-            s.mode,s.target,s.nextTick,s.charging="seek",nil,0,false
+            s.mode,s.target,s.nextTick="seek",nil,0
         end
         if a.grace>0 and s.mode~="retreat" then retreat(s,a,tick) end
         if s.mode=="retreat" and tick<s.untilTick then return s.cmd end
@@ -88,28 +87,27 @@ function Bots.new(sim)
         end
         local loot=not easy and world and world:target(a,tick)
         if loot and not (b and b.egg and distance(b.x-a.x,b.z-a.z)<20) then
-            s.mode,s.target,s.charging="seek",nil,false
+            s.mode,s.target="seek",nil
             s.cmd=steer(loot.x-a.x,loot.z-a.z)
             s.cmd.tap=a.y<loot.y-2 and a.vy<2
             s.cmd.dive=a.y>loot.y+2
             return s.cmd
         end
         if not b then
-            s.target,s.mode,s.charging=nil,"seek",false
+            s.target,s.mode=nil,"seek"
             s.cmd=steer(home.x+5*math.sin(tick/180)-a.x,home.z-5-a.z)
             s.cmd.run=false
             return s.cmd
         end
         if b~=s.target or s.mode=="retreat" then
             s.ready=tick+(if easy then 90 else 21)+(a.i*5+tick)%13
-            s.charging=false
         end
         s.target=b
         local dx,dz=b.x-a.x,b.z-a.z
         local d=distance(dx,dz)
         local gap=a.y-b.y
         if b.egg then
-            s.mode,s.charging="chase",false
+            s.mode="chase"
             s.cmd=steer(dx+.17*b.vx,dz+.17*b.vz)
             s.cmd.dive=gap>1.6
             s.cmd.tap=gap< -2 and a.vy<1
@@ -128,8 +126,7 @@ function Bots.new(sim)
         if aligned and clear and gap>3.5 and gap<9 and tick>=s.ready then
             s.mode,s.untilTick,s.kills="dive",tick+29,a.kills
             cmd.dive=true
-            cmd.use=not easy and a.power==2 and a.mana>=15
-            s.charging=false
+            cmd.use=not easy and a.power==2 and a.mana>=sim.cost
             return cmd
         end
         s.mode=if gap<4 then "climb" else "align"
@@ -145,18 +142,10 @@ function Bots.new(sim)
             or (a.power==3 and d>17 and d<31)
             or (a.power==0 and d>12 and gap<3)
         if easy then cmd.run=false;return cmd end
-        if tick>=s.ready and a.boost==0 and a.mana>=15 and not a.meteor then
-            if s.charging and s.charging==a.power and a.mana>=35 then
-                cmd.charging=a.charge<1
-                cmd.use=not cmd.charging
-                if cmd.use then s.charging=false end
-            elseif opportunity and tick>=(s.nextCast or 0) then
-                s.nextCast=tick+135
-                if a.mana>=35 and (tick//6+a.i)%4==0 then
-                    s.charging=a.power
-                    cmd.charging=true
-                else cmd.use=true end
-            end
+        if opportunity and tick>=math.max(s.ready,s.nextCast or 0) and a.boost==0
+            and a.mana>=sim.cost and not a.meteor then
+            s.nextCast=tick+135
+            cmd.use=true
         end
         return cmd
     end
