@@ -76,7 +76,7 @@ function Scene.rider(i,localSlot)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
     local groups=RiderMesh.create(1+(i-localSlot)%4,bird,model,part)
-    local shell=Shell.new(root,model,part)
+    local shell=Shell.new(root,model,part,Sim)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
     shadow.Transparency=.55
     shadow.CastShadow=false

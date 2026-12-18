@@ -80,6 +80,7 @@ print("Takeoff and dive in all four slots OK")
 
 local hunter,egg=Sim.new(1,-1),Sim.new(2,-2)
 egg.egg=true
+hunter.x,hunter.z=0,0
 egg.x,egg.z=hunter.x,hunter.z
 local pair={[-1]={x=0,z=0},[-2]={x=0,z=0}}
 for t=1,89 do Sim.step({hunter,egg},pair,t) end
@@ -246,3 +247,38 @@ grounded.power=2
 Sim.step({grounded},{{x=0,z=0,use=true}},1)
 assert(grounded.mana==100 and grounded.casts==0)
 print("Charged ranges and grounded Meteor OK")
+
+-- The garden is shared. The boundary applies to attacks in either direction.
+local visitor,rival=Sim.new(1,1),Sim.new(2,2)
+assert(not Sim.zone(visitor.x,visitor.z))
+local visitors={visitor,rival}
+local stillInputs={{x=0,z=0},{x=0,z=0}}
+for _,z in {118,29.4,28.6} do
+    visitor.x,visitor.y,visitor.z,visitor.safe=0,2.6,z,0
+    visitor.vy,visitor.ground=-12,false
+    rival.x,rival.z,rival.safe=0,if z==118 then z else 58-z,0
+    Sim.step(visitors,stillInputs,1)
+    assert(not rival.egg and rival.grace==0 and visitor.kills==0)
+end
+visitor.y,visitor.z,visitor.power,visitor.charge=0,28.6,1,1
+stillInputs[1].use=true
+Sim.step(visitors,stillInputs,2)
+assert(rival.grace==0)
+local gate=Sim.new(1,1)
+gate.x,gate.z=Sim.portal.x,Sim.portal.z
+local gateView=table.clone(gate)
+Sim.preview(gateView,stillInputs[1])
+Sim.step({gate},stillInputs,1)
+assert(Sim.zone(gate.x,gate.z)==Sim.arena and gate.safe>0 and gate.x==gateView.x and gate.z==gateView.z)
+local practice={Sim.new(1,1),Sim.new(2),Sim.new(3),Sim.new(4)}
+local active=Bots.new(Sim)
+local meadow2=Meadow.new(Sim)
+for t=1,3600 do
+    Sim.step(practice,{stillInputs[1]},t,meadow2,active)
+    for i=2,4 do
+        local bot=practice[i]
+        assert(Sim.zone(bot.x,bot.z)==Sim.home(i))
+    end
+end
+assert(practice[1].hit==0 and practice[3].kills+practice[4].kills>0)
+print("Garden, perimeter, gate prediction and territorial fights OK")

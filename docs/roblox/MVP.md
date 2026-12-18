@@ -29,7 +29,16 @@ El poder se recupera a 3 unidades por segundo solo por debajo de 15. Al soltar a
 
 El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
 
-La isla tiene radio 110, doce plataformas y cinco regiones. Desde la plaza, seguir el camino al norte hacia las cascadas, al sur hacia la playa, al oeste hacia los cerezos o al este hacia el basalto. Hay 76 alitas, cuatro diamantes y doce catarinas en seis parejas. Las rutas diagonales suben para practicar vuelo.
+## Primer vuelo
+
+Isla Corona tiene radio 165, 18 plataformas, 94 alitas, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. No se guarda un perfil.
+
+- Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
+- La bifurcación naranja conduce al portal rojo. Entrar por debajo de 3 studs lleva directamente a la arena con dos segundos de protección. Se puede salir caminando o volando.
+- En el centro, la zona de duelo tiene radio 29. El bot de la segunda plaza espera más, anticipa menos y evita los poderes. Deja pasar el primer huevo del jugador y en los siguientes comienza a perseguirlo a los 3 s. Tras verlo como huevo espera 14 s antes de volver a elegirlo como jinete.
+- En el este, la arena tiene radio 37. En solitario las plazas tres y cuatro se enfrentan entre sí. Cada jugador adicional sustituye a un bot, por lo que puede quedar una zona sin contrincante automático.
+
+Simulation comparte las zonas con la predicción. Solo hay pisotones entre jinetes, rebotes, capturas y empujes si ambos están dentro del mismo círculo. Los bots y los huevos se mantienen en su zona. Tras una captura el jinete regresa al borde interior de su zona. Las catarinas se pueden pisar en toda la isla. Wildlife alterna dos trípodes de patas solo a menos de 35 studs del jugador.
 
 | Recurso | Recompensa | Reaparición |
 | --- | --- | --- |
@@ -67,7 +76,7 @@ Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persiste
 
 ## Cascarón y renacimiento
 
-La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. La captura deja un efecto breve en el lugar del huevo y devuelve al jinete a su punto de aparición.
+La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. La captura deja un efecto breve en el lugar del huevo y devuelve al jinete al punto de reaparición de su zona.
 
 ## Combate y fijación manual
 

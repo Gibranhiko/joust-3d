@@ -42,7 +42,7 @@ return function(root,Sim,part,disc,model,floating,trees)
             local a=i*tau/n
             local d=r*.755
             local depth=h*rng:NextNumber(.63,1.18)
-            box(land,x+d*math.sin(a),y-(if pad then .56 else 2.65)-depth/2,z+d*math.cos(a),
+            box(land,x+d*math.sin(a),y-(if pad then .56 else 3.6)-depth/2,z+d*math.cos(a),
                 r*5.6/n,depth,r*.24,({"655582","845776","55476A"})[1+i%3],a,.23)
         end
         disc(land,x,y-.6,z,r,.65,"6CB24A")
@@ -60,7 +60,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     -- Distant cloud banks and little keeps beyond the playable rim.
     for i=1,20 do
         local a=i*tau/20
-        local x,z=math.sin(a)*153,math.cos(a)*153
+        local x,z=math.sin(a)*(Sim.radius+43),math.cos(a)*(Sim.radius+43)
         local y=rng:NextNumber(-5,24)
         for j=-1,1 do
             tuft(root,x+j*8,y-math.abs(j)*2,z,if j==0 then 9 else 6,"FFFAFF")
@@ -77,6 +77,72 @@ return function(root,Sim,part,disc,model,floating,trees)
                 for k=1,4 do disc(root,u,top+k*1.4,z,4-.78*k,1.45,"FF5365") end
                 tuft(root,u,top+6.8,z,.85,"FFBE36")
             end
+        end
+    end
+    -- Ground markings use the same radii as the combat checks.
+    local function sign(x,y,z,text,color,range)
+        local post=box(root,x,y,z,.1,.1,.1,color)
+        post.Transparency=1
+        local board=Instance.new("BillboardGui")
+        board.Size=UDim2.fromOffset(152,28)
+        board.MaxDistance=range
+        board.LightInfluence=0
+        board.Parent=post
+        local label=Instance.new("TextLabel")
+        label.Size=UDim2.fromScale(1,1)
+        label.Font=Enum.Font.GothamBold
+        label.TextSize=14
+        label.Text=text
+        label.TextColor3=Color3.fromHex(color)
+        label.BackgroundColor3=Color3.fromHex("192C49")
+        label.BackgroundTransparency=.12
+        label.Parent=board
+        Instance.new("UICorner",label).CornerRadius=UDim.new(.5,0)
+    end
+    for _,zone in {Sim.duel,Sim.arena} do
+        local easy=zone==Sim.duel
+        local color=if easy then "FFD565" else "FF9064"
+        for i=1,40 do
+            local a=tau*i/40
+            local p=box(root,zone.x+math.sin(a)*zone.r,.118,zone.z+math.cos(a)*zone.r,
+                zone.r*.126,.035,.52,color,a)
+            p.Material=Enum.Material.Neon
+            p.CastShadow=false
+        end
+        sign(zone.x-9,5,zone.z+zone.r,if easy then "Duelo  ·  Fácil" else "Arena  ·  Libre",color,55)
+    end
+    local gate=Sim.portal
+    for _,side in {-1,1} do
+        box(root,gate.x+side*3.55,2.35,gate.z,.78,4.7,.82,"483965",0,-side*.11)
+        box(root,gate.x+side*3.35,1,gate.z,1.2,1.9,1.2,"FFC759")
+        tuft(root,gate.x+side*3.8,4.8,gate.z,.62,"FF6B4F").Material=Enum.Material.Neon
+        for j=1,3 do
+            box(root,gate.x+side*1.08,.18,gate.z+3-j*1.7,2.6,.06,.55,"FFFABD",side*-.52).Material=Enum.Material.Neon
+        end
+    end
+    disc(root,gate.x,.11,gate.z,gate.r,.08,"FE5C4D")
+    sign(gate.x,5.8,gate.z,"Ir a la arena","FFAC82",38)
+    sign(-9,5.6,116,"Jardín de vuelo","ABFFAA",53)
+    sign(-12,10,99,"Islas flotantes","FFF29B",28)
+    for j=1,12 do
+        local z=148-j*4.5
+        box(root,0,.052,z,5.6,.02,4.55,"FFDA8A").CastShadow=false
+        if j<=3 then
+            box(root,j*3,.055,144-j*3.7,4,.02,5.5,"FFAD70",-.68).CastShadow=false
+        end
+    end
+    for i=1,30 do
+        local a=tau*i/30
+        local x,z=math.sin(a)*124,math.cos(a)*124
+        if math.abs(x)<18 then continue end
+        disc(root,x,.018,z,10,.022,if i%2==0 then "8BDD61" else "66C56B").CastShadow=false
+        local grove=model(root,"Jardín")
+        box(grove,x,2,z,1,4,1,"915242",a,.13)
+        tuft(grove,x,5,z,3,if i%3==0 then "FF8191" else "21AB82")
+        tuft(grove,x+1.1,6.3,z,2,if i%3==0 then "FFB2BF" else "8AE160")
+        table.insert(trees,{center=V(x,4,z),parts=grove:GetChildren()})
+        for k=1,3 do
+            tuft(root,x-3-k,.35,z+k%2,.54,if k==1 then "FFF1AE" else "FFA86C")
         end
     end
     -- Four landmarks surround the central meadow. Decorative surfaces stay below the reticle.
@@ -144,7 +210,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,68 do
         local a=tau*i/68
         local x,z=math.sin(a)*Sim.radius,math.cos(a)*Sim.radius
-        if z< -103 then continue end
+        if z< -155 then continue end
         local h=rng:NextNumber(3.5,7)
         if i%2==0 then
             local tree=model(root,"Arboleda")

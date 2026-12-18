@@ -27,8 +27,13 @@ function Bots.new(sim)
     local function choose(a,s,list,tick)
         local best,score=nil,math.huge
         for _,b in list do
-            if b==a then continue end
-            if b.id~=0 and b.egg then respite[b.i]=tick+540 end
+            if b==a or not sim.inside(sim.home(a.i),b.x,b.z) then continue end
+            if b.id~=0 and b.egg then
+                local training=sim.home(a.i)==sim.duel
+                respite[b.i]=tick+(if training then 840 else 540)
+                -- Leave the first escape to the learner, then give them time to hop.
+                if training and (b.hit==1 or b.age<3) then continue end
+            end
             if b.safe>0 then continue end
             local cost=distance(b.x-a.x,b.z-a.z)+.35*math.abs(b.y-a.y)
             if not b.egg and b.id~=0 and (respite[b.i] or 0)>tick then continue end
@@ -56,6 +61,11 @@ function Bots.new(sim)
             s={actor=a,egg=a.egg,nextTick=0,mode="seek",failures=0,kills=a.kills,cmd={x=0,z=0}}
             states[a.i]=s
         end
+        local home=sim.home(a.i)
+        local easy=home==sim.duel
+        if s.target and not sim.inside(home,s.target.x,s.target.z) then
+            s.mode,s.target,s.nextTick,s.charging="seek",nil,0,false
+        end
         if a.grace>0 and s.mode~="retreat" then retreat(s,a,tick) end
         if s.mode=="retreat" and tick<s.untilTick then return s.cmd end
         if tick<s.nextTick then return s.cmd end
@@ -76,7 +86,7 @@ function Bots.new(sim)
             s.cmd.tap=a.ground and a.hop==0
             return s.cmd
         end
-        local loot=world and world:target(a,tick)
+        local loot=not easy and world and world:target(a,tick)
         if loot and not (b and b.egg and distance(b.x-a.x,b.z-a.z)<20) then
             s.mode,s.target,s.charging="seek",nil,false
             s.cmd=steer(loot.x-a.x,loot.z-a.z)
@@ -86,11 +96,12 @@ function Bots.new(sim)
         end
         if not b then
             s.target,s.mode,s.charging=nil,"seek",false
-            s.cmd=steer(-a.x,-a.z)
+            s.cmd=steer(home.x+5*math.sin(tick/180)-a.x,home.z-5-a.z)
+            s.cmd.run=false
             return s.cmd
         end
         if b~=s.target or s.mode=="retreat" then
-            s.ready=tick+21+(a.i*5+tick)%13
+            s.ready=tick+(if easy then 90 else 21)+(a.i*5+tick)%13
             s.charging=false
         end
         s.target=b
@@ -107,6 +118,7 @@ function Bots.new(sim)
 
         -- Allow for inertia, then commit to one line so opponents can dodge.
         local lead=if d>7 then math.min(1.4,d/14) else math.clamp(.18+gap*.025,.2,.4)
+        if easy then lead*=.32 end
         local tx=dx+b.vx*lead-a.vx*.13
         local tz=dz+b.vz*lead-a.vz*.13
         local cmd=steer(tx,tz)
@@ -116,7 +128,7 @@ function Bots.new(sim)
         if aligned and clear and gap>3.5 and gap<9 and tick>=s.ready then
             s.mode,s.untilTick,s.kills="dive",tick+29,a.kills
             cmd.dive=true
-            cmd.use=a.power==2 and a.mana>=15
+            cmd.use=not easy and a.power==2 and a.mana>=15
             s.charging=false
             return cmd
         end
@@ -132,6 +144,7 @@ function Bots.new(sim)
         local opportunity=(a.power==1 and gap< -2 and d<13)
             or (a.power==3 and d>17 and d<31)
             or (a.power==0 and d>12 and gap<3)
+        if easy then cmd.run=false;return cmd end
         if tick>=s.ready and a.boost==0 and a.mana>=15 and not a.meteor then
             if s.charging and s.charging==a.power and a.mana>=35 then
                 cmd.charging=a.charge<1

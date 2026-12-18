@@ -121,7 +121,7 @@ if Run:IsStudio() then
 end
 local hint=panel(ui,0,84,408,38,"",15)
 hint.AnchorPoint=Vector2.new(.5,0)
-hint.Position=UDim2.new(.5,0,0,105)
+hint.Position=UDim2.new(.5,0,0,10)
 local names={[0]="Viento","Tornado","Meteorito","Dash"}
 local tones={[0]=green,Color3.fromHex("59FFF7"),Color3.fromHex("FF9862"),gold}
 -- Pixel silhouettes avoid missing font glyphs on gamepads and mobile.
@@ -154,6 +154,7 @@ local function notice(text,seconds)
     msg,untilTime=text,os.clock()+seconds
 end
 local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
+local guide,looked
 local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
@@ -181,13 +182,14 @@ local function hud(a,list)
         elseif step>0 then "Cargando   "..math.floor(a.charge*100).."%"
         elseif a.mana<Sim.fullCost then "Toque 15   ·   Alita +20"
         else "Toque 15   ·   Mantén 35"
+    local tip=guide(a,pad,os.clock()<untilTime,looked)
     if a.egg then
         hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",pad and "Palanca + A" or "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
         hint.Visible=true
     else
-        hint.Visible=os.clock()<untilTime
-        hint.Text=msg
+        hint.Visible=tip~=nil or os.clock()<untilTime
+        hint.Text=tip or msg
         hint.TextColor3=green
     end
 end
@@ -204,6 +206,7 @@ ring.Material=Enum.Material.Neon
 ring.Parent=workspace
 
 local lock=require(script.Parent.Targeting).new(ui,Sim.pads,Scene.bugs)
+guide=require(script.Parent.Guide)(Sim,Scene.bugs,lock)
 local latest,own
 local models={}
 local yaw,pitch,manual=0,.38,0
@@ -229,6 +232,7 @@ local function recenter()
     manual=os.clock()+1.5
 end
 local function rotate(dx,dy)
+    if dx~=0 or dy~=0 then looked=true end
     yaw+=dx
     pitch=math.clamp(pitch+dy,.1,1.15)
     center,anchoredYaw=nil,nil
@@ -364,8 +368,11 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
-            notice(if pad then "A · Aletea    LB · Fija    B · Picada    X · Poder" else "Espacio · Aletea    Tab · Fija    Shift · Picada    F · Poder",6)
         elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,casting=false,false,false end
+        if own and Sim.zone(a.x,a.z)==Sim.arena and own.z>120 then
+            lock.clear()
+            manual,center,anchoredYaw,yaw,pitch=0,nil,nil,0,.38
+        end
         if own and a.casts~=own.casts then cast.TimePosition=0;cast:Play() end
         if own and a.loot~=own.loot then
             chime.PlaybackSpeed=if a.prize==2 then 2.35 else 1.55

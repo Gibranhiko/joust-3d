@@ -105,3 +105,9 @@ La sexta ventana registró 39.7 FPS y p95 de 67.2 ms. Studio registró dos pérd
 Studio local, un cliente y tres bots en una copia temporal. Se forzó la transformación de los cuatro jinetes cada 7.5 s y se alternaron capturas y escapes. Dos ventanas seguidas de 30 s dieron 60.0 FPS y p95 de 18.3 ms en ambas. Se observaron la gota, la grieta y el brillo, y se registraron ambas salidas. Quedó pendiente revisar en detalle el instante de dispersión de los fragmentos y escuchar el sonido. La versión jugable no contiene la secuencia forzada.
 
 La malla del huevo y la gota se generan una vez y se clonan por jinete. El cliente reutiliza segmentos de grieta, fragmentos y emisores. Se usan los datos de edad y escapes existentes sin modificar la frecuencia de red.
+
+## Primer vuelo
+
+RBX-142 a RBX-151. Studio local, un cliente y tres bots. Un recorrido con entradas programadas en una copia temporal pasó junto a las catarinas, aterrizó a 4 y 8 studs, entró al portal y salió del combate. La ventana de 30 s dio 59.9 FPS y p95 de 18.6 ms. Tras corregir el terreno y la posición de las pistas, dos ventanas de 30 s en el inicio dieron 60.0 FPS y p95 de 18.3 ms. Con el último ajuste del instructor y el letrero se repitió la medición inicial durante 30 s con 60.0 FPS y p95 de 18.3 ms.
+
+Luau verificó protección, entrada al portal con predicción y límites de los bots. En dos escenarios de 120 s con jugador quieto, el duelo registró cinco derribos y tres escapes del jugador, y la arena siete derribos y cero escapes. Es una referencia para ajustar la presión. Quedan por evaluar el aprendizaje con principiantes, el mando físico y el rendimiento multicliente.

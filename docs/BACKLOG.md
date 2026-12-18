@@ -82,3 +82,18 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-139 · Grieta progresiva desde el segundo 4, temblor y brillo al cerrar la captura.
 - DONE RBX-140 · Distinguir escape y captura con sonido, fragmentos, humo y rebote del jinete.
 - DONE RBX-141 · Reutilizar efectos locales y medir la secuencia en Studio con objetivo de 60 FPS.
+
+## Primer vuelo
+
+[Recorrido](roblox/MVP.md#primer-vuelo) · [Pruebas](roblox/RENDIMIENTO.md#primer-vuelo)
+
+- DONE RBX-142 · Ampliar Isla Corona y conectar valle, jardín, parkour, duelo y arena.
+- DONE RBX-143 · Aparición segura y contactos limitados por territorio.
+- DONE RBX-144 · Una pista contextual por acción y dispositivo durante la sesión.
+- DONE RBX-145 · Ascenso opcional de plataformas y alitas.
+- DONE RBX-146 · Jardín de práctica con catarinas.
+- DONE RBX-147 · Rival de entrenamiento y combate territorial.
+- DONE RBX-148 · Portal de acceso directo a la arena.
+- DONE RBX-149 · Desvíos de exploración y diamante tras las cascadas.
+- DONE RBX-150 · Probar recorrido, territorios y rendimiento local a 60 FPS.
+- DONE RBX-151 · Rediseñar catarinas y animar seis patas en dos trípodes.

@@ -58,7 +58,7 @@ end
 local path={point(-.12,.86),point(.09,.65),point(-.2,.43),point(.06,.18),
     point(-.13,-.05),point(.21,-.32),point(-.1,-.55),point(.05,-.77)}
 
-function Shell.new(root,model,part)
+function Shell.new(root,model,part,sim)
     local shell=model(nil,"Cascarón")
     local function shape(mesh,color)
         if mesh then
@@ -102,7 +102,7 @@ function Shell.new(root,model,part)
         ground=a.ground
         local danger=false
         for _,other in list do
-            if other.i~=a.i and not other.egg and other.safe<=0
+            if other.i~=a.i and not other.egg and other.safe<=0 and sim.opponents(a,other)
                 and (other.x-a.x)^2+(other.z-a.z)^2+(other.y-a.y)^2<81 then
                 danger=true
                 break

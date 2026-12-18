@@ -2,7 +2,7 @@
 local Meadow={}
 Meadow.__index=Meadow
 function Meadow.new(sim)
-    local self=setmetatable({items={},untilTick={},goals={},mask=""},Meadow)
+    local self=setmetatable({sim=sim,items={},untilTick={},goals={},mask=""},Meadow)
     local function add(kind,x,y,z)
         table.insert(self.items,{kind=kind,x=x,y=y,z=z})
     end
@@ -23,7 +23,12 @@ function Meadow.new(sim)
         add("wing",p.x-3,p.y+1.3,p.z)
         add(if i==5 or i==8 or i>=11 then "gem" else "wing",p.x+3,p.y+1.3,p.z)
     end
-    for _,home in {{7,7},{-32,16},{40,13},{-11,-54},{21,67},{-66,-30}} do
+    for _,p in {{0,1.2,138},{0,1.2,132},{0,1.2,126},{-3,3,110},{3,7,90},{3,11,70},{1,15,50},
+        {-23,7,100},{-54,15,87},{-82,8,-44},{82,12,-54},{-5,2,-97}} do
+        add("wing",p[1],p[2],p[3])
+    end
+    add("gem",0,1.4,-116)
+    for _,home in {{0,118},{-32,112},{40,99},{7,7},{-32,16},{40,13},{-11,-54},{21,67},{-66,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
     end
     return self
@@ -41,6 +46,7 @@ function Meadow:target(a,tick)
     if not self.goals[a.i] or self.untilTick[self.goals[a.i]] or tick%30<6 then
         local best,score=nil,math.huge
         for i,p in self.items do
+            if not self.sim.inside(self.sim.home(a.i),p.x,p.z) then continue end
             if self.untilTick[i] or p.kind=="bug" or (not seek and i%8~=a.i) then continue end
             local d=(p.x-a.x)^2+(p.z-a.z)^2+2*(p.y-a.y)^2
             if d>4 and d<score then best,score=i,d end

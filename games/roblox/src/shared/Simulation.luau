@@ -3,7 +3,25 @@
 local Sim = {}
 local dt = 1/60
 Sim.dt = dt
-Sim.radius = 110
+Sim.radius = 165
+Sim.duel={x=0,z=0,r=29}
+Sim.arena={x=70,z=0,r=37}
+Sim.portal={x=10,z=132,r=3.4}
+function Sim.inside(zone,x,z)
+    return (x-zone.x)^2+(z-zone.z)^2<=zone.r^2
+end
+function Sim.zone(x,z)
+    if Sim.inside(Sim.duel,x,z) then return Sim.duel end
+    if Sim.inside(Sim.arena,x,z) then return Sim.arena end
+    return nil
+end
+function Sim.home(i)
+    return if i==2 then Sim.duel else Sim.arena
+end
+function Sim.opponents(a,b)
+    local zone=Sim.zone(a.x,a.z)
+    return zone~=nil and Sim.inside(zone,b.x,b.z)
+end
 Sim.normalCost,Sim.fullCost=15,35
 Sim.pads = {
     {x=-17,z=2,y=8,r=8},
@@ -11,7 +29,10 @@ Sim.pads = {
     {x=-5,z=-23,y=17,r=7},
     {x=-44,z=-17,y=10,r=10},{x=-68,z=2,y=16,r=9},{x=-52,z=29,y=8,r=11},
     {x=38,z=-36,y=8,r=10},{x=64,z=-11,y=15,r=10},{x=52,z=28,y=11,r=9},
-    {x=18,z=51,y=8,r=10},{x=-12,z=73,y=15,r=10},{x=8,z=-75,y=18,r=12},
+    {x=10,z=80,y=8,r=8},{x=-5,z=60,y=12,r=9},{x=8,z=-75,y=18,r=12},
+    {x=-4,z=99,y=4,r=8},{x=8,z=41,y=16,r=8},
+    {x=-44,z=96,y=10,r=9},{x=-65,z=78,y=17,r=9},
+    {x=93,z=-72,y=19,r=10},{x=-95,z=-65,y=14,r=10},
 }
 local function length(x,z)
     return math.sqrt(x*x+z*z)
@@ -27,13 +48,17 @@ function Sim.floor(x:number,y:number,z:number):number
     return h
 end
 -- Leave clear sky for takeoff, including after egg capture.
-local function spawnPoint(i)
-    local x=({0,21,0,-21})[i]
-    local z=({17,8,-13,13})[i]
-    return x,z,math.atan2(x,z)
+local function spawnPoint(i,id,zone)
+    if id and id~=0 then
+        local x=({0,-4,4,-8})[i]
+        if zone then return zone.x+x,zone.z+21,0 end
+        return x,144,0
+    end
+    local home=Sim.home(i)
+    return home.x+({-9,0,9,-9})[i],if i==4 then 10 else -10,math.pi
 end
 function Sim.new(i:number,id:number?)
-    local x,z,theta=spawnPoint(i)
+    local x,z,theta=spawnPoint(i,id)
     return {
         i=i,ack=0,id=id or 0,x=x,y=0,z=z,
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
@@ -68,6 +93,22 @@ local function integrate(a)
             end
         end
     end
+    -- Eggs stay in the fight that launched them. Free riders can leave at will.
+    local zone=if a.id==0 then Sim.home(a.i) elseif a.egg then Sim.zone(a.px,a.pz) else nil
+    if zone then
+        local x,z=a.x-zone.x,a.z-zone.z
+        local d=length(x,z)
+        if d>zone.r-.5 then
+            local k=(zone.r-.5)/d
+            a.x,a.z=zone.x+x*k,zone.z+z*k
+            local outward=math.max(0,(x*a.vx+z*a.vz)/(d*d))
+            a.vx,a.vz=a.vx-x*outward,a.vz-z*outward
+        end
+    elseif not a.egg and a.y<3 and Sim.inside(Sim.portal,a.x,a.z) then
+        a.x,a.z,a.yaw=spawnPoint(a.i,a.id,Sim.arena)
+        a.px,a.pz,a.safe=a.x,a.z,2
+        a.vx,a.vz=0,0
+    end
     local scale=math.max(1,length(a.x,a.z)/(Sim.radius-1.5))
     a.x/=scale
     a.z/=scale
@@ -81,7 +122,7 @@ local function integrate(a)
 end
 local function hatch(a,caught)
     if caught then
-        a.x,a.z,a.yaw=spawnPoint(a.i)
+        a.x,a.z,a.yaw=spawnPoint(a.i,a.id,Sim.zone(a.x,a.z))
         a.y=0
     else
         a.points+=5
@@ -184,7 +225,7 @@ function Sim.contact(top:Rider,low:Rider):string
     return if length(dx,dz)<=2.2 then 'bounce' else 'none'
 end
 local function duel(a,b)
-    if a.safe+b.safe+a.grace+b.grace>0 or a.egg or b.egg then return end
+    if not Sim.opponents(a,b) or a.safe+b.safe+a.grace+b.grace>0 or a.egg or b.egg then return end
     if a.y<b.y then a,b=b,a end
     local result=Sim.contact(a,b)
     if result=='none' then return end
@@ -224,7 +265,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         for _,b in list do
             local dx,dz=b.x-a.x,b.z-a.z
             local d=length(dx,dz)
-            if a==b or b.egg or b.safe+b.grace>0 or d>radius or math.abs(a.y-b.y)>4 then continue end
+            if a==b or not Sim.opponents(a,b) or b.egg or b.safe+b.grace>0 or d>radius or math.abs(a.y-b.y)>4 then continue end
             if Sim.floor(a.x,a.y,a.z)>b.y+.1 or Sim.floor(b.x,b.y,b.z)>a.y+.1 then continue end
             local k=38/math.max(.1,d)
             b.vx,b.vz,b.vy,b.grace=dx*k,dz*k,11,.28
@@ -234,7 +275,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
     for _,b in list do
         if not b.egg or b.age<1.5 or b.age>=5 then continue end
         for _,a in list do
-            if not a.egg and a.boost==0 and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
+            if not a.egg and Sim.opponents(a,b) and a.boost==0 and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
                 a.power,a.charge,a.strong=b.power,0,false
                 a.mana=math.min(100,a.mana+30)
                 a.points+=5
