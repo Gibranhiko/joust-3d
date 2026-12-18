@@ -31,7 +31,7 @@ El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisa
 
 ## Primer vuelo
 
-Isla Corona tiene radio 165, 18 plataformas, 94 pares de alas azules, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. No se guarda un perfil.
+Isla Corona tiene radio 165, 18 plataformas, 94 pares de alas azules, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
 
 - Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
 - El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan al entrar dentro de 3.4 studs del centro, desde tierra hasta 8 de altura. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
@@ -78,7 +78,7 @@ En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con p
 
 En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba como personaje propio y tres colores distintos para los rivales. Se comprobó que al cerrar un cliente el otro continúa con tres bots. Una ventana local registró un error de CoreGui en CreatorType y mostró temporalmente el aviso de traducción sobre la energía. Se desactivaron la ventana y la entrada del chat. El HUD quedó despejado en Play individual. Falta repetir con dos clientes y revisar el error de CoreGui.
 
-Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persistencia, vestidor, sincronización web, salas por código, música y publicación.
+Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, vestidor, sincronización web, salas por código, música y publicación.
 
 ## Cascarón y renacimiento
 
@@ -138,6 +138,26 @@ Al cierre de cada intervalo, el ping local registrado fue de 3–8 ms y Stats in
 
 ## Muestra del valle
 
-El tramo de aparición hasta la primera plataforma utiliza madera cálida, tejados rojos, manzanos y cerezos facetados. La plaza y el sendero ocre dejan el centro libre para ver las catarinas. El molino es una referencia visual estática. La decoración no bloquea al jinete. La primera plataforma conserva el disco jugable de radio 8 y altura 4. Revisar este tramo antes de ampliar el kit.
+El tramo de aparición hasta la primera plataforma utiliza madera cálida, tejados rojos, manzanos y cerezos facetados. La plaza y el sendero ocre dejan el centro libre para ver las catarinas. El molino es una referencia visual estática. La vegetación deja libre el paso. El cuerpo del molino sí tiene colisión. La primera plataforma conserva el disco jugable de radio 8 y altura 4. El resto de las plataformas usa copias de GardenPad escaladas según radio y giradas, con altura jugable intacta. Se reutilizan los manzanos, cerezos y matas en la periferia y junto a caminos continuos. La espuma se anima cerca de las cascadas.
 
-La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas se usan en 100 colocaciones. Para regenerar client/ValleyData.luau desde games/roblox ejecutar `blender --background ../../assets/blender/Valle.blend --python-exit-code 1 --python tools/export_valley.py`. Mantener los nombres de malla y los seis dígitos hexadecimales de cada material. Aplicar los modificadores antes de exportar. El cliente crea las plantillas una vez y utiliza el escenario básico si el dispositivo no admite la creación de mallas. [Mediciones](RENDIMIENTO.md#detalle-por-distancia-y-valle).
+La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 colocaciones de origen. Valley instancia el resto del kit al iniciar. Para regenerar client/ValleyData.luau desde games/roblox ejecutar `blender --background ../../assets/blender/Valle.blend --python-exit-code 1 --python tools/export_valley.py`. Mantener los nombres de malla y los seis dígitos hexadecimales de cada material. Aplicar los modificadores antes de exportar. El cliente crea las plantillas una vez y utiliza el escenario básico si el dispositivo no admite la creación de mallas. [Mediciones](RENDIMIENTO.md#detalle-por-distancia-y-valle).
+
+## Hogar y progreso
+
+Cada plaza humana dispone de un nido en el jardín. El jugador comienza ahí y vuelve con el portal verde. Una captura conserva la reaparición dentro de la zona de combate. Al descansar en su propio nido, el jinete se sienta y recupera el vuelo y los cinco usos. Descansar nunca otorga el multiplicador de diamante.
+
+| Nivel | Puntos históricos requeridos | Apariencia |
+|---|---:|---|
+| 1 | 0 | Ramitas |
+| 2 | 100 | Flores y cojín |
+| 3 | 500 | Casita con bandera |
+
+Al alcanzar el umbral se ilumina el nido. En casa, con la mejora disponible, mantener X o F durante un segundo construye un nivel. Soltar o salir cancela el avance. Cada mejora requiere otra pulsación. Se conservan todos los puntos. La clasificación usa únicamente lo ganado en la sesión. Sin plumas coleccionables, inventario ni menú.
+
+El letrero local muestra el progreso hacia la siguiente mejora. Los visitantes ven el nombre de su dueño. El color se asigna por plaza. El nido es decorativo y permite despegar en cualquier nivel. Se oculta a más de 85 studs. El servidor verifica propiedad, radio de 2.35 studs, contacto con el suelo y velocidad horizontal de hasta un stud por segundo. Tras 45 pasos quieto se llenan ambas barras. Se transmite la intención de mantener el botón con Flight y se cancela ante pérdida de foco o entrada obsoleta. El servidor valida 60 pasos de construcción.
+
+### Datos y pruebas locales
+
+Match usa Profiles por UserId. En Studio el perfil vive en la memoria del servidor local, incluso al reconectar dentro del mismo servidor. Detener la prueba lo elimina. En servidores publicados el adaptador usa DataStoreService con la colección EggboundHome_v1. No se han realizado escrituras en línea.
+
+UpdateAsync combina puntos de sesión con el total histórico. Mantiene el nivel mayor y un registro de las 12 sesiones más recientes para descontar los puntos ya reconocidos al reintentar. El guardado ocurre al entrar, tras mejorar, cada 45 segundos con cambios y al salir o cerrar. Los errores mantienen la partida activa, señalizan el guardado pendiente en casa y permiten reintentos limitados. Una interrupción prolongada puede perder progreso pendiente. Antes de publicar, probar en una experiencia de prueba autorizada, con salida y regreso desde otro servidor. Comprobar que el total se conserva y la clasificación empieza en cero.

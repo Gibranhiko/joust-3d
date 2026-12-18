@@ -22,7 +22,7 @@ Resultados y método en [MVP](roblox/MVP.md#respuesta-de-los-controles). Ahora t
 - CONDICIONAL RBX-112 · P1 · Si hay fotogramas lentos, localizar el coste dominante en cliente o servidor. Comparar animación de jinetes, escena, sombras y simulación. Optimizar solo lo medido y repetir RBX-109. Registrar diferencia del p95 y verificar que se distinguen poderes, huevos y aterrizajes.
 - ACTIVE RBX-113 · P2 · Repetir la prueba tras los cambios y comparar con la referencia. Objetivos orientativos de 60 FPS en el equipo actual y 30 FPS en un dispositivo modesto. Si solo se dispone de Studio, dejar pendiente la prueba en hardware real. Confirmar con dos clientes que un mismo derribo, captura y desconexión producen resultados coherentes.
 
-Después de validar el vuelo, decidir si entran la asistencia suave, el guardado Roblox y los coleccionables. Sin publicación ni cobros en este incremento.
+La asistencia de picada, las recompensas y los perfiles figuran en los incrementos siguientes.
 
 ## Identidad visual de Isla Corona
 
@@ -36,7 +36,7 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 
 ## Poderes y exploración
 
-[Reglas y alcance](roblox/MVP.md#exploración). Mantener una partida sin reloj y cuatro jinetes. Sin guardado, tienda ni publicación.
+[Reglas y alcance](roblox/MVP.md#exploración). Mantener una partida sin reloj y cuatro jinetes. El guardado se incorpora en fase D. Tienda y publicación fuera del MVP local.
 
 ### A · Energía y carga
 
@@ -110,12 +110,12 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-157 · Validar transiciones y comparar el mismo recorrido en Studio.
 - DONE RBX-158 · Definir paleta, formas y muestra del valle.
 - DONE RBX-159 · Kit reutilizable de Blender para la muestra.
-- TODO RBX-160 · Extender el diseño de la plataforma piloto a las demás islas.
-- TODO RBX-161 · Extender terreno y caminos fuera del tramo inicial.
-- TODO RBX-162 · Completar valle y jardín tras revisar la muestra.
+- DONE RBX-160 · Extender el diseño de la plataforma piloto a las demás islas.
+- DONE RBX-161 · Extender terreno y caminos fuera del tramo inicial.
+- DONE RBX-162 · Completar valle y jardín tras revisar la muestra.
 - TODO RBX-163 · Ruinas, campo de duelo y coliseo.
-- TODO RBX-164 · Agua, cascadas y atmósfera.
-- TODO RBX-165 · Auditoría visual y de rendimiento del mapa completo.
+- DONE RBX-164 · Agua, cascadas y atmósfera.
+- DONE RBX-165 · Auditoría visual y de rendimiento del mapa completo.
 
 ## Controles directos
 
@@ -147,9 +147,16 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-190 · Rutas de parkour y coleccionables.
 - DONE RBX-191 · Medir recorridos, densidad y rendimiento.
 
-## Fase D pendiente de validación
+## Fase D · Hogar y progreso
 
-- TODO RBX-180 · Plumas coleccionables al introducir los nidos.
-- TODO RBX-181 · Contador de plumas y recogida en fase D.
-- TODO RBX-184 · Nido personal con mejoras visuales por plumas.
-- TODO RBX-185 · Persistencia de plumas y nido con DataStore.
+[Diseño y validación](roblox/MVP.md#hogar-y-progreso)
+
+- DONE RBX-185 · Guardar puntos históricos y nivel construido. Clasificación por sesión.
+- DONE RBX-184 · Espacio personal con nombre y color, inicio de sesión y descanso. Conservar reaparición en combate.
+- DONE RBX-193 · Tres apariencias, mejora al mantener X o F y celebración. Sin gasto de puntos.
+- DONE RBX-194 · Probar recuperación, construcción, aislamiento por plaza, reconexión y rendimiento con el mapa renovado.
+- CANCELLED RBX-180 y RBX-181 · Se descartan la moneda de plumas y su contador. Se reutilizan los puntos.
+
+- TODO RBX-195 · Con autorización para publicar en una experiencia de prueba, verificar DataStore entre servidores y medir en dispositivos separados.
+
+El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción libre, el coliseo monumental y las ruinas detalladas.

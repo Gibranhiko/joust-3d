@@ -5,6 +5,15 @@ local Sim = require(ReplicatedStorage.Eggbound.Simulation)
 local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
 Players.CharacterAutoLoads = false
+local store
+if not RunService:IsStudio() and game.GameId~=0 then
+    store=game:GetService("DataStoreService"):GetDataStore("EggboundHome_v1")
+end
+local function token()
+    return game:GetService("HttpService"):GenerateGUID(false)
+end
+local loadProfile,closeProfile,shutdown=require(script.Parent.Profiles).start(store,token,task,warn)
+game:BindToClose(shutdown)
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Flight"
@@ -19,6 +28,7 @@ local function enter(player)
     for i,a in actors do
         if a.id==0 then
             actors[i]=Sim.new(i,id)
+            loadProfile(actors[i])
             controls[id]=neutral()
             last[id]=os.clock()
             budgets[id]=6
@@ -31,14 +41,17 @@ Players.PlayerAdded:Connect(enter)
 Players.PlayerRemoving:Connect(function(player)
     local id=player.UserId
     for i,a in actors do
-        if a.id==id then actors[i]=Sim.new(i,0) end
+        if a.id==id then
+            closeProfile(a)
+            actors[i]=Sim.new(i,0)
+        end
     end
     controls[id],last[id],budgets[id]=nil,nil,nil
 end)
 for _,player in Players:GetPlayers() do enter(player) end
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
-remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,build)
     local id=player.UserId
     local state=controls[id]
     if not state or budgets[id]<1 then return end
@@ -51,6 +64,7 @@ remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
     state.hold=hold==true
     state.dive=dive==true
     state.run=run==true
+    state.build=build==true
     state.use=state.use or use==true
     last[id]=os.clock()
 end)
@@ -61,7 +75,7 @@ RunService.Heartbeat:Connect(function(dt)
     local now=os.clock()
     for id,input in controls do
         budgets[id]=math.min(6,budgets[id]+dt*45)
-        if now-last[id]>.35 and (input.run or input.hold or input.dive or input.x~=0 or input.z~=0) then
+        if now-last[id]>.35 and (input.build or input.run or input.hold or input.dive or input.x~=0 or input.z~=0) then
             controls[id]=neutral()
         end
     end

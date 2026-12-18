@@ -157,6 +157,7 @@ local function notice(text,seconds)
 end
 local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
 local guide,looked
+local buildKey,sentBuild=nil,false
 local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
@@ -176,7 +177,17 @@ local function hud(a,list)
         elseif a.power==2 and a.ground then "Despega para usar Meteorito"
         elseif a.primed then "Siguiente uso potenciado"
         else ({[0]="Salto diagonal","Sube de golpe","Cae con fuerza","Impulso hacia delante"})[a.power]
-    local tip=guide(a,pad,os.clock()<untilTime,looked)
+    local busy=os.clock()<untilTime
+    local tip=guide(a,pad,busy,looked)
+    if Sim.atHome(a) then
+        if Sim.canBuild(a) and (a.building>0 or not busy) then
+            local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
+            tip="Mantén "..button.."  ·  Mejorar nido"..progress
+            title.Text="Mejorar nido   ·   "..button
+        elseif a.savePending and not busy then
+            tip="Guardado pendiente"
+        end
+    end
     if a.egg then
         hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",pad and "Palanca + A" or "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
@@ -241,6 +252,7 @@ local function rotate(dx,dy)
 end
 local function clear()
     aim.clear()
+    buildKey=nil
     diveTap=false
     stopDrag()
     table.clear(down)
@@ -267,7 +279,8 @@ local function press(k)
     if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
     local a=shown or own
     if (k==key.F or k==key.ButtonX) and a and not a.egg then
-        if a.power==2 and a.ground then notice("Despega para usar Meteorito",1)
+        if Sim.canBuild(a) then buildKey=k
+        elseif a.power==2 and a.ground then notice("Despega para usar Meteorito",1)
         elseif a.mana<Sim.cost then notice("Recoge un par de alas azules",1)
         else use=true end
     end
@@ -279,6 +292,7 @@ end
 
 local function release(k)
     down[k]=nil
+    if buildKey==k then buildKey=nil end
 end
 
 -- Claim only flight controls, ahead of Roblox's default character actions.
@@ -382,7 +396,19 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)
         elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3)
         elseif own and own.egg and not a.egg then notice("¡Otra vez al vuelo!",1.2) end
+        if own and a.nest>own.nest and own.building>0 then
+            notice(if a.nest==3 then "¡Tu casita está lista!" else "¡Nido mejorado!",1.8)
+            for i=1,3 do
+                task.delay((i-1)*.13,function()
+                    chime.PlaybackSpeed=1.38*1.26^(i-1)
+                    chime:Play()
+                end)
+            end
+        elseif own and a.history+a.points>=100 and Sim.unlocked(a) and not Sim.unlocked(own) then
+            notice("¡Puedes mejorar tu nido en el jardín!",2)
+        end
         Scene.sync(tick,mask,a)
+        Scene.nests(list,a)
         own=a
         latest=list
         hud(a,list)
@@ -409,6 +435,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         move,diving=aim.step(shown or own,latest,move,downDive==true,tap,now)
     end
     diveTap=false
+    if buildKey and not Sim.canBuild(shown or own) then buildKey=nil end
+    local building=buildKey~=nil
     local input={
         x=move.X,z=move.Z,tap=tap,use=use,
         hold=not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,
@@ -417,8 +445,9 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     }
     local view,seq,stepped=predict(own,input,dt)
     shown=view
-    if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving) then
-        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq)
+    if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
+        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building)
+        sentBuild=building
         sentDive=diving
         lastSend=now
         tap,use=false,false

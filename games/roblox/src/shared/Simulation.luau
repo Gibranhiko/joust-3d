@@ -78,12 +78,15 @@ function Sim.floor(x:number,y:number,z:number):number
     if y>=mill.y-.01 and (x-mill.x)^2+(z-mill.z)^2<mill.r^2 then h=mill.y end
     return h
 end
+Sim.nests={{x=0,z=144},{x=-9,z=151},{x=9,z=151},{x=18,z=149}}
+Sim.threshold={100,500}
 -- Leave clear sky for takeoff, including after egg capture.
 local function spawnPoint(i,id,zone)
     if id and id~=0 then
         local x=({0,-4,4,-8})[i]
         if zone then return zone.x+x,zone.z+21,0 end
-        return x,144,0
+        local nest=Sim.nests[i]
+        return nest.x,nest.z,0
     end
     local home=Sim.home(i)
     return home.x+({-9,0,9,-9})[i],if i==4 then 10 else -10,math.pi
@@ -93,6 +96,7 @@ function Sim.new(i:number,id:number?)
     return {
         i=i,ack=0,id=id or 0,x=x,y=0,z=z,
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
+        history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
@@ -100,7 +104,38 @@ function Sim.new(i:number,id:number?)
     }
 end
 export type Rider=typeof(Sim.new(1,0))
-export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?}
+export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,build:boolean?}
+function Sim.atHome(a:Rider):boolean
+    local n=Sim.nests[a.i]
+    return a.id~=0 and not a.egg and a.ground and a.y<.1
+        and (n.x-a.x)^2+(n.z-a.z)^2<=2.35^2
+end
+function Sim.unlocked(a:Rider):boolean
+    local price=Sim.threshold[a.nest]
+    return price~=nil and a.history+a.points>=price
+end
+function Sim.canBuild(a:Rider):boolean
+    return Sim.atHome(a) and Sim.unlocked(a)
+end
+local function restAtHome(a:Rider,input:Input)
+    if not input.build then a.needsRelease=false end
+    if not Sim.atHome(a) or a.vx*a.vx+a.vz*a.vz>1 or a.boost>0 then
+        a.rest,a.building=0,0
+        return
+    end
+    a.rest=math.min(45,a.rest+1)
+    if a.rest==45 then a.energy,a.mana=100,100 end
+    if not input.build or a.needsRelease or not Sim.unlocked(a) then
+        a.building=0
+        return
+    end
+    a.building+=1
+    if a.building>=60 then
+        a.nest+=1
+        a.building,a.needsRelease=0,true
+    end
+end
+
 local function collide(a,p,old,ht,depth)
     if old>=p.y-.01 or a.y+ht<=p.y-depth then return end
     local dx,dz=a.x-p.x,a.z-p.z
@@ -196,7 +231,7 @@ local function move(a,input,preview)
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
     a.pulse=false
-    if input.use and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.cost
+    if input.use and not input.build and not Sim.canBuild(a) and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.cost
         and not (a.power==2 and a.ground) then
         a.strong,a.primed=a.primed,false
         a.mana-=Sim.cost
@@ -289,6 +324,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
     for _,a in list do
         local input=inputs[a.id] or bot(a,list,tick,world)
         move(a,input,false)
+        if a.id~=0 then restAtHome(a,input) end
         input.tap,input.use=false,false
     end
     for i,a in list do

@@ -77,6 +77,7 @@ function Scene.build()
     Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
     cliffs,Scene.portals=buildEnvironment(root,Sim,part,disc,model,floating,trees)
     waterfall.parts=cliffs
+    Scene.nests=require(script.Parent.Nests)(root,Sim,model,part,disc)
     indexTrees()
 end
 local function fade(group,hide,dt)
@@ -134,7 +135,7 @@ function Scene.rider(i,localSlot)
     local fx=Effects.new(root,part)
     local prevEgg,prevBeat,beatTime=nil,0,-1
     local pos,yaw,escapes
-    local scale=1
+    local scale,sit=1,0
     local level,last,posed=nil,0,false
     local function update(a,dt,now,list,observer,targeted)
         gold.Enabled=a.primed and not a.egg
@@ -195,14 +196,15 @@ function Scene.rider(i,localSlot)
             local walk=if a.ground then math.min(1,speed/4) else 0
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
             local flinch=math.clamp((a.bump-.94)/.26,0,1)
-            local body=base*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
+            sit+=((if a.ground and speed<1 and a.rest>10 then 1 else 0)-sit)*(1-math.exp(-dt*9))
+            local body=base*CF(0,-sit*.16,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
             groups.Body:PivotTo(body)
             groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0))
             local flap=if now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)
             for _,side in {-1,1} do
                 local suffix=if side==1 then "R" else "L"
                 groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap)*CF(-side*.9*scale,-1.38*scale,0))
-                groups["Foot"..suffix]:PivotTo(base*CF(0,.29*math.max(0,side*stride),side*.3*stride))
+                groups["Foot"..suffix]:PivotTo(base*CF(0,.29*math.max(0,side*stride),side*.3*stride-.32*sit))
             end
             if not hero then bird.WorldPivot=base;posed=true end
         end

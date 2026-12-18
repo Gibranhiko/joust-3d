@@ -57,7 +57,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     box(root,0,-10,0,700,1,700,"42CDE1")
     island(0,0,0,Sim.radius)
     for _,p in Sim.pads do
-        if p~=valley then island(p.x,p.y,p.z,p.r) end
+        if not valley then island(p.x,p.y,p.z,p.r) end
     end
 
     -- Distant cloud banks and little keeps beyond the playable rim.
@@ -172,6 +172,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         local x,z=math.sin(a)*124,math.cos(a)*124
         if math.abs(x)<18 or (valley and z>95 and math.abs(x)<42) then continue end
         disc(root,x,.018,z,10,.022,if i%2==0 then "8BDD61" else "66C56B").CastShadow=false
+        if valley then continue end
         local grove=model(root,"Jardín")
         box(grove,x,2,z,1,4,1,"915242",a,.13)
         tuft(grove,x,5,z,3,if i%3==0 then "FF8191" else "21AB82")
@@ -194,6 +195,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         box(crag,x,h/2,z,3.4,h,3.2,"51405F",a,.14)
         box(crag,x-.16,h*.82,z,3.46,.28,3.27,"FF773C",a,.14).Material=Enum.Material.Neon
         table.insert(trees,{center=V(x,h/2,z),parts=crag:GetChildren()})
+        if valley then continue end
         local tree=model(root,"Cerezo")
         x,z=-71+math.sin(a)*27,-5+math.cos(a)*27
         box(tree,x,2,z,.8,4,.8,"844651",a,.15)
@@ -213,16 +215,26 @@ return function(root,Sim,part,disc,model,floating,trees)
             table.insert(trees,{center=V(x,4,z),parts=palm:GetChildren()})
         end
     end
+    -- A shared edge at each joint keeps the path continuous around turns.
+    local function path(ax,az,bx,bz,w)
+        local angle=math.atan2(bx-ax,bz-az)
+        local d=math.sqrt((bx-ax)^2+(bz-az)^2)
+        box(root,(ax+bx)/2,.048,(az+bz)/2,w,.018,d+.12,"F9C875",angle).CastShadow=false
+        disc(root,bx,.049,bz,w*.5,.02,"F9C875").CastShadow=false
+    end
     for side=-1,1,2 do
-        for i=1,13 do
-            local x=side*(5+i*5)
-            local z=4.8*math.sin(i*.34)
-            box(root,x,.046,z,5.9,.015,3.2,"FFD17A",-side*.32*math.cos(i*.34)).CastShadow=false
+        for i=1,14 do
+            path(side*(i-1)*5,4.8*math.sin((i-1)*.34),side*i*5,4.8*math.sin(i*.34),3.6)
         end
     end
     for i=1,9 do
-        local x=(i-5)*10
-        disc(root,x,.034,-93+math.abs(x)*.23,6,.02,"45CEE0").CastShadow=false
+        local x=(i-5)*9
+        local z=-93+math.abs(x)*.23
+        disc(root,x,.034,z,7,.02,"36BDC7").CastShadow=false
+        disc(root,x,.051,z,5.9,.016,"54E2E3").CastShadow=false
+        for k=-1,1 do
+            box(root,x+k*2,.082,z+3*math.cos(i*k+1),1.6,.03,.18,"D2FFF1",k*.3).CastShadow=false
+        end
     end
     -- Broken bands of grass and a winding trail, below the landing indicator.
     for i=1,16 do
@@ -231,11 +243,11 @@ return function(root,Sim,part,disc,model,floating,trees)
         disc(root,math.sin(a)*d,.022,math.cos(a)*d,rng:NextNumber(5,8),.01,
             if i%2==0 then "67C763" else "88DB67").CastShadow=false
     end
-    for i=-11,23 do
+    for i=-11,22 do
         local z=34-i*5.4
         local x=math.sin(z*.14)*4
         local angle=math.atan(.56*math.cos(z*.14))
-        box(root,x,.048,z,4.9,.015,6.6,"FFD17A",angle).CastShadow=false
+        path(x,z,math.sin((z-5.4)*.14)*4,z-5.4,4.9)
         for side=-1,1,2 do
             local p=box(root,x+side*3.2,.065,z,1.2,.05,.64,"FFE39A",angle+.25)
             p.CastShadow=false
@@ -269,6 +281,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         tuft(root,x-.34,.21,z+.32,.17,"FFF6C2")
     end
 
+    local foam={}
     local falls=model(root,"Cascadas")
     for i=-4,4 do
         local h=16-math.abs(i)*2+rng:NextNumber(-1,1)
@@ -285,7 +298,9 @@ return function(root,Sim,part,disc,model,floating,trees)
             local u=x+j*1.23
             box(falls,u,h*.5,-102,1.27,h,2.7,if j%2==0 then "3DDCFF" else "40C6F1")
             box(falls,u-.36,h*.5,-100.6,.13,h,.1,"A8FAFF").CastShadow=false
-            tuft(falls,u,.38,-100,.95,"EAFFFF")
+            local crest=tuft(falls,u,.38,-100,.95,"EAFFFF")
+            table.insert(foam,{part=crest,base=crest.CFrame})
+            tuft(falls,u+.45,.18,-99.25,.58,"B6FFFB")
         end
         local lip=box(falls,x,11,-100.32,5.8,.1,.1,"FFFFFF")
         lip.Transparency=1
@@ -302,6 +317,11 @@ return function(root,Sim,part,disc,model,floating,trees)
         spray.Parent=lip
     end
     return falls:GetChildren(),function(pos,now)
+        if pos.Z< -55 and math.abs(pos.X)<55 then
+            for k,w in foam do
+                w.part.CFrame=w.base*C(0,.22*math.sin(k*3+now*5),.23*math.cos(now*4+k))
+            end
+        end
         for _,gate in gates do
             local d=(gate.base.Position-pos).Magnitude
             local on=d<55

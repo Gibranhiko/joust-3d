@@ -161,6 +161,7 @@ print("Burst prediction stays at 60 steps/s across 30-240 FPS")
 local Meadow=require('../src/shared/Meadow')
 for power=0,3 do
     local hero=Sim.new(1,1)
+    hero.z=120 -- no passive refill away from the nest
     hero.power=power
     hero.primed=true
     local cmd={x=0,z=0}
@@ -341,3 +342,77 @@ for i,p in field.items do
 end
 assert(counts.bug==18 and counts.wing==94 and counts.gem==11)
 print("Garden, bump immunity, eggs and route inventory OK")
+
+-- A power press outside an eligible home must keep its normal meaning.
+local resident=Sim.new(1,11)
+resident.mana,resident.energy=0,0
+local build={x=0,z=0,build=true}
+local function atNest(command,frames)
+    for t=1,frames do Sim.step({resident},{[11]=command},t) end
+end
+atNest(idle,45)
+assert(resident.mana==100 and resident.energy==100 and not resident.primed)
+resident.history,resident.points=90,9
+atNest(build,60)
+assert(resident.nest==1 and not Sim.canBuild(resident))
+resident.points=10
+atNest(build,59)
+assert(resident.building==59 and resident.casts==0)
+atNest(idle,1)
+assert(resident.building==0)
+atNest(build,60)
+assert(resident.nest==2 and resident.points==10 and not Sim.canBuild(resident))
+resident.points=410
+atNest(build,65)
+assert(resident.nest==2)
+atNest(idle,1)
+atNest(build,25)
+resident.x,resident.z=Sim.nests[2].x,Sim.nests[2].z
+resident.mana=0
+atNest(build,70)
+assert(resident.nest==2 and resident.mana==0 and resident.building==0)
+resident.x,resident.z=Sim.nests[1].x,Sim.nests[1].z
+atNest(idle,1)
+atNest(build,60)
+assert(resident.nest==3 and resident.points==410 and resident.history==90)
+atNest({x=0,z=0,use=true},1)
+assert(resident.casts==1 and resident.mana==80)
+local Profiles=require("../src/server/Profiles")
+local record=Profiles.merge(nil,"one",100,2)
+record=Profiles.merge(record,"two",50,1)
+record=Profiles.merge(record,"one",100,2)
+assert(record.total==150 and record.level==2)
+record=Profiles.merge(record,"two",400,3)
+assert(record.total==500 and record.level==3)
+assert(not pcall(Profiles.merge,{version=2},"old",10,1))
+print("Home recovery, thresholds, cancellation, ownership, hold and profile retries OK")
+
+-- Simulate a save that reached storage but lost its reply. A reconnect uses a new slot.
+local writes,attempts={},0
+local fakeStore={}
+function fakeStore:UpdateAsync(key,update)
+    writes[key]=update(writes[key])
+    attempts+=1
+    if attempts==2 then error("response lost") end
+    return writes[key]
+end
+local sessions,errors=0,0
+local scheduler={spawn=function(fn,...) fn(...) end,wait=function() return false end}
+local join,leave,shutdown=Profiles.start(fakeStore,function()
+    sessions+=1
+    return tostring(sessions)
+end,scheduler,function() errors+=1 end)
+local firstOwner=Sim.new(1,12)
+join(firstOwner)
+firstOwner.points,firstOwner.nest=120,2
+leave(firstOwner)
+local returning=Sim.new(3,12)
+join(returning)
+assert(returning.history==120 and returning.points==0 and returning.nest==2 and errors==1)
+local neighbor=Sim.new(1,13)
+join(neighbor)
+assert(neighbor.history==0 and neighbor.nest==1)
+returning.points=10
+shutdown()
+assert(writes.user_12.total==130 and writes.user_13.total==0)
+print("Reconnect, retry, second owner and shutdown save OK")
