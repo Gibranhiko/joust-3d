@@ -33,5 +33,29 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-116 · P0 · Aleteo, carrera, vuelo, picada, derribo, huevo, captura y pérdida de poder con efectos locales.
 - DONE RBX-117 · P0 · Diferenciar Tornado, Meteorito y Dash por silueta y movimiento. Limpiar rastros al cambiar de estado.
 - DONE RBX-118 · P1 · Brisa, Brasa y Chispa desde Blender, Alba con paleta propia. Nueve mallas compartidas verificadas en Studio. Revisar permisos antes de publicar.
-- TODO RBX-119 · P1 · HUD e iconos de poderes.
-- TODO RBX-120 · P0 · Revalidar el conjunto tras el cambio de mallas y HUD en dos clientes y hardware modesto.
+
+## Poderes y exploración
+
+[Reglas y alcance](roblox/MVP.md#exploración). Mantener una partida sin reloj y cuatro jinetes. Sin guardado, tienda ni publicación.
+
+### A · Energía y carga
+
+- DONE RBX-121 · P0 · Viento inicial, reserva de poder separada, 100 máximo, 15 por uso y regeneración de emergencia hasta 15. Sin esperas salvo la propia animación.
+- DONE RBX-122 · P0 · Pulsar y soltar F/X. Un segundo de carga cuesta 35 y mejora cada habilidad. Validar coste, duración y alcance en servidor.
+- DONE RBX-123 · P0 · Alitas +20, captura +30, diamantes restauran ambas barras. Reaparición y recogida única compartida.
+- DONE RBX-119 · P0 · HUD superior con iconos, dos barras y progreso de carga. Mantener despejada la zona de caída.
+
+### B · Territorio
+
+- DONE RBX-124 · P0 · Radio 110, doce plataformas, rutas terrestres y aéreas. Mantener los cuatro despegues libres.
+- DONE RBX-125 · P1 · Plaza, bosque, cascadas, zona volcánica y playa diferenciados con color y referencias visibles desde el aire.
+
+### C · Vida y respuesta
+
+- DONE RBX-126 · P1 · Doce catarinas en grupos. Caminan, solo se derrotan al caer encima, dan rebote y alita o diamante ocasional. Sin daño por roce ni bajas de área.
+- DONE RBX-127 · P1 · Bots alternan exploración, recarga, combate y persecución de huevos.
+- DONE RBX-128 · P1 · Señales visuales y sonoras de carga, disparo y recompensa sin subir assets.
+
+### D · Validación
+
+- ACTIVE RBX-120 · P0 · Reglas y carga verificadas. Studio registró 59.9 y 31.5 FPS en dos ventanas de 30 s de Eggbound-Explora. Falta aislar la caída, repetir con foco constante y validar con dos clientes y un dispositivo modesto. Objetivo local de 60 FPS.

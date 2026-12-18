@@ -34,9 +34,52 @@ local ui=Instance.new("ScreenGui")
 ui.Name="Eggbound"
 ui.ResetOnSpawn=false
 ui.Parent=player:WaitForChild("PlayerGui")
-local power=panel(ui,16,12,214,63,"",15)
-local energy=panel(ui,26,65,194,5,"",10)
-energy.BackgroundColor3=green
+local power=panel(ui,14,10,237,90,"",14)
+local title=panel(power,36,4,161,23,"",15)
+title.BackgroundTransparency=1
+title.TextXAlignment=Enum.TextXAlignment.Left
+local function gauge(y,label,color)
+    local caption=panel(power,10,y,53,16,label,11)
+    caption.BackgroundTransparency=1
+    caption.TextXAlignment=Enum.TextXAlignment.Left
+    local rail=panel(power,59,y+4,133,8,"",10)
+    rail.BackgroundColor3=Color3.fromHex("42546B")
+    local bar=panel(rail,0,0,133,8,"",10)
+    bar.BackgroundColor3=color
+    bar.BackgroundTransparency=0
+    local value=panel(power,194,y,36,16,"",12)
+    value.BackgroundTransparency=1
+    value.TextColor3=color
+    return function(amount)
+        bar.Size=UDim2.fromScale(math.clamp(amount/100,0,1),1)
+        value.Text=tostring(math.floor(amount))
+    end
+end
+local flight=gauge(29,"VUELO",green)
+local reserve=gauge(47,"PODER",Color3.fromHex("68CFFF"))
+local detail=panel(power,9,65,219,19,"",12)
+detail.BackgroundTransparency=1
+detail.TextColor3=gold
+local dots={}
+for i=1,12 do
+    local angle=i*math.pi/6
+    dots[i]=panel(power,211+10*math.sin(angle),13-10*math.cos(angle),4,4,"",10)
+    dots[i].BackgroundTransparency=0
+    dots[i].BackgroundColor3=Color3.fromHex("43546C")
+end
+local function sound(file,speed,volume)
+    local voice=Instance.new("Sound")
+    voice.SoundId="rbxasset://sounds/"..file
+    voice.PlaybackSpeed=speed
+    voice.Volume=volume
+    voice.Parent=ui
+    return voice
+end
+local rise=sound("volume_slider.ogg",1,.13)
+local ready=sound("volume_slider.ogg",2,.38)
+local chime=sound("volume_slider.ogg",1.55,.32)
+local cast=sound("action_jump.mp3",1.7,.22)
+local lastStep=0
 local score=panel(ui,-181,12,165,42,"",17)
 score.TextColor3=gold
 -- Studio only. Measure the active play window without opening the profiler.
@@ -76,26 +119,68 @@ if Run:IsStudio() then
         end)
     end)
 end
-local hint=panel(ui,0,84,350,38,"",15)
+local hint=panel(ui,0,84,408,38,"",15)
 hint.AnchorPoint=Vector2.new(.5,0)
-hint.Position=UDim2.new(.5,0,0,84)
-local names={"Tornado","Meteorito","Dash"}
+hint.Position=UDim2.new(.5,0,0,105)
+local names={[0]="Viento","Tornado","Meteorito","Dash"}
+local tones={[0]=green,Color3.fromHex("59FFF7"),Color3.fromHex("FF9862"),gold}
+-- Pixel silhouettes avoid missing font glyphs on gamepads and mobile.
+local shapes={
+    [0]={"00110","00001","11110","00001","01110"},
+    {"11111","01111","11110","00110","00100"},
+    {"10001","10110","11111","11111","01110"},
+    {"00111","01110","11111","00110","01100"},
+}
+local icons={}
+for id,rows in shapes do
+    local icon=panel(power,11,8,15,15,"",10)
+    icon.BackgroundTransparency=1
+    icons[id]=icon
+    for y,row in rows do
+        for x=1,5 do
+            if row:sub(x,x)=="1" then
+                local pixel=Instance.new("Frame")
+                pixel.BorderSizePixel=0
+                pixel.Size=UDim2.fromOffset(3,3)
+                pixel.Position=UDim2.fromOffset(3*(x-1),3*(y-1))
+                pixel.BackgroundColor3=tones[id]
+                pixel.Parent=icon
+            end
+        end
+    end
+end
 local msg,untilTime="",0
 local function notice(text,seconds)
     msg,untilTime=text,os.clock()+seconds
 end
-local pad=User.GamepadEnabled
+local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
 local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
     score.Text=string.format("#%d    •    %d pts",rank,a.points)
-    energy.Size=UDim2.fromOffset(194*a.energy/100,5)
-    energy.BackgroundColor3=if a.energy<25 then gold else green
-    local state=if a.boost>0 or a.meteor then "En uso" elseif a.cooldown>0 then string.format("%.1f s",a.cooldown) elseif a.power==2 and a.ground then "En el aire" else (pad and "X" or "F")
-    local title=if a.power==0 then "Atrapa un huevo" else names[a.power].."  ·  "..state
-    power.Text=title.."\nEnergía  "..math.floor(a.energy).."%"
     power.Visible=not a.egg
-    energy.Visible=not a.egg
+    flight(a.energy)
+    reserve(a.mana)
+    local button=if pad then "X" else "F"
+    for id,icon in icons do icon.Visible=id==a.power end
+    title.Text=names[a.power].."   ·   "..button
+    title.TextColor3=tones[a.power]
+    local step=math.min(12,math.floor(a.charge*12))
+    if step~=lastStep then
+        if step==12 then ready.TimePosition=0;ready:Play()
+        elseif step>lastStep and step%3==0 then
+            rise.PlaybackSpeed=.78+step*.09
+            rise.TimePosition=0;rise:Play()
+        end
+        for i,dot in dots do dot.BackgroundColor3=if i<=step then gold else Color3.fromHex("43546C") end
+        lastStep=step
+    end
+    detail.Text=if a.mana<Sim.normalCost then "Busca alitas   +20"
+        elseif a.power==2 and a.ground then "Despega antes de soltar"
+        elseif step==12 then "¡Suelta!   ·   35"
+        elseif step>0 then "Cargando   "..math.floor(a.charge*100).."%"
+        elseif a.mana<Sim.fullCost then "Toque 15   ·   Alita +20"
+        else "Toque 15   ·   Mantén 35"
     if a.egg then
         hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",pad and "Palanca + A" or "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
@@ -123,6 +208,7 @@ local models={}
 local yaw,pitch,manual=0,.38,0
 local anchoredYaw,center,focus
 local tap,use,shiftRun,drag=false,false,false,false
+local casting=false
 local lastPointer
 local tilt=0
 local function stopDrag()
@@ -147,6 +233,7 @@ local function rotate(dx,dy)
 end
 local function clear()
     stopDrag()
+    casting=false
     table.clear(down)
     tap,use,drag,shiftRun=false,false,false,false
     stick,look=Vector2.zero,Vector2.zero
@@ -170,15 +257,20 @@ local function press(k)
     down[k]=true
     if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
     if k==key.F or k==key.ButtonX then
-        use=true
-        if own and not own.egg then
-            if own.cooldown>0 then notice("Recargando…",.65)
-            elseif own.power==2 and own.ground then notice("Despega para usar Meteorito",1)
-            elseif own.power==0 then notice("Derriba a un rival y captura su huevo",1.7) end
-        end
+        casting=own~=nil and not own.egg
     end
     if k==key.LeftShift or k==key.RightShift then shiftRun=own and own.ground end
     if k==key.C or k==key.ButtonR3 then recenter() end
+end
+
+local function release(k)
+    down[k]=nil
+    if (k~=key.F and k~=key.ButtonX) or not casting or down[key.F] or down[key.ButtonX] then return end
+    casting=false
+    if not own or own.egg then return end
+    if own.power==2 and own.ground then notice("Despega para usar Meteorito",1)
+    elseif own.mana<Sim.normalCost then notice("Recoge una alita dorada",1)
+    else use=true end
 end
 
 -- Claim only flight controls, ahead of Roblox's default character actions.
@@ -196,7 +288,7 @@ local function gamepad(_,state,input)
         if v.Magnitude<.16 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.16)/.84) end
         if k==key.Thumbstick1 then stick=v else look=v end
     elseif released then
-        down[k]=nil
+        release(k)
     elseif k==key.ButtonR2 or k==key.ButtonL2 then
         -- Hysteresis keeps a partially pressed trigger from repeating taps.
         if input.Position.Z>=.25 then press(k)
@@ -221,7 +313,7 @@ User.InputBegan:Connect(function(input,processed)
     end
 end)
 User.InputEnded:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.Keyboard then down[input.KeyCode]=nil end
+    if input.UserInputType==Enum.UserInputType.Keyboard then release(input.KeyCode) end
     if input.UserInputType==Enum.UserInputType.MouseButton2 then stopDrag() end
 end)
 User.InputChanged:Connect(function(input)
@@ -237,17 +329,25 @@ User.LastInputTypeChanged:Connect(function(t)
     if t==Enum.UserInputType.Keyboard then pad=false
     elseif t.Name:find("Gamepad") then pad=true end
 end)
-remote.OnClientEvent:Connect(function(list)
+remote.OnClientEvent:Connect(function(list,tick,mask)
     for _,a in list do
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
-            notice(if pad then "A/RT · Aletea    B/LT · Picada    RB · Corre    X · Poder" else "Espacio · Aletea     Shift · Corre o cae en picada",6)
-        elseif a.egg~=own.egg then tap,use=false,false end
+            notice(if pad then "A · Aletea    B · Picada    Mantén X y suelta" else "Espacio · Aletea    Shift · Picada    Mantén F y suelta",6)
+        elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,casting=false,false,false end
+        if own and a.casts~=own.casts then cast.TimePosition=0;cast:Play() end
+        if own and a.loot~=own.loot then
+            chime.PlaybackSpeed=if a.prize==2 then 2.35 else 1.55
+            chime.TimePosition=0;chime:Play()
+            if a.prize==2 then notice("¡Diamante!   Vuelo y poder al máximo",1.3)
+            elseif a.bugs~=own.bugs then notice("¡Catarina!   +20 de poder",.95) end
+        end
         if own and a.reward>own.reward then notice("¡Poder robado!  "..(names[a.power] or ""),1.6)
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)
         elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3)
         elseif own and own.egg and not a.egg then notice("¡Otra vez al vuelo!",1.2) end
+        Scene.sync(tick,mask,a)
         own=a
         latest=list
         hud(a,list)
@@ -256,6 +356,7 @@ end)
 local function axis(a,b) return (down[a] and 1 or 0)-(down[b] and 1 or 0) end
 local predict=require(script.Parent:WaitForChild("Prediction")).new(Sim)
 local lastSend=0
+local sentCharge=false
 Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,function(dt)
     if not own then return end
     local now=os.clock()
@@ -269,13 +370,14 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local shift=down[key.LeftShift] or down[key.RightShift]
     local input={
         x=move.X,z=move.Z,tap=tap,use=use,
-        hold=not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,
+        charging=casting,hold=not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,
         dive=(down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun))==true,
         run=(down[key.ButtonR1] or shift)==true,
     }
     local view,seq,stepped=predict(own,input,dt)
-    if stepped and (now-lastSend>=1/30 or tap or use) then
-        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq)
+    if stepped and (now-lastSend>=1/30 or tap or use or sentCharge~=casting) then
+        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,casting)
+        sentCharge=casting
         lastSend=now
         tap,use=false,false
     end

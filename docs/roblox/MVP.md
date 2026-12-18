@@ -10,7 +10,34 @@ En Windows las herramientas locales están en `%LOCALAPPDATA%\EggboundTools`. Si
 
 Match.server controla cuatro plazas. La entrada solicita dirección, aleteo, carrera, picada y uso de poder. El servidor valida la magnitud, limita la frecuencia y neutraliza controles antiguos. Ejecuta Simulation a 60 pasos por segundo y envía estados a 20 Hz. Play suaviza los rivales y calcula la cámara local. El servidor procesa hasta 250 ms de pasos por fotograma para absorber caídas breves de FPS.
 
-El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.45, picada de 1.85 y rebote lateral hasta 2.2. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. Meteorito se limita al descenso rápido en esta prueba. El vuelo usa desgaste progresivo por altura.
+El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.45, picada de 1.85 y rebote lateral hasta 2.2. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. El vuelo usa desgaste progresivo por altura.
+
+## Exploración
+
+La partida empieza con Viento. Mantener F o X prepara una versión más potente y soltar ejecuta. Un toque cuesta 15 de poder y una carga completa de un segundo cuesta 35. Sin energía suficiente para cargar se conserva el toque básico. El mínimo se recupera lentamente. Los diamantes rellenan vuelo y poder, las alitas dan 20 de poder y capturar un huevo da 30 y sustituye la habilidad.
+
+Las catarinas son blancos de práctica. Cruzar la parte superior en descenso da rebote y recompensa. Los roces, ondas de choque y ataques horizontales no las eliminan. Cada recurso y cada catarina se comparte entre jugadores y reaparece. El servidor decide los contactos.
+
+El poder se recupera a 3 unidades por segundo solo por debajo de 15. Al soltar antes del segundo se ejecuta el movimiento normal. Una animación no se interrumpe con otra y hay 180 ms de recuperación entre activaciones. El servidor calcula el tiempo de carga a partir de la intención mantenida. Perder el foco o transformarse cancela la carga.
+
+| Poder | Toque | Carga completa |
+| --- | --- | --- |
+| Viento | Salto hacia delante | Más altura y distancia, empuje cercano |
+| Tornado | Ascenso vertical | Más ascenso y ráfaga de 10 studs |
+| Meteorito | Caída desde el aire | Caída más veloz y onda de 12 studs |
+| Dash | Carrera horizontal | Embestida más larga que aparta rivales |
+
+El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
+
+La isla tiene radio 110, doce plataformas y cinco regiones. Desde la plaza, seguir el camino al norte hacia las cascadas, al sur hacia la playa, al oeste hacia los cerezos o al este hacia el basalto. Hay 76 alitas, cuatro diamantes y doce catarinas en seis parejas. Las rutas diagonales suben para practicar vuelo.
+
+| Recurso | Recompensa | Reaparición |
+| --- | --- | --- |
+| Alita | +20 poder y 1 punto | 12 s |
+| Diamante | Ambas barras al máximo y 5 puntos | 32 s |
+| Catarina | Rebote, 2 puntos y premio automático de alita. Cada sexta por jinete entrega diamante en su lugar | 16 s |
+
+Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife mueve localmente las catarinas y diamantes. Los efectos de carga y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
 
 ## Arte
 
@@ -32,7 +59,7 @@ Comparar tres intervalos de 30 s con P en Studio con la misma GPU, cuatro jinete
 
 Ejecuta `luau tools/check.luau` y `luau-analyze src/shared/Simulation.luau tools/check.luau`. En Studio usa Play para observar la isla, probar cada control y verificar que la pantalla deje libre el aterrizaje. En Server & Clients compara derribos y puntos en dos ventanas. Cierra una y verifica que vuelva el bot. No habilites API de producción.
 
-En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con posiciones controladas en una copia temporal, el derribo (+10), la captura (+5 y Meteorito) y el escape (+5). El archivo generado por Rojo no incluye esa secuencia. La comprobación Luau cubre también despegue y picada desde las cuatro plazas, recargas, rebotes y colisiones de plataforma.
+En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con posiciones controladas en una copia temporal, el derribo (+10), la captura (+5 y Meteorito) y el escape (+5). El archivo generado por Rojo no incluye esa secuencia. La comprobación Luau cubre también despegue y picada desde las cuatro plazas, costes, rebotes y colisiones de plataforma.
 
 En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba como personaje propio y tres colores distintos para los rivales. Se comprobó que al cerrar un cliente el otro continúa con tres bots. Una ventana local registró un error de CoreGui en CreatorType y mostró temporalmente el aviso de traducción sobre la energía. Se desactivaron la ventana y la entrada del chat. El HUD quedó despejado en Play individual. Falta repetir con dos clientes y revisar el error de CoreGui.
 
@@ -40,7 +67,7 @@ Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persiste
 
 ## Mando
 
-Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X usa el poder. La ventana de la partida debe tener el foco.
+Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X o F carga al mantener y dispara al soltar. La ventana de la partida debe tener el foco.
 
 Studio detectó el mando como Gamepad1. En la versión previa, las pulsaciones de A llegaban a InputBegan con gameProcessedEvent activo y el filtro las descartaba. Play reserva los controles del juego mediante ContextActionService con prioridad alta. Los menús y campos de texto conservan la entrada. Los gatillos se activan al 25 % y se liberan al 12 % para evitar repeticiones cerca del umbral. Al desconectar, cancelar o perder foco se limpian las acciones.
 

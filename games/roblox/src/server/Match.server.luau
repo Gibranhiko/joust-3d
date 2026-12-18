@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Sim = require(ReplicatedStorage.Eggbound.Simulation)
+local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
 Players.CharacterAutoLoads = false
 
 local remote = Instance.new("RemoteEvent")
@@ -36,7 +37,7 @@ end)
 for _,player in Players:GetPlayers() do enter(player) end
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
-remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,charging)
     local id=player.UserId
     local state=controls[id]
     if not state or budgets[id]<1 then return end
@@ -49,6 +50,7 @@ remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq)
     state.hold=hold==true
     state.dive=dive==true
     state.run=run==true
+    state.charging=charging==true
     state.use=state.use or use==true
     last[id]=os.clock()
 end)
@@ -59,7 +61,7 @@ RunService.Heartbeat:Connect(function(dt)
     local now=os.clock()
     for id,input in controls do
         budgets[id]=math.min(6,budgets[id]+dt*45)
-        if now-last[id]>.35 and (input.hold or input.dive or input.x~=0 or input.z~=0) then
+        if now-last[id]>.35 and (input.charging or input.run or input.hold or input.dive or input.x~=0 or input.z~=0) then
             controls[id]=neutral()
         end
     end
@@ -68,7 +70,7 @@ RunService.Heartbeat:Connect(function(dt)
     while carry>=Sim.dt do
         carry-=Sim.dt
         tick+=1
-        Sim.step(actors,controls,tick)
+        Sim.step(actors,controls,tick,world)
         if tick%3==0 then send=true end
     end
     if send then
@@ -76,6 +78,6 @@ RunService.Heartbeat:Connect(function(dt)
             local input=controls[a.id]
             if input and input.seq then a.ack=input.seq end
         end
-        remote:FireAllClients(actors)
+        remote:FireAllClients(actors,tick,world.mask)
     end
 end)

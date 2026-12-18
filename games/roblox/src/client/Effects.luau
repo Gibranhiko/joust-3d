@@ -83,6 +83,13 @@ function Effects.new(root,part)
         wave.CFrame=base*C(0,.26,0)*R(0,0,math.pi/2)
         wave.Color=color
     end
+    -- Emit from the outside of the rider, so sparks are visible while standing still.
+    local chargeOrigin=anchor(hub,V(0,2,0))
+    local glow=emitter(chargeOrigin,false,1.35,.44,6)
+    glow.SpreadAngle=Vector2.zero
+    glow.EmissionDirection=Enum.NormalId.Front
+    glow.LockedToPart=true
+    local loot,stage
     local prev,beat,reward,egg,meteor,active,run,glide,origin
     local function burst(color,n)
         spark.Color=ColorSequence.new(white,color)
@@ -90,7 +97,20 @@ function Effects.new(root,part)
     end
     local function update(a,base,now,dt)
         local power=a.power
-        local tint=colors[power] or white
+        local tint=colors[power] or hex("72FFC9")
+        if loot and loot~=a.loot then burst(if a.prize==2 then colors[1] else colors[3],16) end
+        loot=a.loot
+        local level=if a.egg then 0 else math.floor(a.charge*6)
+        if stage~=level or prev~=power then
+            glow.Color=ColorSequence.new(tint,white)
+            glow.Rate=level*8
+            if level==6 then burst(tint,12) end
+            stage=level
+        end
+        if level>0 then
+            local offset=V(2.7*math.cos(now*12),1.4*math.sin(now*7),2.7*math.sin(now*12))
+            chargeOrigin.CFrame=C(V(0,2,0)+offset,V(0,2,0))
+        end
         local action=if a.egg then "egg" elseif a.meteor then "fire"
             elseif a.boost>0 then "boost" elseif a.dive then "dive" else "idle"
         local changed=prev~=power or egg~=a.egg
@@ -127,7 +147,7 @@ function Effects.new(root,part)
         end
         if since then
             local u=math.min(1,(now-since)/.22)
-            local diameter=1+6*u*(2-u)
+            local diameter=1+(if a.strong and power==2 then 22 else 6)*u*(2-u)
             wave.Size=V(.04,diameter,diameter)
             wave.Transparency=.58+.42*u
             if u>=1 then since=nil end
@@ -137,7 +157,7 @@ function Effects.new(root,part)
         if run~=running then dust.Rate=if running then 12 else 0 end
         local fast=not a.egg and (a.dive or a.boost>0 or (not a.ground and speed2>138))
         if active~=action or changed or glide~=fast then
-            if a.boost>0 or a.meteor then burst(tint,12) end
+            if a.boost>0 or a.meteor then burst(tint,if a.strong then 24 else 12) end
             flame.Rate=if a.meteor then 68 elseif power==2 and not a.egg then 5 else 0
             tail.Color=ColorSequence.new(white,tint)
             tail.Enabled=a.egg or a.meteor or (power==3 and a.boost>0)
@@ -148,7 +168,7 @@ function Effects.new(root,part)
         end
         if not a.egg then
             if power==1 then
-                local r=if a.boost>0 then 2.55 else 1.35
+                local r=if a.boost>0 then (if a.strong then 4 else 2.55) else 1.35
                 phase=(phase+dt*(if a.boost>0 then 22 else 9))%(2*math.pi)
                 for i,t in spirals do
                     local angle=phase+i*math.pi

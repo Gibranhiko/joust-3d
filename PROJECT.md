@@ -1,9 +1,10 @@
 # Eggbound · Roblox primero
 
-Un lugar, una isla, tres plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
+Un lugar, una isla, doce plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
 
 - Controles, cámara y HUD en games/roblox/src/client/Play.client.luau.
 - Jinetes y visibilidad en client/Scene.luau. Isla y luz en client/Environment.luau. Partículas y poderes visuales en client/Effects.luau. client/RiderMesh.luau usa los datos generados desde assets/blender/Jinetes.blend.
+- Rutas, recursos y catarinas en shared/Meadow.luau y client/Wildlife.luau.
 - Simulación en shared/Simulation.luau. Servidor y validación en server/Match.server.luau.
 - Herramientas y límites en [MVP](docs/roblox/MVP.md). Prioridades en [backlog](docs/BACKLOG.md).
 - Web congelada en games/web. Referencia original en la etiqueta local web-mvp-v1. Para abrirla usa npm run dev desde games/web. Sin dependencia de Node para Roblox.

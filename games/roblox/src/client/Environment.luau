@@ -42,7 +42,7 @@ return function(root,Sim,part,disc,model,floating,trees)
             local a=i*tau/n
             local d=r*.755
             local depth=h*rng:NextNumber(.63,1.18)
-            box(land,x+d*math.sin(a),y-(if pad then .56 else 1.3)-depth/2,z+d*math.cos(a),
+            box(land,x+d*math.sin(a),y-(if pad then .56 else 2.65)-depth/2,z+d*math.cos(a),
                 r*5.6/n,depth,r*.24,({"655582","845776","55476A"})[1+i%3],a,.23)
         end
         disc(land,x,y-.6,z,r,.65,"6CB24A")
@@ -60,7 +60,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     -- Distant cloud banks and little keeps beyond the playable rim.
     for i=1,20 do
         local a=i*tau/20
-        local x,z=math.sin(a)*106,math.cos(a)*106
+        local x,z=math.sin(a)*153,math.cos(a)*153
         local y=rng:NextNumber(-5,24)
         for j=-1,1 do
             tuft(root,x+j*8,y-math.abs(j)*2,z,if j==0 then 9 else 6,"FFFAFF")
@@ -79,6 +79,49 @@ return function(root,Sim,part,disc,model,floating,trees)
             end
         end
     end
+    -- Four landmarks surround the central meadow. Decorative surfaces stay below the reticle.
+    for _,zone in {{-72,-5,34,"5DBA87"},{69,0,36,"AB7273"},{0,73,35,"FFD994"},{0,-77,31,"53C4B0"}} do
+        local x,z,r,tint=table.unpack(zone)
+        disc(root,x,.016,z,r,.018,tint).CastShadow=false
+    end
+    for i=1,16 do
+        local a=tau*i/16
+        local x,z=70+math.cos(a)*29,math.sin(a)*27
+        local h=2+3*math.sin(i*4)^2
+        local crag=model(root,"Basalto")
+        box(crag,x,h/2,z,3.4,h,3.2,"51405F",a,.14)
+        box(crag,x-.16,h*.82,z,3.46,.28,3.27,"FF773C",a,.14).Material=Enum.Material.Neon
+        table.insert(trees,{center=V(x,h/2,z),parts=crag:GetChildren()})
+        local tree=model(root,"Cerezo")
+        x,z=-71+math.sin(a)*27,-5+math.cos(a)*27
+        box(tree,x,2,z,.8,4,.8,"844651",a,.15)
+        tuft(tree,x,5,z,3.1,"F8769E")
+        tuft(tree,x+1,6.6,z,2,"FFB5B7")
+        table.insert(trees,{center=V(x,4,z),parts=tree:GetChildren()})
+    end
+    for side=-1,1,2 do
+        for i=1,4 do
+            local palm=model(root,"Palmera")
+            local x,z=side*(16+i*2),53+i*10
+            box(palm,x,3,z,.85,6,.85,"A66038",0,side*.18)
+            for j=1,5 do
+                local a=j*tau/5
+                box(palm,x-side+math.sin(a)*1.85,5.7,z+math.cos(a)*1.85,1.6,.55,5.4,"28AB72",a,.18)
+            end
+            table.insert(trees,{center=V(x,4,z),parts=palm:GetChildren()})
+        end
+    end
+    for side=-1,1,2 do
+        for i=1,13 do
+            local x=side*(5+i*5)
+            local z=4.8*math.sin(i*.34)
+            box(root,x,.046,z,5.9,.015,3.2,"FFD17A",-side*.32*math.cos(i*.34)).CastShadow=false
+        end
+    end
+    for i=1,9 do
+        local x=(i-5)*10
+        disc(root,x,.034,-93+math.abs(x)*.23,6,.02,"45CEE0").CastShadow=false
+    end
     -- Broken bands of grass and a winding trail, below the landing indicator.
     for i=1,16 do
         local a=i*tau/16
@@ -86,7 +129,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         disc(root,math.sin(a)*d,.022,math.cos(a)*d,rng:NextNumber(5,8),.01,
             if i%2==0 then "67C763" else "88DB67").CastShadow=false
     end
-    for i=0,12 do
+    for i=-11,23 do
         local z=34-i*5.4
         local x=math.sin(z*.14)*4
         local angle=math.atan(.56*math.cos(z*.14))
@@ -98,10 +141,10 @@ return function(root,Sim,part,disc,model,floating,trees)
     end
     disc(root,0,.066,0,8,.02,"FFD17A").CastShadow=false
     disc(root,0,.088,0,6,.02,"A3DF57").CastShadow=false
-    for i=1,40 do
-        local a=tau*i/40
-        local x,z=math.sin(a)*46,math.cos(a)*46
-        if z< -38 then continue end
+    for i=1,68 do
+        local a=tau*i/68
+        local x,z=math.sin(a)*Sim.radius,math.cos(a)*Sim.radius
+        if z< -103 then continue end
         local h=rng:NextNumber(3.5,7)
         if i%2==0 then
             local tree=model(root,"Arboleda")
@@ -115,10 +158,10 @@ return function(root,Sim,part,disc,model,floating,trees)
             tuft(root,x,.4,z,2.1,"40B35D")
         end
     end
-    for i=1,48 do
-        local a,d=i*2.4,rng:NextNumber(9,42)
+    for i=1,81 do
+        local a,d=i*2.4,rng:NextNumber(9,92)
         local x,z=math.sin(a)*d,math.cos(a)*d
-        if math.abs(x-4*math.sin(z*.14))<4 or z< -32 then continue end
+        if math.abs(x-4*math.sin(z*.14))<4 or z< -88 then continue end
         box(root,x,.27,z,.26,.64,.19,"30AC59",a,.6).CastShadow=false
         tuft(root,x+.33,.43,z,.26,if i%2==0 then "FFFAEB" else "FFB52D")
         tuft(root,x-.34,.21,z+.32,.17,"FFF6C2")
@@ -128,21 +171,21 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=-4,4 do
         local h=16-math.abs(i)*2+rng:NextNumber(-1,1)
         local x=i*3.65
-        box(falls,x,h/2,-45,4,h,6,if i%2==0 then "665982" else "79628C",i*.05)
-        box(falls,x,h,-45,4.2,.85,6.3,"9CDD50",i*.05)
+        box(falls,x,h/2,-106,4,h,6,if i%2==0 then "665982" else "79628C",i*.05)
+        box(falls,x,h,-106,4.2,.85,6.3,"9CDD50",i*.05)
     end
     for side=-1,1,2 do
         local x=side*6.5
-        disc(root,x,.064,-38,6.8,.026,"36C9CC").CastShadow=false
-        disc(root,x,.092,-38,5.8,.022,"35DFEB").CastShadow=false
+        disc(root,x,.064,-99,6.8,.026,"36C9CC").CastShadow=false
+        disc(root,x,.092,-99,5.8,.022,"35DFEB").CastShadow=false
         for j=-2,2 do
             local h=13.5-j*j*.48
             local u=x+j*1.23
-            box(falls,u,h*.5,-41,1.27,h,2.7,if j%2==0 then "3DDCFF" else "40C6F1")
-            box(falls,u-.36,h*.5,-39.6,.13,h,.1,"A8FAFF").CastShadow=false
-            tuft(falls,u,.38,-39,.95,"EAFFFF")
+            box(falls,u,h*.5,-102,1.27,h,2.7,if j%2==0 then "3DDCFF" else "40C6F1")
+            box(falls,u-.36,h*.5,-100.6,.13,h,.1,"A8FAFF").CastShadow=false
+            tuft(falls,u,.38,-100,.95,"EAFFFF")
         end
-        local lip=box(falls,x,11,-39.32,5.8,.1,.1,"FFFFFF")
+        local lip=box(falls,x,11,-100.32,5.8,.1,.1,"FFFFFF")
         lip.Transparency=1
         local spray=Instance.new("ParticleEmitter")
         spray.Texture="rbxasset://textures/particles/sparkles_main.dds"

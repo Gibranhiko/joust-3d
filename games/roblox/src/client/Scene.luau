@@ -36,6 +36,7 @@ local buildEnvironment=require(script.Parent.Environment)
 local Effects=require(script.Parent.Effects)
 function Scene.build()
     RiderMesh.prepare()
+    Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model)
     cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
 end
 function Scene.sight(eye,focus)
@@ -43,6 +44,7 @@ function Scene.sight(eye,focus)
     local length2=math.max(.01,delta:Dot(delta))
     for _,tree in trees do
         local offset=tree.center-focus
+        if not tree.hide and offset:Dot(offset)>26^2 then continue end
         local along=math.clamp(offset:Dot(delta)/length2,0,1)
         local hide=(offset-delta*along).Magnitude<5.3
         if tree.hide~=hide then
@@ -51,7 +53,7 @@ function Scene.sight(eye,focus)
         end
     end
     -- Fade the waterfall when looking back through it from the edge.
-    local obstructed=math.min(eye.Z,focus.Z)<-38 and math.min(eye.Y,focus.Y)<17
+    local obstructed=math.min(eye.Z,focus.Z)<-99 and math.min(eye.Y,focus.Y)<17
         and math.min(eye.X,focus.X)<16 and math.max(eye.X,focus.X)>-16
     if obstructed~=faded then
         faded=obstructed
