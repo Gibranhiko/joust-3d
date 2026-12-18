@@ -6,39 +6,37 @@ function Meadow.new(sim)
     local function add(kind,x,y,z)
         table.insert(self.items,{kind=kind,x=x,y=y,z=z})
     end
+    -- Short climbs, then longer sight lines towards the four landmarks.
     for route=0,7 do
         local a=route*math.pi/4
-        for j=1,7 do
-            -- Trade two generic pickups per spoke for the guided climbs below.
-            if j==3 or (route%2==0 and j==6) or (route%2==1 and j==4) then continue end
-            local d=10+j*10
+        for _,d in {20,36,58,82,108,134,161,190} do
             local x,z=math.sin(a)*d,math.cos(a)*d
-            local y=1.2
-            if route%2==1 then y+=math.max(0,j-2)*1.8 end
-            for _,p in sim.pads do
-                if (x-p.x)^2+(z-p.z)^2<(p.r+1)^2 and y>p.y-4 then y=p.y+1.3 end
-            end
-            add("wing",x,y,z)
+            if route==0 and d>135 or route==4 and d>161 then continue end
+            if sim.floor(x,40,z)==0 then add("wing",x,1.2,z) end
         end
     end
+    local summit={[5]=true,[8]=true,[12]=true,[14]=true,[16]=true,[17]=true,[18]=true,
+        [24]=true,[26]=true,[28]=true,[33]=true}
     for i,p in sim.pads do
         add("wing",p.x-3,p.y+1.3,p.z)
-        add(if i==5 or i==8 or i>=11 then "gem" else "wing",p.x+3,p.y+1.3,p.z)
+        add(if summit[i] then "gem" else "wing",p.x+3,p.y+1.3,p.z)
     end
-    for _,p in {{0,1.2,138},{0,1.2,132},{0,1.2,126},{-3,3,110},{3,7,90},{3,11,70},{1,15,50},
-        {-23,7,100},{-54,15,87},{-82,8,-44},{82,12,-54},{-5,2,-97}} do
+    for _,x in {-54,-18,18,54} do
+        for _,z in {230,220,202,193} do add("wing",x,1.2,z) end
+    end
+    for _,p in {{0,1.2,200},{0,1.2,194},{0,1.2,188},{0,1.2,182},{-3,3,166},
+        {-32,6,155},{-66,15,134},{-102,15,109},{-136,10,82},{-148,6,46},
+        {52,5,152},{88,10,110},{111,12,77},{122,9,44},
+        {126,1.2,13},{140,1.2,12},{151,1.2,6},{153,1.2,-12},{132,1.2,-20},
+        {-74,5,-58},{-92,8,-80},{-121,12,-92},{86,5,-67},{127,15,-85},
+        {-5,2,-173},{-90,1.2,1},{-112,1.2,0},{101,1.2,0}} do
         add("wing",p[1],p[2],p[3])
     end
-    -- Climb through the grove, then follow the ridge to the falls.
-    for _,p in {{-14,6,100},{-32,9,98},{-58,17,82},{-75,14,58},{-62,12,16},
-        {-56,14,-9},{-34,9,-35},{-17,14,-52},{-4,18,-66},{7,13,-88},
-        {24,6,24},{32,10,28},{43,12,28},{64,9,14},{78,8,-31},{88,20,-65}} do
-        add("wing",p[1],p[2],p[3])
-    end
-    add("gem",0,1.4,-116)
-    for _,home in {{0,118},{-32,112},{40,99},{7,7},{-32,16},{40,13},{-11,-54},{21,67},{-66,-30}} do
+    add("gem",0,1.4,sim.fallsZ-10)
+    for _,home in {{0,174},{-46,176},{47,176},{7,7},{-60,16},{108,13},{-11,-54},{21,67},{-140,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
     end
+    self.current,self.active={},{}
     return self
 end
 
@@ -94,17 +92,39 @@ end
 
 function Meadow:step(list,tick)
     local dirty=self.mask==""
-    for i,p in self.items do
-        if self.untilTick[i] then
-            if self.untilTick[i]>tick then continue end
-            self.untilTick[i]=nil
-            dirty=true
+    -- Rebuild the ordered short list only when a rider changes cells.
+    local refresh=#list~=#self.current
+    for j,a in list do
+        if self.current[j]~=self.sim.cell(a.x,a.z) then refresh=true;break end
+    end
+    if refresh then
+        table.clear(self.current)
+        table.clear(self.active)
+        for j,a in list do self.current[j]=self.sim.cell(a.x,a.z) end
+        for i,p in self.items do
+            for _,a in list do
+                local cx,cz=math.floor(a.x/32)*32+16,math.floor(a.z/32)*32+16
+                -- Half a cell + 12 studs of blast + 2 studs of patrol.
+                if math.abs(cx-p.x)<=31 and math.abs(cz-p.z)<=31 then
+                    table.insert(self.active,i)
+                    break
+                end
+            end
         end
+    end
+    for i,deadline in self.untilTick do
+        if tick>=deadline then self.untilTick[i]=nil;dirty=true end
+    end
+    for key,deadline in self.stops do
+        if tick>=deadline+36 then self.stops[key]=nil end
+    end
+    for _,i in self.active do
+        if self.untilTick[i] then continue end
+        local p=self.items[i]
         local bug=p.kind=="bug"
         if not bug and tick%3~=0 then continue end
         local key=if bug then tostring(i) else ""
         local stop=self.stops[key]
-        if stop and tick>=stop+36 then self.stops[key],stop=nil,nil end
         local x,z=Meadow.position(p,i,tick,stop)
         for _,a in list do
             if a.defeat>0 then continue end

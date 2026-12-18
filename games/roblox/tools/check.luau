@@ -438,7 +438,7 @@ for i,p in field.items do
         assert(actor.energy==energy)
     end
 end
-assert(counts.bug==18 and counts.wing==94 and counts.gem==11)
+assert(counts.bug==18 and counts.wing==153 and counts.gem==12)
 print("Garden, bump immunity, eggs and route inventory OK")
 
 -- A power press outside an eligible home must keep its normal meaning.
@@ -675,4 +675,51 @@ do
         assert(r.bugs==1 and not next(w.stops))
     end
     print("Skim, finish, held dive, recovery, immunity and four bug powers OK")
+end
+
+do
+    local locations={}
+    for seed=0,63 do
+        Sim.layout(seed)
+        for i,n in Sim.nests do
+            locations[n.x..","..n.z]=true
+            local actor=Sim.new(i,i)
+            assert(Sim.atHome(actor) and Sim.garden(n.x,n.z))
+            assert(n.x^2+n.z^2<(Sim.travelLimit-8)^2 and Sim.floor(n.x,100,n.z)==0)
+            for j=1,i-1 do
+                local other=Sim.nests[j]
+                assert((n.x-other.x)^2+(n.z-other.z)^2>=30^2)
+            end
+            actor.x,actor.z=Sim.returnGate.x,Sim.returnGate.z
+            Sim.preview(actor,{x=0,z=0})
+            assert(actor.warps==1 and Sim.atHome(actor))
+        end
+    end
+    Sim.layout(0)
+    local sites=0
+    for _ in locations do sites+=1 end
+    assert(sites==8 and #Sim.pads==34)
+    for _,p in Sim.pads do
+        for j=1,16 do
+            local theta=math.pi*j/8
+            assert(Sim.floor(p.x+math.cos(theta)*(p.r-.01),p.y,p.z+math.sin(theta)*(p.r-.01))==p.y)
+        end
+    end
+    local w=Meadow.new(Sim)
+    local riders={}
+    for i=1,4 do riders[i]=Sim.new(i,i) end
+    for i,p in w.items do
+        local r=riders[i%4+1]
+        r.x,r.z,r.y=p.x,p.z,55
+        w:step(riders,i)
+        assert(table.find(w.active,i))
+        if p.kind~="bug" then
+            for _,pad in Sim.pads do
+                assert((p.x-pad.x)^2+(p.z-pad.z)^2>(pad.r+1)^2 or p.y>=pad.y+1 or p.y<=pad.y-4.5)
+            end
+        end
+    end
+    w:step({},999)
+    assert(#w.active==0)
+    print("64 layouts, returns, platform edges, sector handoff and item clearance OK")
 end

@@ -2,6 +2,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Sim = require(ReplicatedStorage.Eggbound.Simulation)
+local layout=Random.new():NextInteger(0,63)
+Sim.layout(layout)
 local pack=require(ReplicatedStorage.Eggbound.FlightState).new(Sim)
 local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
@@ -18,6 +20,7 @@ game:BindToClose(shutdown)
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Flight"
+remote:SetAttribute("Layout",layout)
 local actors, controls, last, budgets = {}, {}, {}, {}
 for i=1,4 do actors[i] = Sim.new(i,0) end
 local function neutral()

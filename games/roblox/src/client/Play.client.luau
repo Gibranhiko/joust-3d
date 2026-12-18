@@ -10,6 +10,7 @@ starter:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
 local Scene=require(script.Parent:WaitForChild("Scene"))
 local Sim=require(Storage:WaitForChild("Eggbound"):WaitForChild("Simulation"))
 local remote=Storage:WaitForChild("Flight")
+Sim.layout(remote:GetAttribute("Layout"))
 local _,unpackState=require(Storage.Eggbound:WaitForChild("FlightState")).new(Sim)
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
 local angle=function(n) return math.atan2(math.sin(n),math.cos(n)) end
@@ -499,7 +500,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
             warpTone:Play()
             notice(if arena then "Arena  ·  2 s de protección" else "Jardín  ·  Zona segura",1.9)
         end
-        local gate=if a.z>90 then Sim.portal else Sim.returnGate
+        local gate=Sim.gate(a.z)
         local close=a.defeat==0 and not a.egg and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
         if close and not nearGate and a.lockout==0 then
             warpTone.PlaybackSpeed=.94

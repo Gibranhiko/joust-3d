@@ -41,7 +41,7 @@ El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el
 
 ## Primer vuelo
 
-Isla Corona tiene radio 165, 18 plataformas, 94 pares de alas azules, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
+Isla Corona tiene radio 260, 34 plataformas, 153 pares de alas azules, 12 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
 
 - Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
 - El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan al entrar dentro de 3.4 studs del centro, desde tierra hasta 8 de altura. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
@@ -68,7 +68,7 @@ Meadow genera las posiciones desde los datos compartidos. El servidor entrega la
 
 ## Contactos y visibilidad
 
-El contacto lateral con una catarina empuja y da 1.2 s de inmunidad frente a otros roces. En el jardín inicial (Z ≥ 85, |X| ≤ 52) y en modo huevo el rebote es suave. Fuera del jardín el jinete pierde 10 de vuelo. Se respeta la protección inicial y el impulso de poderes. El pisotón tiene prioridad sobre el roce con la misma catarina.
+El contacto lateral con una catarina empuja y da 1.2 s de inmunidad frente a otros roces. En el jardín inicial (Z ≥ 141, |X| ≤ 72) y en modo huevo el rebote es suave. Fuera del jardín el jinete pierde 10 de vuelo. Se respeta la protección inicial y el impulso de poderes. El pisotón tiene prioridad sobre el roce con la misma catarina.
 
 La física usa cilindros para las plataformas de 3.35 studs de espesor, el núcleo del molino y los bloques de basalto. El resto de la vegetación y las cascadas conservan el paso libre. Targeting conserva Sim.crosses para validar la trayectoria de la picada. La cámara decide la visibilidad por separado con pruebas de oclusión entre el jinete y el ojo. Los objetos coleccionables en primer plano se atenúan localmente.
 
@@ -174,9 +174,15 @@ El tramo de aparición hasta la primera plataforma utiliza madera cálida, tejad
 
 La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 colocaciones de origen. Valley instancia el resto del kit al iniciar. Para regenerar client/ValleyData.luau desde games/roblox ejecutar `blender --background ../../assets/blender/Valle.blend --python-exit-code 1 --python tools/export_valley.py`. Mantener los nombres de malla y los seis dígitos hexadecimales de cada material. Aplicar los modificadores antes de exportar. El cliente crea las plantillas una vez y utiliza el escenario básico si el dispositivo no admite la creación de mallas. [Mediciones](RENDIMIENTO.md#detalle-por-distancia-y-valle).
 
-## Exploración prevista · RBX-317 a 337
+## Isla principal · RBX-317 a 322
 
-Tras validar combate, probar terreno simple con radio 260, cuatro nidos separados al menos 30 studs entre ocho puntos seguros y sectores por proximidad. Jardín seguro, rutas con lava, agua profunda, corrientes y retorno sin perder puntos. Isla Celeste a 130–150 studs de la costa con cinco o seis descansos, atajo, diamante y portal de vuelta. Caverna de 45–90 s detrás de la cascada, techos bajos, cristales, luciérnagas, plataformas, cámara secreta y salida alta. Validar distancias antes del arte final y medir cuatro jugadores y móviles.
+El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 34). La costa visual y el límite temporal de desplazamiento de 258.5 son independientes. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
+
+El servidor elige una de 64 distribuciones antes de crear los jinetes. El atributo Layout de Flight replica la selección al entrar. Hay cuatro caminos de nidos, uno por plaza humana, con dos ubicaciones posibles por camino. Las plazas rotan y los nidos quedan separados al menos 36 studs. El portal verde regresa al nido de la plaza. La posición dura una sesión y no cambia el perfil.
+
+## Exploración prevista · RBX-323 a 341
+
+Mantener el jardín seguro y añadir rutas con lava, agua profunda, corrientes y retorno sin perder puntos. Isla Celeste a 130–150 studs de la costa con cinco o seis descansos, atajo, diamante y portal de vuelta. Caverna de 45–90 s detrás de la cascada, techos bajos, cristales, luciérnagas, plataformas, cámara secreta y salida alta. Validar distancias antes del arte final y medir cuatro jugadores y móviles.
 
 ### Agua profunda · propuesta para la fase D
 

@@ -95,7 +95,7 @@ return function(root,sim,part,model,bugs)
             for i,m in models do
                 local p=items[i]
                 local d2=(p.x-rider.x)^2+(p.z-rider.z)^2
-                local on=mask:byte(i)==49 and (p.kind=="gem" or d2<(if p.kind=="bug" then 72^2 else 98^2))
+                local on=mask:byte(i)==49 and d2<(if p.kind=="bug" then 72^2 elseif p.kind=="gem" then 136^2 else 98^2)
                 if on then table.insert(active,i) end
                 if on~=visible[i] then
                     m.Parent=if on then root else nil

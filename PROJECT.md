@@ -1,6 +1,6 @@
 # Eggbound · Roblox primero
 
-Un lugar, una isla, 18 plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
+Un lugar, una isla, 34 plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
 
 - Controles, cámara y HUD en games/roblox/src/client/Play.client.luau. Pistas de sesión en client/Guide.luau. Picada asistida con B o LT y mira automática en client/Targeting.luau.
 - Jinetes y visibilidad en client/Scene.luau. Isla y luz en client/Environment.luau. client/Valley.luau usa los datos exportados de assets/blender/Valle.blend mediante tools/export_valley.py. Cascarón, gota y renacimiento en client/Shell.luau. Partículas y poderes visuales en client/Effects.luau. client/RiderMesh.luau usa los datos generados desde assets/blender/Jinetes.blend.

@@ -342,12 +342,12 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ## C · Isla principal
 
-- TODO RBX-317 · Separar límites y geometría.
-- TODO RBX-318 · Probar radio de 260 studs.
-- TODO RBX-319 · Separar rutas, arenas y portales.
-- TODO RBX-320 · Elegir cuatro nidos de ocho puntos seguros por servidor.
-- TODO RBX-321 · Redistribuir recursos, plataformas y catarinas.
-- TODO RBX-322 · Activar por proximidad.
+- DONE RBX-317 · Separar límites y geometría.
+- DONE RBX-318 · Probar radio de 260 studs.
+- DONE RBX-319 · Separar rutas, arenas y portales.
+- DONE RBX-320 · Elegir cuatro nidos de ocho puntos seguros por servidor.
+- DONE RBX-321 · Redistribuir recursos, plataformas y catarinas.
+- DONE RBX-322 · Activar por proximidad.
 
 ## D · Exploración
 

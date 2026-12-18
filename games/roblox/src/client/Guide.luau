@@ -37,11 +37,11 @@ return function(sim,bugs,aim)
             return (if touch then "Poder" elseif pad then "X" else "F").."  ·  "..action
         end
         if now<untilTime then return arrival end
-        if a.history+a.points<100 and learned.move and not zone and a.z>125 and a.points<5 then
+        if a.history+a.points<100 and learned.move and not zone and sim.garden(a.x,a.z) and a.points<5 then
             local goal=tip("nest","Suma 100 puntos para mejorar tu nido",now)
             if goal then return goal end
         elseif a.points>=5 or a.history>0 then learned.nest=true end
-        if not zone and a.z>126 then
+        if not zone and sim.garden(a.x,a.z) then
             if not learned.move then return tip("move",if touch then "Mueve la palanca para explorar" elseif pad then "Palanca izquierda  ·  Explora" else "WASD  ·  Explora",now) end
             if a.ground and not learned.run then return tip("run",if touch then "Lleva la palanca al borde para correr" elseif pad then "Mantén RB para correr" else "Mantén Shift para correr",now) end
         end
@@ -60,14 +60,14 @@ return function(sim,bugs,aim)
                 return tip("dive",if touch then "Toca Picada para caer sobre la mira" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
             end
         end
-        if not learned.flap and a.z<130 then
+        if not learned.flap and a.z<130+sim.valleyOffset then
             return tip("flap",if touch then "Toca Aletear para despegar" elseif pad then "A  ·  Aletea para despegar" else "Espacio  ·  Aletea para despegar",now)
         end
-        if not zone and a.z<111 and a.z>36 and a.y<5 and math.abs(a.x)<24 then
+        if not zone and a.z<111+sim.valleyOffset and a.z>36 and a.y<5 and math.abs(a.x)<24 then
             local text=tip("climb",if touch then "Toca Aletear varias veces para subir" elseif pad then "Pulsa A varias veces para subir" else "Pulsa Espacio varias veces para subir",now)
             if text then return text end
         elseif a.y>6 then learned.climb=true end
-        if not zone and not looked and a.z<108 and a.z>30 and a.ground then
+        if not zone and not looked and a.z<108+sim.valleyOffset and a.z>30 and a.ground then
             local text=tip("camera",if touch then "Arrastra para girar la cámara" elseif pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
             if text then return text end
         end

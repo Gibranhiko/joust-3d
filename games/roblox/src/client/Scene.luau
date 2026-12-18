@@ -36,18 +36,35 @@ local waterfall={parts=cliffs}
 local buildEnvironment=require(script.Parent.Environment)
 local Shell=require(script.Parent.Shell)
 local Effects=require(script.Parent.Effects)
--- Batch decorative models by cell. Platforms always remain available to the camera.
-local sectors,nearTrees={},{}
+-- Only presentation is culled. Shared collision data remains active everywhere.
+local sectors,nearTrees,nearPads={},{},{}
 local nextCheck,lastFocus=0,nil
-local function indexTrees()
-    for _,tree in trees do
-        local x,z=math.floor(tree.center.X/32),math.floor(tree.center.Z/32)
-        local key=x*100+z
+local function indexSectors()
+    local function sector(pos)
+        local x,z=math.floor(pos.X/32),math.floor(pos.Z/32)
+        local key=Sim.cell(pos.X,pos.Z)
         local cell=sectors[key]
         if not cell then
-            cell={center=V(x*32+16,0,z*32+16),folder=model(root,"Vegetación"),items={}}
+            cell={center=V(x*32+16,0,z*32+16),folder=model(root,"Sector"),items={},pads={}}
             sectors[key]=cell
         end
+        return cell
+    end
+    -- Group static props once. Never reparent moving actors, lights or the coastline.
+    for _,p in root:GetChildren() do
+        if p:IsA("BasePart") and math.max(p.Size.X,p.Size.Y,p.Size.Z)<48 then
+            p.Parent=sector(p.Position).folder
+        end
+    end
+    for _,pad in floating do
+        local cell=sector(pad.center)
+        local part=pad.parts[1]
+        local group=if #pad.parts==1 then part else part.Parent
+        group.Parent=cell.folder
+        table.insert(cell.pads,pad)
+    end
+    for _,tree in trees do
+        local cell=sector(tree.center)
         local group=tree.parts[1].Parent
         group.Parent=cell.folder
         table.insert(cell.items,tree)
@@ -58,6 +75,7 @@ local function refresh(focus)
     if lastFocus and now<nextCheck and (focus-lastFocus).Magnitude<9 then return end
     lastFocus,nextCheck=focus,now+.2
     table.clear(nearTrees)
+    table.clear(nearPads)
     for _,cell in sectors do
         local d2=(focus.X-cell.center.X)^2+(focus.Z-cell.center.Z)^2
         local on=d2<(if cell.on then 168^2 else 156^2)
@@ -65,7 +83,8 @@ local function refresh(focus)
             cell.on=on
             cell.folder.Parent=if on then root else nil
         end
-        if d2<64^2 then
+        if d2<72^2 then
+            for _,pad in cell.pads do table.insert(nearPads,pad) end
             for _,tree in cell.items do
                 if not tree.small then table.insert(nearTrees,tree) end
             end
@@ -79,7 +98,7 @@ function Scene.build()
     cliffs,geometry,Scene.portals=buildEnvironment(root,Sim,part,disc,model,floating,trees)
     waterfall.parts=cliffs
     Scene.nests=require(script.Parent.Nests)(root,Sim,model,part,disc)
-    indexTrees()
+    indexSectors()
 end
 local function fade(group,hide,dt)
     local old=group.alpha or 0
@@ -142,9 +161,9 @@ function Scene.sight(eye,pos,egg,dt)
         local near=(offset-delta*along).Magnitude<(tree.radius or 5.3)+2
         fade(tree,near and blocks(tree,eye,body,head),dt)
     end
-    local falls=math.abs(pos.Z+105)<31 and math.abs(pos.X)<39
+    local falls=math.abs(pos.Z-Sim.fallsZ)<31 and math.abs(pos.X)<39
     fade(waterfall,falls and blocks(waterfall,eye,body,head),dt)
-    for _,pad in floating do
+    for _,pad in nearPads do
         local c=pad.center
         local near=(c.X-pos.X)^2+(c.Z-pos.Z)^2<36^2
         -- A platform below both endpoints is a floor, even at the rim.

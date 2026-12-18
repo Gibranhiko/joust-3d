@@ -32,13 +32,21 @@ function Sim.diveTime(gap,v)
     end
     return 40*dt
 end
-Sim.radius = 165
+-- The coast is visual. Phase D will replace the temporary travel boundary with water.
+Sim.coast=260
+Sim.travelLimit=258.5
+Sim.valleyOffset=56
+Sim.forest={x=-142,z=-5}
+Sim.fallsZ=-186
 Sim.duel={x=0,z=0,r=29}
-Sim.arena={x=70,z=0,r=37}
-Sim.portal={x=10,z=132,r=3.4,h=8}
-Sim.returnGate={x=75.5,z=34,r=3.4,h=8}
+Sim.arena={x=140,z=0,r=37}
+Sim.portal={x=10,z=132+Sim.valleyOffset,r=3.4,h=8}
+Sim.returnGate={x=Sim.arena.x+5.5,z=34,r=3.4,h=8}
+function Sim.gate(z)
+    return if z>(Sim.portal.z+Sim.returnGate.z)*.5 then Sim.portal else Sim.returnGate
+end
 function Sim.garden(x,z)
-    return z>=85 and math.abs(x)<=52
+    return z>=85+Sim.valleyOffset and math.abs(x)<=72
 end
 -- Cylinders shared by camera and combat checks, including nearly horizontal rays.
 function Sim.crosses(ax,ay,az,bx,by,bz,x,y,z,r,depth)
@@ -110,20 +118,47 @@ Sim.pads = {
     {x=-17,z=2,y=8,r=8},
     {x=15,z=-6,y=12,r=8.5},
     {x=-5,z=-23,y=17,r=7},
-    {x=-44,z=-17,y=10,r=10},{x=-68,z=2,y=16,r=9},{x=-52,z=29,y=8,r=11},
-    {x=38,z=-36,y=8,r=10},{x=64,z=-11,y=15,r=10},{x=52,z=28,y=11,r=9},
-    {x=10,z=80,y=8,r=8},{x=-5,z=60,y=12,r=9},{x=8,z=-75,y=18,r=12},
-    {x=-4,z=99,y=4,r=8},{x=8,z=41,y=16,r=8},
-    {x=-44,z=96,y=10,r=9},{x=-65,z=78,y=17,r=9},
-    {x=93,z=-72,y=19,r=10},{x=-95,z=-65,y=14,r=10},
+    {x=-80,z=-17,y=10,r=10},{x=-144,z=2,y=16,r=9},{x=-116,z=29,y=8,r=11},
+    {x=108,z=-36,y=8,r=10},{x=134,z=-11,y=15,r=10},{x=122,z=28,y=11,r=9},
+    {x=10,z=135,y=8,r=8},{x=-5,z=115,y=12,r=9},{x=8,z=-155,y=18,r=12},
+    {x=-4,z=99+Sim.valleyOffset,y=4,r=8},{x=8,z=95,y=16,r=8},
+    {x=-48,z=144,y=10,r=9},{x=-81,z=123,y=17,r=9},
+    {x=153,z=-102,y=19,r=10},{x=-159,z=-105,y=14,r=10},
+    {x=0,z=66,y=11,r=9},{x=-10,z=43,y=6,r=8},
+    {x=-48,z=9,y=5,r=9},{x=-113,z=-20,y=14,r=9},
+    {x=49,z=12,y=6,r=8},{x=80,z=-5,y=12,r=10},
+    {x=9,z=-55,y=9,r=9},{x=-8,z=-88,y=13,r=10},{x=-4,z=-122,y=8,r=10},
+    {x=-122,z=98,y=12,r=10},{x=-147,z=65,y=7,r=10},
+    {x=116,z=-73,y=13,r=9},{x=-136,z=-63,y=9,r=11},
+    {x=78,z=126,y=8,r=10},{x=99,z=92,y=14,r=9},{x=124,z=63,y=9,r=9},
 }
 Sim.depth=3.35
 Sim.rocks={}
 for i=1,16 do
     local a=math.pi*2*i/16
-    table.insert(Sim.rocks,{x=70+math.cos(a)*29,z=math.sin(a)*27,y=2+3*math.sin(i*4)^2,r=1.8})
+    table.insert(Sim.rocks,{x=Sim.arena.x+math.cos(a)*29,z=math.sin(a)*27,y=2+3*math.sin(i*4)^2,r=1.8})
 end
-local mill={x=-17,z=111,y=11,r=2.7}
+local mill={x=-17,z=111+Sim.valleyOffset,y=11,r=2.7}
+-- Index each collider in every touched cell, including the rider's rim.
+local cells={}
+local empty=table.freeze({})
+function Sim.cell(x,z)
+    return math.floor(x/32)*65536+math.floor(z/32)
+end
+local function index(p,depth)
+    p.depth=depth
+    local r=p.r+1
+    for x=math.floor((p.x-r)/32),math.floor((p.x+r)/32) do
+        for z=math.floor((p.z-r)/32),math.floor((p.z+r)/32) do
+            local key=x*65536+z
+            cells[key]=cells[key] or {}
+            table.insert(cells[key],p)
+        end
+    end
+end
+for _,p in Sim.pads do index(p,Sim.depth) end
+for _,p in Sim.rocks do index(p,p.y+1) end
+index(mill,mill.y+1)
 local function length(x,z)
     return math.sqrt(x*x+z*z)
 end
@@ -132,18 +167,21 @@ local function damp(a,b,rate)
 end
 function Sim.floor(x:number,y:number,z:number):number
     local h=0
-    for _,p in Sim.pads do
-        if p.y<=y+.01 and length(x-p.x,z-p.z)<p.r then h=math.max(h,p.y) end
+    for _,p in cells[Sim.cell(x,z)] or empty do
+        if p.y<=y+.01 and (x-p.x)^2+(z-p.z)^2<p.r^2 then h=math.max(h,p.y) end
     end
-    if x>37 and x<103 and math.abs(z)<30 then
-        for _,p in Sim.rocks do
-            if p.y<=y+.01 and (x-p.x)^2+(z-p.z)^2<p.r^2 then h=math.max(h,p.y) end
-        end
-    end
-    if y>=mill.y-.01 and (x-mill.x)^2+(z-mill.z)^2<mill.r^2 then h=mill.y end
     return h
 end
-Sim.nests={{x=0,z=144},{x=-9,z=151},{x=9,z=151},{x=18,z=149}}
+-- One site per lane. The server chooses a row in each lane and rotates ownership.
+Sim.nests={}
+function Sim.layout(seed)
+    for i=1,4 do
+        local lane=(i-1+seed//16)%4
+        local row=bit32.extract(seed,lane)
+        Sim.nests[i]={x=lane*36-54,z=211+row*30}
+    end
+end
+Sim.layout(0)
 Sim.threshold={100,500}
 -- Leave clear sky for takeoff, including after egg capture.
 local function spawnPoint(i,id,zone)
@@ -224,13 +262,9 @@ local function integrate(a)
     a.z+=a.vz*dt
     a.y+=a.vy*dt
     local ht=if a.egg then 2.2 else 3.4
-    for _,p in Sim.pads do collide(a,p,old,ht,Sim.depth) end
-    if a.x>37 and a.x<103 and math.abs(a.z)<30 then
-        for _,p in Sim.rocks do collide(a,p,old,ht,p.y+1) end
-    end
-    collide(a,mill,old,ht,mill.y+1)
+    for _,p in cells[Sim.cell(a.x,a.z)] or empty do collide(a,p,old,ht,p.depth) end
     if a.id~=0 and not a.egg and a.lockout==0 then
-        local gate=if a.z>90 then Sim.portal else Sim.returnGate
+        local gate=Sim.gate(a.z)
         if a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
             local destination=if gate==Sim.portal then Sim.arena else nil
             a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination)
@@ -240,7 +274,7 @@ local function integrate(a)
             a.boost,a.meteor,a.dive,a.buffer=0,false,false,0
         end
     end
-    local scale=math.max(1,length(a.x,a.z)/(Sim.radius-1.5))
+    local scale=math.max(1,length(a.x,a.z)/Sim.travelLimit)
     a.x/=scale
     a.z/=scale
     track(a)
@@ -460,7 +494,7 @@ local function duel(a,b)
     b.pulse,b.strong=false,false
     b.buffer,b.recovery,b.boost,b.meteor,b.combo=0,0,0,false,0
     if b.power==0 then b.power=(b.i-1)%3+1 end
-    local angle=if length(b.x,b.z)>Sim.radius-18 then math.atan2(-b.x,-b.z) else a.yaw+math.pi
+    local angle=if length(b.x,b.z)>Sim.travelLimit-16.5 then math.atan2(-b.x,-b.z) else a.yaw+math.pi
     b.vx,b.vy,b.vz=21*math.sin(angle),11.5,21*math.cos(angle)
 end
 function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bot:any?)

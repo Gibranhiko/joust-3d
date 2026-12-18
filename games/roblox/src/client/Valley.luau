@@ -4,7 +4,7 @@ local data=require(script.Parent.ValleyData)
 return function(root,model,trees,floating,sim)
     local pad
     for _,p in sim.pads do
-        if p.x==-4 and p.z==99 and p.y==4 and p.r==8 then pad=p;break end
+        if p.x==-4 and p.z==99+sim.valleyOffset and p.y==4 and p.r==8 then pad=p;break end
     end
     if not pad then return nil end
     local templates,geometry={},{}
@@ -26,7 +26,7 @@ return function(root,model,trees,floating,sim)
             p.Name=name
             p.Color=Color3.new(1,1,1)
             p.Size=template.Size*Vector3.new(row[13],row[14],row[15])
-            p.CFrame=CFrame.new(table.unpack(row,1,12))
+            p.CFrame=CFrame.new(table.unpack(row,1,12))+Vector3.new(0,0,sim.valleyOffset)
             if name=="GardenPad" then
                 p.Parent=lawn
                 table.insert(floating,{center=Vector3.new(pad.x,pad.y-1.9,pad.z),radius=pad.r,parts={p}})
@@ -71,16 +71,16 @@ return function(root,model,trees,floating,sim)
     end
     for i=1,16 do
         local t=i*math.pi/8
-        plant("Blossom",-71+math.sin(t)*27,-5+math.cos(t)*27,.74+.1*(i%4),t,false)
+        plant("Blossom",sim.forest.x+math.sin(t)*27,sim.forest.z+math.cos(t)*27,.74+.1*(i%4),t,false)
     end
     for i=1,30 do
         local t=i*math.pi/15
-        local x,z=math.sin(t)*124,math.cos(t)*124
-        if math.abs(x)>=18 and not (z>95 and math.abs(x)<42) then
+        local x,z=math.sin(t)*211,math.cos(t)*211
+        if math.abs(x)>=18 and not (z>150 and math.abs(x)<76) then
             plant(if i%3==0 then "Blossom" else "Apple",x,z,.8+.09*(i%4),t,false)
         end
     end
-    for i=-9,21 do
+    for i=-20,36 do
         local z=34-i*5.4
         local side=if i%2==0 then 1 else -1
         if math.abs(z)>9 then
@@ -88,8 +88,19 @@ return function(root,model,trees,floating,sim)
         end
     end
     for _,x in {-23,23} do
-        plant("Apple",x,148,.86,x,false)
-        plant("Hedge",x,144,1.2,x,true)
+        plant("Apple",x,148+sim.valleyOffset,.86,x,false)
+        plant("Hedge",x,144+sim.valleyOffset,1.2,x,true)
+    end
+    for side=-1,1,2 do
+        for j=1,6 do
+            local x,z=side*(38+15*j),-174+j*7
+            plant(if j%2==0 then "Blossom" else "Apple",x,z,1.32,j,false)
+            plant("Hedge",x+4,z+3,1.8,j,true)
+        end
+        for i=1,4 do
+            plant("Apple",side*68,181+i*14,1.08,i,false)
+            plant("Hedge",side*35,201+i*10,1.3,i,true)
+        end
     end
     return pad,geometry
 end
