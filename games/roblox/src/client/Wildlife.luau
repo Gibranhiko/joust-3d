@@ -3,12 +3,15 @@ local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
 return function(root,sim,part,model,bugs)
     local items=Meadow.new(sim).items
     local models,visible,legs={},{},{}
+    local wings,stars,parts,alpha={},{},{},{}
     local lastMask,nextCull=nil,0
     for i,p in items do
         local m=model(nil,p.kind)
+        parts[i]={}
         local function piece(shape,size,cf,color,bright,parent)
             local b=part(parent or m,shape,size,cf,color,if bright then Enum.Material.Neon else nil)
             b.CastShadow=false
+            table.insert(parts[i],b)
             if shape=="Ball" then
                 b.Size=Vector3.one
                 local mesh=Instance.new("SpecialMesh")
@@ -56,14 +59,28 @@ return function(root,sim,part,model,bugs)
             end
             ball(-.29,1.28,-.17,.17,.07,.32,"FFB7A1")
         elseif p.kind=="gem" then
-            piece("Block",V(1.42,1.42,1.42),R(.62,.24,.78),"008CD9")
-            piece("Block",V(1.28,1.28,1.28),C(0,.22,0)*R(.62,.24,.78),"59FFFF",true)
-            ball(-.28,.66,-.55,.29,.42,.24,"FFFFFF")
-        else
-            for j=0,2 do
-                piece("Ball",V(.52,1.8-j*.31,.44),C(.31*j,.2-j*.16,0)*R(0,0,.55-j*.25),"FFAC12")
+            -- Diamond silhouette stays readable as it turns. Offset facets catch the light.
+            for j=0,1 do
+                piece("Block",V(1.62,1.62,.53),R(0,j*math.pi/2,math.pi/4),if j==0 then "FF950D" else "FFD533")
             end
-            piece("Ball",V(.23,1.32,.35),C(.07,.2,0)*R(0,0,.55),"FFF291",true)
+            piece("Block",V(1.32,1.32,1.32),R(.615,0,.785),"FFCF25",true)
+            stars[i]=model(m,"Destello")
+            stars[i].WorldPivot=C()
+            for j=0,1 do
+                piece("Ball",V(.14,.88,.14),R(0,0,j*math.pi/2),"FFFCC8",true,stars[i])
+            end
+        else
+            wings[i]={}
+            for side=-1,1,2 do
+                local wing=model(m,"Ala")
+                wing.WorldPivot=C()
+                wings[i][side]=wing
+                for j=0,2 do
+                    piece("Ball",V(1.5-.28*j,.48,.37),C(side*(.65-.12*j),.32-.29*j,0)
+                        *R(0,0,side*(.55-.16*j)),({"86F7FF","20C6FF","1571EB"})[j+1],j==0,wing)
+                end
+            end
+            piece("Ball",V(.49,.64,.5),C(),"F0FFFF",true)
         end
         m.WorldPivot=C()
         models[i]=m
@@ -84,8 +101,11 @@ return function(root,sim,part,model,bugs)
             end
             lastMask=mask
         end
+        local eye=workspace.CurrentCamera.CFrame.Position
+        local ray=V(rider.x,rider.y+1.9,rider.z)-eye
+        local length=math.max(.01,ray:Dot(ray))
         for i,p in items do
-            if not visible[i] or p.kind=="wing" then continue end
+            if not visible[i] then continue end
             -- Preserve full motion at stomping distance. Distant details update at 5 Hz.
             if (p.x-rider.x)^2+(p.z-rider.z)^2>35^2 and (tick//3+i)%4~=0 then continue end
             local m=models[i]
@@ -104,7 +124,26 @@ return function(root,sim,part,model,bugs)
                     end
                 end
             else
-                m:PivotTo(C(p.x,p.y+.2*math.sin(tick/24),p.z)*R(0,tick/40,0))
+                local offset=V(p.x,p.y,p.z)-eye
+                local along=offset:Dot(ray)/length
+                local hide=along>=0 and along<.88 and (offset-ray*along).Magnitude<2.65
+                local fade=if hide then .92 else 0
+                if alpha[i]~=fade then
+                    for _,b in parts[i] do b.LocalTransparencyModifier=fade end
+                    alpha[i]=fade
+                end
+                local t=tick/60+i*.53
+                local base=C(p.x,p.y+.18*math.sin(t*3),p.z)
+                if stars[i] then
+                    m:PivotTo(base*R(0,t*1.65,0))
+                    local u=math.max(0,math.sin(t*4))^4
+                    stars[i]:PivotTo(base*C(.76*u,.98*u,0)*R(0,0,t))
+                else
+                    base*=R(0,math.atan2(eye.X-p.x,eye.Z-p.z),0)
+                    local flap=.42*math.sin(t*8)
+                    m:PivotTo(base)
+                    for side,wing in wings[i] do wing:PivotTo(base*R(0,0,side*flap)) end
+                end
             end
         end
     end

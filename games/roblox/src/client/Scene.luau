@@ -31,7 +31,7 @@ local function model(parent,name)
 end
 local floating,trees={},{}
 local cliffs={}
-local faded=false
+local waterfall={parts=cliffs}
 local buildEnvironment=require(script.Parent.Environment)
 local Shell=require(script.Parent.Shell)
 local Effects=require(script.Parent.Effects)
@@ -75,38 +75,45 @@ function Scene.build()
     RiderMesh.prepare()
     Shell.prepare(RiderMesh.build)
     Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
-    cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
+    cliffs,Scene.portals=buildEnvironment(root,Sim,part,disc,model,floating,trees)
+    waterfall.parts=cliffs
     indexTrees()
 end
-function Scene.sight(eye,focus)
+local function fade(group,hide,dt)
+    local old=group.alpha or 0
+    local alpha=if hide then math.min(.97,old+dt*10) else math.max(0,old-dt*6)
+    if old==alpha then return end
+    group.alpha=alpha
+    for _,p in group.parts do p.LocalTransparencyModifier=alpha end
+end
+
+local function intersects(eye,target,pad)
+    local c=pad.center
+    return Sim.crosses(eye.X,eye.Y,eye.Z,target.X,target.Y,target.Z,
+        c.X,c.Y+2,c.Z,pad.radius+.85,4.9)
+end
+
+function Scene.sight(eye,focus,pos,aim,dt)
+    Scene.portals(pos,os.clock())
     local delta=eye-focus
     local length2=math.max(.01,delta:Dot(delta))
     refresh(focus)
     for _,tree in nearTrees do
         local offset=tree.center-focus
-        if not tree.hide and offset:Dot(offset)>34^2 then continue end
+        if (tree.alpha or 0)==0 and offset:Dot(offset)>34^2 then continue end
         local along=math.clamp(offset:Dot(delta)/length2,0,1)
-        local hide=(offset-delta*along).Magnitude<(tree.radius or 5.3)
-        if tree.hide~=hide then
-            for _,p in tree.parts do p.LocalTransparencyModifier=if hide then .96 else 0 end
-            tree.hide=hide
-        end
+        fade(tree,(offset-delta*along).Magnitude<(tree.radius or 5.3),dt)
     end
-    -- Fade the waterfall when looking back through it from the edge.
-    local obstructed=math.min(eye.Z,focus.Z)<-99 and math.min(eye.Y,focus.Y)<17
-        and math.min(eye.X,focus.X)<16 and math.max(eye.X,focus.X)>-16
-    if obstructed~=faded then
-        faded=obstructed
-        for _,p in cliffs do p.LocalTransparencyModifier=if faded then .93 else 0 end
-    end
+    fade(waterfall,Sim.crosses(eye.X,eye.Y,eye.Z,focus.X,focus.Y,focus.Z,0,17,-106,16.5,17),dt)
+    local feet,head=pos+V(0,.25,0),pos+V(0,3.45,0)
     for _,pad in floating do
-        local t=(pad.center.Y-focus.Y)/(if math.abs(delta.Y)<.01 then .01 else delta.Y)
-        local closest=focus+math.clamp(t,0,1)*delta-pad.center
-        local hide=math.abs(closest.Y)<2.9 and Vector3.new(closest.X,0,closest.Z).Magnitude<pad.radius+1
-        if hide~=pad.hide then
-            for _,p in pad.parts do p.LocalTransparencyModifier=if hide then .96 else 0 end
-            pad.hide=hide
+        local c=pad.center
+        local hide=false
+        if (c.X-pos.X)^2+(c.Z-pos.Z)^2<42^2 then
+            hide=intersects(eye,feet,pad) or intersects(eye,head,pad)
+                or (aim~=nil and intersects(eye,aim,pad))
         end
+        fade(pad,hide,dt)
     end
 end
 
@@ -187,7 +194,8 @@ function Scene.rider(i,localSlot)
             local speed=math.sqrt(a.vx^2+a.vz^2)
             local walk=if a.ground then math.min(1,speed/4) else 0
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
-            local body=base*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
+            local flinch=math.clamp((a.bump-.94)/.26,0,1)
+            local body=base*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
             groups.Body:PivotTo(body)
             groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0))
             local flap=if now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)

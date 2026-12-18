@@ -31,10 +31,10 @@ El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisa
 
 ## Primer vuelo
 
-Isla Corona tiene radio 165, 18 plataformas, 94 alitas, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. No se guarda un perfil.
+Isla Corona tiene radio 165, 18 plataformas, 94 pares de alas azules, 11 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. No se guarda un perfil.
 
 - Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
-- La bifurcación naranja conduce al portal rojo. Entrar por debajo de 3 studs lleva directamente a la arena con dos segundos de protección. Se puede salir caminando o volando.
+- El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan al entrar dentro de 3.4 studs del centro, desde tierra hasta 8 de altura. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
 - En el centro, la zona de duelo tiene radio 29. El bot de la segunda plaza espera más, anticipa menos y evita los poderes. Deja pasar el primer huevo del jugador y en los siguientes comienza a perseguirlo a los 3 s. Tras verlo como huevo espera 14 s antes de volver a elegirlo como jinete.
 - En el este, la arena tiene radio 37. En solitario las plazas tres y cuatro se enfrentan entre sí. Cada jugador adicional sustituye a un bot, por lo que puede quedar una zona sin contrincante automático.
 
@@ -42,11 +42,17 @@ Simulation comparte las zonas con la predicción. Solo hay pisotones entre jinet
 
 | Recurso | Recompensa | Reaparición |
 | --- | --- | --- |
-| Alita | +20 poder y 1 punto | 12 s |
-| Diamante | Ambas barras al máximo y 5 puntos | 32 s |
-| Catarina | Rebote, 2 puntos y premio automático de alita. Cada sexta por jinete entrega diamante en su lugar | 16 s |
+| Alas azules que aletean | 1 uso hasta el máximo y 1 punto | 12 s |
+| Diamante dorado que gira y destella | Ambas barras al máximo, siguiente uso potenciado y 5 puntos | 32 s |
+| Catarina | Rebote, 3 puntos y un uso si cabe. Cada sexta por jinete da 7 puntos y el efecto del diamante | 16 s |
 
-Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife mueve localmente las catarinas y diamantes. Los efectos del diamante y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
+Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife anima los tres tipos de objetos. El mensaje de uso ganado solo aparece si hay incremento. Las plumas coleccionables se reservan para los nidos y el guardado de la fase D. Los efectos del diamante y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
+
+## Contactos y visibilidad
+
+El contacto lateral con una catarina empuja y da 1.2 s de inmunidad frente a otros roces. En el jardín inicial (Z ≥ 85, |X| ≤ 52) y en modo huevo el rebote es suave. Fuera del jardín el jinete pierde 10 de vuelo. Se respeta la protección inicial y el impulso de poderes. El pisotón tiene prioridad sobre el roce con la misma catarina.
+
+La física usa cilindros para las plataformas de 3.35 studs de espesor, el núcleo del molino y los bloques de basalto. El resto de la vegetación y las cascadas conservan el paso libre. Scene y Targeting usan Sim.crosses para comprobar el segmento completo. La cámara prueba pies, cabeza y punto previsto de picada. La geometría que estorba se atenúa en unos 100 ms y vuelve en unos 160 ms. Los objetos coleccionables en primer plano se atenúan localmente.
 
 ## Arte
 

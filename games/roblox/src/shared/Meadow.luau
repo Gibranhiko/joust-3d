@@ -9,6 +9,8 @@ function Meadow.new(sim)
     for route=0,7 do
         local a=route*math.pi/4
         for j=1,7 do
+            -- Trade two generic pickups per spoke for the guided climbs below.
+            if j==3 or (route%2==0 and j==6) or (route%2==1 and j==4) then continue end
             local d=10+j*10
             local x,z=math.sin(a)*d,math.cos(a)*d
             local y=1.2
@@ -27,6 +29,12 @@ function Meadow.new(sim)
         {-23,7,100},{-54,15,87},{-82,8,-44},{82,12,-54},{-5,2,-97}} do
         add("wing",p[1],p[2],p[3])
     end
+    -- Climb through the grove, then follow the ridge to the falls.
+    for _,p in {{-14,6,100},{-32,9,98},{-58,17,82},{-75,14,58},{-62,12,16},
+        {-56,14,-9},{-34,9,-35},{-17,14,-52},{-4,18,-66},{7,13,-88},
+        {24,6,24},{32,10,28},{43,12,28},{64,9,14},{78,8,-31},{88,20,-65}} do
+        add("wing",p[1],p[2],p[3])
+    end
     add("gem",0,1.4,-116)
     for _,home in {{0,118},{-32,112},{40,99},{7,7},{-32,16},{40,13},{-11,-54},{21,67},{-66,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
@@ -41,8 +49,8 @@ function Meadow.position(p,i,tick)
 end
 
 function Meadow:target(a,tick)
-    local seek=a.mana<26 and (tick+a.i*83)%480<265
-    if not seek and (tick+a.i*260)%1080>(if a.i==4 then 320 elseif a.i==2 then 120 else 210) then return nil end
+    local seek=a.mana<=self.sim.cost and (tick+a.i*83)%480<265
+    if not seek and (tick+a.i*260)%1080>(if a.i==4 then 320 else 210) then return nil end
     if not self.goals[a.i] or self.untilTick[self.goals[a.i]] or tick%30<6 then
         local best,score=nil,math.huge
         for i,p in self.items do
@@ -58,10 +66,10 @@ function Meadow:target(a,tick)
     return nil
 end
 
-local function grant(a,gem)
+local function grant(a,gem,cost)
     a.loot+=1
     a.prize=if gem then 2 else 1
-    if gem then a.mana,a.energy,a.primed=100,100,true else a.mana=math.min(100,a.mana+20) end
+    if gem then a.mana,a.energy,a.primed=100,100,true else a.mana=math.min(100,a.mana+cost) end
     a.points+=if gem then 5 else 1
 end
 
@@ -77,18 +85,32 @@ function Meadow:step(list,tick)
         if not bug and tick%3~=0 then continue end
         local x,z=Meadow.position(p,i,tick)
         for _,a in list do
-            if a.egg or math.abs(a.x-x)>2.35 or math.abs(a.z-z)>2.35 then continue end
+            local dx,dz=a.x-x,a.z-z
+            if math.abs(dx)>3.4 or math.abs(dz)>3.4 then continue end
             if bug then
-                if a.py<p.y or a.y>=p.y or a.vy>=0 then continue end
-                local t=(a.py-p.y)/(a.py-a.y)
-                if (a.px+(a.x-a.px)*t-x)^2+(a.pz+(a.z-a.pz)*t-z)^2>2.15^2 then continue end
+                local stomp=false
+                if not a.egg and a.py>=p.y and a.y<p.y and a.vy<0 then
+                    local t=(a.py-p.y)/(a.py-a.y)
+                    stomp=(a.px+(a.x-a.px)*t-x)^2+(a.pz+(a.z-a.pz)*t-z)^2<=2.15^2
+                end
+                if not stomp then
+                    local d=math.sqrt(dx*dx+dz*dz)
+                    if d<1.6 and a.y<p.y and a.bump==0 and a.safe==0 and not a.meteor and a.boost==0 then
+                        if d<.001 then dx,dz,d=0,1,1 end
+                        local gentle=self.sim.garden(x,z) or a.egg
+                        local k=(if gentle then 10 else 16)/d
+                        a.vx,a.vz,a.vy,a.ground,a.bump=dx*k,dz*k,if gentle then 4 else 6,false,1.2
+                        if not gentle then a.energy=math.max(0,a.energy-10) end
+                    end
+                    continue
+                end
                 a.vy,a.y,a.ground,a.dive,a.meteor=12,p.y,false,false,false
                 a.bugs+=1
                 a.points+=2
-                grant(a,a.bugs%6==0)
+                grant(a,a.bugs%6==0,self.sim.cost)
             else
-                if (a.x-x)^2+(a.z-z)^2+(a.y+1.2-p.y)^2>2.25^2 then continue end
-                grant(a,p.kind=="gem")
+                if a.egg or dx*dx+dz*dz+(a.y+1.2-p.y)^2>2.25^2 then continue end
+                grant(a,p.kind=="gem",self.sim.cost)
             end
             self.untilTick[i]=tick+60*(if bug then 16 elseif p.kind=="gem" then 32 else 12)
             dirty=true

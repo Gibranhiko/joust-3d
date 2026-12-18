@@ -133,3 +133,9 @@ La medición del valle incluye el molino ajustado y la plaza de salida, antes de
 Play local del 17 de diciembre de 2026. Dos muestras de 30 s en una copia temporal con un jugador y bots. Se inyectaron pulsaciones en el controlador local y se prepararon posiciones en el servidor. X mantenido produjo un único uso, el diamante mejoró el segundo y un toque de B sobre una catarina recuperó el quinto segmento. La mayor parte del intervalo transcurrió en el jardín en reposo. Primera muestra de 59.87 FPS con p95 de 18.55 ms. Tras ajustar el rebote, 60.00 FPS y 18.70 ms. No mide el peor caso de la arena ni la latencia del mando físico.
 
 En la segunda prueba también se ejecutaron Targeting y Simulation con dos jinetes en posiciones controladas. Hubo derribo contra el objetivo quieto y el rebote interrumpió la picada. Correr después de iniciarse la caída evitó el golpe. Mover el atacante en sentido contrario también lo evitó.
+
+## Cámara y rutas · RBX-183 y RBX-191
+
+17 de diciembre de 2026. Play individual en copia temporal con tres bots. Recorrido de 30 s con posiciones preparadas, vuelo y carrera en la arena y el norte. Se registró la atenuación del borde que fallaba en la plataforma de (-17, 8, 2) y ambos cruces de portal a 6 studs. Primera medición de 59.84 FPS con p95 de 18.45 ms. Tras activar el aleteo de alas y ajustar las rutas, 60.00 FPS y 19.11 ms en el percentil 95. Es una muestra local con saltos entre zonas. Quedan por medir varios clientes y equipos de menor rendimiento.
+
+Se mantienen 94 pares de alas, 11 diamantes y 18 catarinas. Se trasladaron 16 pares de los radios genéricos a subidas y conexiones. El muestreo de posiciones iniciales detectó un recurso en basalto, otro próximo a una plataforma y dos demasiado juntos. Se corrigieron los tres casos. Luau prueba 64 accesos aéreos (dos portales, cuatro plazas y ocho direcciones), predicción, bloqueos, rebote lateral y excepciones.

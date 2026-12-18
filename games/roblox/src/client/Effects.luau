@@ -108,7 +108,7 @@ function Effects.new(root,part)
         if reduced~=middle then sleep();reduced=middle end
         local power=a.power
         local tint=colors[power] or hex("72FFC9")
-        if loot and loot~=a.loot then burst(if a.prize==2 then colors[1] else colors[3],16) end
+        if loot and loot~=a.loot then burst(if a.prize==2 then colors[3] else hex("50DFFF"),16) end
         loot=a.loot
         local level=if not a.egg and a.primed then 1 else 0
         if stage~=level or prev~=power then

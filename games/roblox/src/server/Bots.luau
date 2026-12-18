@@ -107,7 +107,7 @@ function Bots.new(sim)
         local d=distance(dx,dz)
         local gap=a.y-b.y
         if b.egg then
-            s.mode="chase"
+            s.mode="seek"
             s.cmd=steer(dx+.17*b.vx,dz+.17*b.vz)
             s.cmd.dive=gap>1.6
             s.cmd.tap=gap< -2 and a.vy<1
@@ -129,7 +129,7 @@ function Bots.new(sim)
             cmd.use=not easy and a.power==2 and a.mana>=sim.cost
             return cmd
         end
-        s.mode=if gap<4 then "climb" else "align"
+        s.mode="seek"
         if gap<3.4 and d<5 then
             local side=if a.i%2==0 then -1 else 1
             cmd=steer(-dx*.65-side*dz,-dz*.65+side*dx)

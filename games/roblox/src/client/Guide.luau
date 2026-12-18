@@ -13,7 +13,7 @@ return function(sim,bugs,aim)
         local current=sim.zone(a.x,a.z)
         if current~=zone then
             zone=current
-            arrival=if not zone then "Exploración  ·  Zona segura"
+            arrival=if not zone then "Exploración"
                 elseif zone==sim.duel then "Duelo  ·  Pisa al rival y atrapa el huevo"
                 else "Arena  ·  Combate libre"
             untilTime=now+2

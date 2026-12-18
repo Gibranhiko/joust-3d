@@ -6,7 +6,25 @@ Sim.dt = dt
 Sim.radius = 165
 Sim.duel={x=0,z=0,r=29}
 Sim.arena={x=70,z=0,r=37}
-Sim.portal={x=10,z=132,r=3.4}
+Sim.portal={x=10,z=132,r=3.4,h=8}
+Sim.returnGate={x=75.5,z=34,r=3.4,h=8}
+function Sim.garden(x,z)
+    return z>=85 and math.abs(x)<=52
+end
+-- Cylinders shared by camera and combat checks, including nearly horizontal rays.
+function Sim.crosses(ax,ay,az,bx,by,bz,x,y,z,r,depth)
+    local dx,dy,dz=bx-ax,by-ay,bz-az
+    local low,high=0,1
+    if math.abs(dy)<.001 then
+        if ay>y or ay<y-depth then return false end
+    else
+        local u,v=(y-ay)/dy,(y-depth-ay)/dy
+        low,high=math.max(0,math.min(u,v)),math.min(1,math.max(u,v))
+        if low>high then return false end
+    end
+    local t=math.clamp(((x-ax)*dx+(z-az)*dz)/math.max(.0001,dx*dx+dz*dz),low,high)
+    return (ax+dx*t-x)^2+(az+dz*t-z)^2<=r*r
+end
 function Sim.inside(zone,x,z)
     return (x-zone.x)^2+(z-zone.z)^2<=zone.r^2
 end
@@ -34,6 +52,13 @@ Sim.pads = {
     {x=-44,z=96,y=10,r=9},{x=-65,z=78,y=17,r=9},
     {x=93,z=-72,y=19,r=10},{x=-95,z=-65,y=14,r=10},
 }
+Sim.depth=3.35
+Sim.rocks={}
+for i=1,16 do
+    local a=math.pi*2*i/16
+    table.insert(Sim.rocks,{x=70+math.cos(a)*29,z=math.sin(a)*27,y=2+3*math.sin(i*4)^2,r=1.8})
+end
+local mill={x=-17,z=111,y=11,r=2.7}
 local function length(x,z)
     return math.sqrt(x*x+z*z)
 end
@@ -45,6 +70,12 @@ function Sim.floor(x:number,y:number,z:number):number
     for _,p in Sim.pads do
         if p.y<=y+.01 and length(x-p.x,z-p.z)<p.r then h=math.max(h,p.y) end
     end
+    if x>37 and x<103 and math.abs(z)<30 then
+        for _,p in Sim.rocks do
+            if p.y<=y+.01 and (x-p.x)^2+(z-p.z)^2<p.r^2 then h=math.max(h,p.y) end
+        end
+    end
+    if y>=mill.y-.01 and (x-mill.x)^2+(z-mill.z)^2<mill.r^2 then h=mill.y end
     return h
 end
 -- Leave clear sky for takeoff, including after egg capture.
@@ -65,34 +96,39 @@ function Sim.new(i:number,id:number?)
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
-        recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,
+        recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,
     }
 end
 export type Rider=typeof(Sim.new(1,0))
 export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?}
+local function collide(a,p,old,ht,depth)
+    if old>=p.y-.01 or a.y+ht<=p.y-depth then return end
+    local dx,dz=a.x-p.x,a.z-p.z
+    local limit=p.r+.32
+    if dx*dx+dz*dz>=limit*limit then return end
+    if old+ht<=p.y-depth+.001 and a.vy>0 then
+        a.y,a.vy=p.y-depth-ht,-1.8
+        return
+    end
+    local d=length(dx,dz)
+    if d<.001 then dx,dz,d=0,1,1 end
+    local nx,nz=dx/d,dz/d
+    local inward=math.min(0,nx*a.vx+nz*a.vz)
+    a.x,a.z=p.x+nx*limit,p.z+nz*limit
+    a.vx-=nx*inward
+    a.vz-=nz*inward
+end
 local function integrate(a)
     local old=a.y
     a.x+=a.vx*dt
     a.z+=a.vz*dt
     a.y+=a.vy*dt
     local ht=if a.egg then 2.2 else 3.4
-    for _,p in Sim.pads do
-        local dx,dz=a.x-p.x,a.z-p.z
-        local d=length(dx,dz)
-        if old<p.y-.01 and a.y+ht>p.y-2.4 and d<p.r+.55 then
-            if old+ht<=p.y-2.399 and a.vy>0 then
-                a.y=p.y-2.4-ht
-                a.vy=-1.8
-            else
-                local nx,nz=dx/math.max(d,.001),dz/math.max(d,.001)
-                local inward=math.min(0,nx*a.vx+nz*a.vz)
-                a.x=p.x+nx*(p.r+.55)
-                a.z=p.z+nz*(p.r+.55)
-                a.vx-=nx*inward
-                a.vz-=nz*inward
-            end
-        end
+    for _,p in Sim.pads do collide(a,p,old,ht,Sim.depth) end
+    if a.x>37 and a.x<103 and math.abs(a.z)<30 then
+        for _,p in Sim.rocks do collide(a,p,old,ht,p.y+1) end
     end
+    collide(a,mill,old,ht,mill.y+1)
     -- Eggs stay in the fight that launched them. Free riders can leave at will.
     local zone=if a.id==0 then Sim.home(a.i) elseif a.egg then Sim.zone(a.px,a.pz) else nil
     if zone then
@@ -104,10 +140,16 @@ local function integrate(a)
             local outward=math.max(0,(x*a.vx+z*a.vz)/(d*d))
             a.vx,a.vz=a.vx-x*outward,a.vz-z*outward
         end
-    elseif not a.egg and a.y<3 and Sim.inside(Sim.portal,a.x,a.z) then
-        a.x,a.z,a.yaw=spawnPoint(a.i,a.id,Sim.arena)
-        a.px,a.pz,a.safe=a.x,a.z,2
-        a.vx,a.vz=0,0
+    elseif not a.egg and a.lockout==0 then
+        local gate=if a.z>90 then Sim.portal else Sim.returnGate
+        if a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
+            local destination=if gate==Sim.portal then Sim.arena else nil
+            a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination)
+            a.y,a.vx,a.vy,a.vz=0,0,0,0
+            a.px,a.py,a.pz=a.x,0,a.z
+            a.safe,a.lockout,a.warps=2,2,a.warps+1
+            a.boost,a.meteor,a.dive,a.buffer=0,false,false,0
+        end
     end
     local scale=math.max(1,length(a.x,a.z)/(Sim.radius-1.5))
     a.x/=scale
@@ -134,7 +176,7 @@ local function hatch(a,caught)
 end
 local function move(a,input,preview)
     a.px,a.py,a.pz=a.x,a.y,a.z
-    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer'} do
+    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout'} do
         a[key]=math.max(0,a[key]-dt)
     end
     local norm=math.max(1,length(input.x,input.z))

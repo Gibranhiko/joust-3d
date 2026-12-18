@@ -129,3 +129,27 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-172 · Cinco segmentos y efecto dorado.
 - DONE RBX-173 · Actualizar pistas y decisiones de bots.
 - DONE RBX-174 · Probar jugabilidad, predicción y rendimiento en Studio.
+
+## Visibilidad, recompensas y rutas
+
+- DONE RBX-175 · Visibilidad del cuerpo y objetivo tras plataformas.
+- DONE RBX-176 · Atenuación gradual y recuperación de obstáculos.
+- DONE RBX-177 · Contactos de borde, techo y estructuras.
+- DONE RBX-178 · Contacto lateral con catarinas y huevos.
+- DONE RBX-179 · Reacción y protección temporal.
+- DONE RBX-192 · Alas azules animadas, diamantes dorados y avisos de recompensa según capacidad.
+- DONE RBX-182 · Retirar ramas redundantes de bots y costos duplicados.
+- DONE RBX-183 · Validación de contactos y rendimiento.
+- DONE RBX-186 · Identidad y señales por zona.
+- DONE RBX-187 · Remolino, luz y sonido de portales.
+- DONE RBX-188 · Regreso y acceso aéreo.
+- DONE RBX-189 · Transición y llegada protegida.
+- DONE RBX-190 · Rutas de parkour y coleccionables.
+- DONE RBX-191 · Medir recorridos, densidad y rendimiento.
+
+## Fase D pendiente de validación
+
+- TODO RBX-180 · Plumas coleccionables al introducir los nidos.
+- TODO RBX-181 · Contador de plumas y recogida en fase D.
+- TODO RBX-184 · Nido personal con mejoras visuales por plumas.
+- TODO RBX-185 · Persistencia de plumas y nido con DataStore.

@@ -283,3 +283,61 @@ for t=1,3600 do
 end
 assert(practice[1].hit==0 and practice[3].kills+practice[4].kills>0)
 print("Garden, perimeter, gate prediction and territorial fights OK")
+
+-- Sight regression: at half thickness the camera ray missed the upper rim.
+local dz,dy=17*math.cos(.38),17*math.sin(.38)
+assert(Sim.crosses(-17,2.25,-17.4,-17,2.25+dy,-17.4+dz,-17,8,2,8,Sim.depth))
+assert(Sim.crosses(0,7,-12,0,7,12,0,8,0,8,Sim.depth))
+assert(not Sim.crosses(0,9,-12,0,9,12,0,8,0,8,Sim.depth))
+local rim=Sim.new(1,1)
+rim.x,rim.z,rim.y,rim.vy,rim.ground=-17,2,1.2,12,false
+Sim.preview(rim,idle)
+assert(rim.vy<0 and rim.y+3.4<=8-Sim.depth+.001)
+local rock=Sim.rocks[1]
+assert(Sim.floor(rock.x,rock.y,rock.z)==rock.y)
+
+for _,portal in {Sim.portal,Sim.returnGate} do
+    for i=1,4 do
+        for direction=0,7 do
+            local actor=Sim.new(i,i)
+            local x,z=math.sin(direction*math.pi/4),math.cos(direction*math.pi/4)
+            actor.x,actor.z=portal.x+x*3.41,portal.z+z*3.41
+            actor.y,actor.ground=6,false
+            local command={x=-x,z=-z}
+            local replica=table.clone(actor)
+            Sim.preview(replica,command)
+            Sim.step({actor},{[i]=command},1)
+            assert(actor.warps==1 and actor.safe==2 and actor.x==replica.x and actor.z==replica.z)
+            assert((Sim.zone(actor.x,actor.z)==Sim.arena)==(portal==Sim.portal))
+            actor.x,actor.z=portal.x,portal.z
+            Sim.preview(actor,idle)
+            assert(actor.warps==1)
+        end
+    end
+    for _,case in {"high","egg","bot"} do
+        local actor=Sim.new(1,if case=="bot" then 0 else 1)
+        actor.x,actor.z,actor.egg,actor.y=portal.x,portal.z,case=="egg",if case=="high" then 9 else 0
+        Sim.preview(actor,idle)
+        assert(actor.warps==0)
+    end
+end
+print("Camera rim, rock, ceiling and both aerial portals OK")
+
+local counts={bug=0,gem=0,wing=0}
+for i,p in field.items do
+    counts[p.kind]+=1
+    if p.kind~="bug" then continue end
+    local x,z=Meadow.position(p,i,3)
+    for _,shellCase in {false,true} do
+        local actor=Sim.new(1,1)
+        actor.x,actor.z,actor.safe,actor.egg=x,z,0,shellCase
+        local w=Meadow.new(Sim)
+        w:step({actor},3)
+        local energy=if shellCase or Sim.garden(x,z) then 100 else 90
+        assert(actor.bump==1.2 and actor.energy==energy and actor.vy>0 and actor.bugs==0)
+        w:step({actor},4)
+        assert(actor.energy==energy)
+    end
+end
+assert(counts.bug==18 and counts.wing==94 and counts.gem==11)
+print("Garden, bump immunity, eggs and route inventory OK")

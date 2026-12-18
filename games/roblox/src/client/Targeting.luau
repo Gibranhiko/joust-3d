@@ -3,23 +3,9 @@ local Target={}
 local V=Vector3.new
 local yellow,green=Color3.fromHex("FFD64D"),Color3.fromHex("54FFA4")
 
--- Intersect the segment with the height slice of each pad, then test its radius.
-local function blocked(a,b,pads)
-    local delta=b-a
-    local horizontal=delta.X^2+delta.Z^2
-    for _,pad in pads do
-        local low,high=0,1
-        if math.abs(delta.Y)<.001 then
-            if a.Y>pad.y or a.Y<pad.y-2.4 then continue end
-        else
-            local t=(pad.y-a.Y)/delta.Y
-            local u=(pad.y-2.4-a.Y)/delta.Y
-            low,high=math.max(0,math.min(t,u)),math.min(1,math.max(t,u))
-            if low>high then continue end
-        end
-        local x,z=a.X-pad.x,a.Z-pad.z
-        local t=math.clamp(-(x*delta.X+z*delta.Z)/math.max(.001,horizontal),low,high)
-        if (x+t*delta.X)^2+(z+t*delta.Z)^2<=pad.r^2 then return true end
+local function blocked(a,b,sim)
+    for _,p in sim.pads do
+        if sim.crosses(a.X,a.Y,a.Z,b.X,b.Y,b.Z,p.x,p.y,p.z,p.r,sim.depth) then return true end
     end
     return false
 end
@@ -82,7 +68,7 @@ function Target.new(ui,sim,bugs)
             local reach=if id then 2.15 else 1.85
             if d>math.min(7,reach+time*12) or move:Dot(offset)<-.25*d then return end
             local _,seen=cam:WorldToViewportPoint(point)
-            if not seen or blocked(from,point,sim.pads) or blocked(cam.CFrame.Position,p,sim.pads) then return end
+            if not seen or blocked(from,point,sim) or blocked(cam.CFrame.Position,p,sim) then return end
             local score=d+.12*gap-2*move:Dot(offset)/math.max(.5,d)
             if (i and i==oldSlot) or (id and id==oldBug) then score-=.7 end
             if score>=best then return end
@@ -118,7 +104,7 @@ function Target.new(ui,sim,bugs)
         local offset=V(p.X-a.x,0,p.Z-a.z)
         if (aim.bug and not bugs[aim.bug]) or (aim.slot and (not b or b.egg or b.id~=aim.owner
             or a.safe>0 or a.grace>0 or b.safe>0 or b.grace>0 or not sim.opponents(a,b))) or a.y<p.Y
-            or move:Dot(offset)<-.25*offset.Magnitude or blocked(V(a.x,a.y,a.z),p,sim.pads) then
+            or move:Dot(offset)<-.25*offset.Magnitude or blocked(V(a.x,a.y,a.z),p,sim) then
             forget()
             return move,diving
         end

@@ -35,7 +35,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     local function island(x,y,z,r)
         local land=model(root,"Pradera")
         local pad=y>0
-        local h=if pad then 3.35 else 9
+        local h=if pad then Sim.depth else 9
         disc(land,x,y-h*.65,z,r*.67,h*.72,"534670")
         disc(land,x,y-h*.36,z,r*.96,h*.53,"A7614C")
         local n=if pad then 12 else 36
@@ -114,17 +114,48 @@ return function(root,Sim,part,disc,model,floating,trees)
         end
         sign(zone.x-9,5,zone.z+zone.r,if easy then "Duelo  ·  Fácil" else "Arena  ·  Libre",color,55)
     end
-    local gate=Sim.portal
-    for _,side in {-1,1} do
-        box(root,gate.x+side*3.55,2.35,gate.z,.78,4.7,.82,"483965",0,-side*.11)
-        box(root,gate.x+side*3.35,1,gate.z,1.2,1.9,1.2,"FFC759")
-        tuft(root,gate.x+side*3.8,4.8,gate.z,.62,"FF6B4F").Material=Enum.Material.Neon
-        for j=1,3 do
-            box(root,gate.x+side*1.08,.18,gate.z+3-j*1.7,2.6,.06,.55,"FFFABD",side*-.52).Material=Enum.Material.Neon
+    local gates={}
+    for i,gate in {Sim.portal,Sim.returnGate} do
+        local outbound=i==1
+        local color=if outbound then "FF4739" else "29EB99"
+        local x,z=gate.x,gate.z
+        local arch=model(root,"Portal")
+        for side=-1,1,2 do
+            box(arch,x+side*3.8,3.5,z,.74,7,.86,"483965",0,-side*.045)
+            box(arch,x+side*3.7,1,z,1.18,1.9,1.2,color)
+            tuft(arch,x+side*3.93,7,z,.67,color).Material=Enum.Material.Neon
+            for j=1,3 do
+                box(root,x+side*1.08,.18,z+(3-j*1.7)*(if outbound then 1 else -1),2.6,.06,.55,
+                    "FFFABD",side*(if outbound then -.52 else .52)).Material=Enum.Material.Neon
+            end
         end
+
+        disc(root,x,.11,z,gate.r,.08,color)
+        local rotor=model(root,"Espiral")
+        rotor.WorldPivot=C(x,4,z)
+        local core=box(rotor,x,4,z,.1,.1,.1,color)
+        core.Transparency=1
+        local lamp=Instance.new("PointLight")
+        lamp.Color=core.Color
+        lamp.Range=13
+        lamp.Parent=core
+        for j=1,20 do
+            local a=j*.64
+            local radius=1+j*.11
+            local dot=box(rotor,x+math.cos(a)*radius,4+math.sin(a)*radius,z,.18,.28+j*.025,.2,
+                if j%4==0 then "FFF9CB" else color,0,a)
+            dot.Material=Enum.Material.Neon
+            dot.CastShadow=false
+        end
+        local pieces=arch:GetChildren()
+        for _,p in rotor:GetChildren() do table.insert(pieces,p) end
+        table.insert(trees,{center=V(x,4,z),radius=4.6,parts=pieces})
+        gates[i]={rotor=rotor,light=lamp,base=rotor.WorldPivot}
+        sign(x,9,z,if outbound then "Arena  ·  Combate" else "Volver al jardín",if outbound then "FFAC82" else "ABFFAA",52)
     end
-    disc(root,gate.x,.11,gate.z,gate.r,.08,"FE5C4D")
-    sign(gate.x,5.8,gate.z,"Ir a la arena","FFAC82",38)
+    sign(-71,9,-5,"Bosque de cerezos","FFA6CC",42)
+    sign(0,17,-104,"Cascadas","9FEAFF",50)
+    sign(-54,21,87,"Ruta de altura","9FEAFF",36)
     sign(-6,4.85,124,"Jardín de vuelo","ABFFAA",53)
     sign(-12,10,99,"Islas flotantes","FFF29B",28)
     if not valley then
@@ -157,8 +188,8 @@ return function(root,Sim,part,disc,model,floating,trees)
     end
     for i=1,16 do
         local a=tau*i/16
-        local x,z=70+math.cos(a)*29,math.sin(a)*27
-        local h=2+3*math.sin(i*4)^2
+        local rock=Sim.rocks[i]
+        local x,z,h=rock.x,rock.z,rock.y
         local crag=model(root,"Basalto")
         box(crag,x,h/2,z,3.4,h,3.2,"51405F",a,.14)
         box(crag,x-.16,h*.82,z,3.46,.28,3.27,"FF773C",a,.14).Material=Enum.Material.Neon
@@ -270,5 +301,15 @@ return function(root,Sim,part,disc,model,floating,trees)
         spray.LightEmission=.7
         spray.Parent=lip
     end
-    return falls:GetChildren()
+    return falls:GetChildren(),function(pos,now)
+        for _,gate in gates do
+            local d=(gate.base.Position-pos).Magnitude
+            local on=d<55
+            if gate.light.Enabled~=on then gate.light.Enabled=on end
+            if on then
+                gate.light.Brightness=1.65+.75*math.sin(now*4)
+                gate.rotor:PivotTo(gate.base*R(0,0,now*2))
+            end
+        end
+    end
 end

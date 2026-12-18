@@ -79,6 +79,8 @@ local function sound(file,speed,volume)
     return voice
 end
 local chime=sound("volume_slider.ogg",1.55,.32)
+local warpTone=sound("volume_slider.ogg",1.18,.27)
+local bumpTone=sound("action_jump.mp3",.72,.18)
 local cast=sound("action_jump.mp3",1.7,.22)
 local score=panel(ui,-181,12,165,42,"",17)
 score.TextColor3=gold
@@ -170,7 +172,7 @@ local function hud(a,list)
     for id,icon in icons do icon.Visible=id==a.power end
     title.Text=names[a.power].."   ·   "..button
     title.TextColor3=if a.primed then gold else tones[a.power]
-    detail.Text=if n==0 then "Busca una alita"
+    detail.Text=if n==0 then "Busca las alas azules"
         elseif a.power==2 and a.ground then "Despega para usar Meteorito"
         elseif a.primed then "Siguiente uso potenciado"
         else ({[0]="Salto diagonal","Sube de golpe","Cae con fuerza","Impulso hacia delante"})[a.power]
@@ -207,6 +209,13 @@ local tap,use,shiftRun,drag=false,false,false,false
 local diveTap=false
 local shown
 local extraDistance=0
+local nearGate=false
+local flash=Instance.new("Frame")
+flash.Size=UDim2.fromScale(1,1)
+flash.BackgroundTransparency=1
+flash.BorderSizePixel=0
+flash.Parent=ui
+local arrived=-10
 local lastPointer
 local tilt=0
 local function stopDrag()
@@ -259,7 +268,7 @@ local function press(k)
     local a=shown or own
     if (k==key.F or k==key.ButtonX) and a and not a.egg then
         if a.power==2 and a.ground then notice("Despega para usar Meteorito",1)
-        elseif a.mana<Sim.cost then notice("Recoge una alita dorada",1)
+        elseif a.mana<Sim.cost then notice("Recoge un par de alas azules",1)
         else use=true end
     end
     local shift=k==key.LeftShift or k==key.RightShift
@@ -339,17 +348,35 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if not own then
             yaw=a.yaw
         elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,diveTap=false,false,false;aim.clear() end
-        if own and Sim.zone(a.x,a.z)==Sim.arena and own.z>120 then
+        if own and a.warps~=own.warps then
             aim.clear()
-            manual,center,anchoredYaw,yaw,pitch=0,nil,nil,0,.38
+            manual,center,anchoredYaw,yaw,pitch,focus=0,nil,nil,0,.38,nil
+            local arena=Sim.zone(a.x,a.z)==Sim.arena
+            flash.BackgroundColor3=if arena then Color3.fromHex("FF9970") else green
+            arrived=os.clock()
+            warpTone.PlaybackSpeed=if arena then 1.65 else 1.35
+            warpTone:Play()
+            notice(if arena then "Arena  ·  2 s de protección" else "Jardín  ·  Zona segura",1.9)
         end
-        if own and (a.kills>own.kills or a.bugs>own.bugs) then aim.rebound() end
+        local gate=if a.z>90 then Sim.portal else Sim.returnGate
+        local close=not a.egg and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
+        if close and not nearGate and a.lockout==0 then
+            warpTone.PlaybackSpeed=.94
+            warpTone:Play()
+        end
+        nearGate=close
+        if own and a.bump>own.bump then
+            bumpTone:Play()
+            if not a.egg and not Sim.garden(a.x,a.z) then notice("−10 de vuelo",.7) end
+        end
         if own and a.casts~=own.casts then cast.TimePosition=0;cast:Play() end
         if own and a.loot~=own.loot then
             chime.PlaybackSpeed=if a.prize==2 then 2.35 else 1.55
             chime.TimePosition=0;chime:Play()
-            if a.prize==2 then notice("¡Diamante!   Siguiente poder dorado",1.3)
-            elseif a.bugs~=own.bugs then notice("¡Catarina!   +1 uso",.95) end
+            local gained=a.mana>own.mana
+            if a.prize==2 then notice("¡Poder dorado!   Todo al máximo",1.3)
+            elseif a.bugs~=own.bugs then notice(if gained then "+3 pts   ·   +1 uso" else "+3 pts",.95)
+            elseif gained then notice("Alas azules   ·   +1 uso",.7) end
         end
         if own and a.reward>own.reward then notice("¡Poder robado!  "..(names[a.power] or ""),1.6)
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)
@@ -427,12 +454,14 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if now<manual then steep=0 end
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
-    camera.FieldOfView=64
+    local warp=math.max(0,1-(now-arrived)/.35)
+    camera.FieldOfView=64+warp*9
+    flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
     local dist=if own.egg then 14 else 17+extraDistance
     tilt+=(steep-tilt)*(1-math.exp(-dt*9))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
-    Scene.sight(eye,focus)
+    Scene.sight(eye,focus,pos,if diving then aim.point else nil,dt)
     camera.CFrame=CF(eye,focus)
     camera.Focus=CF(focus)
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
