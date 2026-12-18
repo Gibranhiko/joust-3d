@@ -22,6 +22,7 @@ end
 
 return function(root,Sim,part,disc,model,floating,trees)
     lighting()
+    local valley=require(script.Parent.Valley)(root,model,trees,floating,Sim)
     local rng=Random.new(619)
     local function box(parent,x,y,z,w,h,d,color,angle,lean)
         return part(parent,"Block",V(w,h,d),C(x,y,z)*R(0,angle or 0,lean or 0),color)
@@ -55,7 +56,9 @@ return function(root,Sim,part,disc,model,floating,trees)
     end
     box(root,0,-10,0,700,1,700,"42CDE1")
     island(0,0,0,Sim.radius)
-    for _,p in Sim.pads do island(p.x,p.y,p.z,p.r) end
+    for _,p in Sim.pads do
+        if p~=valley then island(p.x,p.y,p.z,p.r) end
+    end
 
     -- Distant cloud banks and little keeps beyond the playable rim.
     for i=1,20 do
@@ -122,19 +125,21 @@ return function(root,Sim,part,disc,model,floating,trees)
     end
     disc(root,gate.x,.11,gate.z,gate.r,.08,"FE5C4D")
     sign(gate.x,5.8,gate.z,"Ir a la arena","FFAC82",38)
-    sign(-9,5.6,116,"Jardín de vuelo","ABFFAA",53)
+    sign(-6,4.85,124,"Jardín de vuelo","ABFFAA",53)
     sign(-12,10,99,"Islas flotantes","FFF29B",28)
-    for j=1,12 do
-        local z=148-j*4.5
-        box(root,0,.052,z,5.6,.02,4.55,"FFDA8A").CastShadow=false
-        if j<=3 then
-            box(root,j*3,.055,144-j*3.7,4,.02,5.5,"FFAD70",-.68).CastShadow=false
+    if not valley then
+        for j=1,12 do
+            local z=148-j*4.5
+            box(root,0,.052,z,5.6,.02,4.55,"FFDA8A").CastShadow=false
+            if j<=3 then
+                box(root,j*3,.055,144-j*3.7,4,.02,5.5,"FFAD70",-.68).CastShadow=false
+            end
         end
     end
     for i=1,30 do
         local a=tau*i/30
         local x,z=math.sin(a)*124,math.cos(a)*124
-        if math.abs(x)<18 then continue end
+        if math.abs(x)<18 or (valley and z>95 and math.abs(x)<42) then continue end
         disc(root,x,.018,z,10,.022,if i%2==0 then "8BDD61" else "66C56B").CastShadow=false
         local grove=model(root,"Jardín")
         box(grove,x,2,z,1,4,1,"915242",a,.13)

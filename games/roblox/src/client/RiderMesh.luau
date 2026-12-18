@@ -12,9 +12,17 @@ function RiderMesh.build(shape)
     for i=1,#v,3 do
         table.insert(ids,mesh:AddVertex(Vector3.new(v[i],v[i+1],v[i+2])))
     end
+    local palette={}
+    if shape.palette then
+        for i,hex in shape.palette do palette[i]=mesh:AddColor(Color3.fromHex(hex),1) end
+    end
     local f=shape.faces
     for i=1,#f,3 do
         local face=mesh:AddTriangle(ids[f[i]],ids[f[i+1]],ids[f[i+2]])
+        if shape.colors then
+            local color=palette[shape.colors[(i+2)//3]]
+            mesh:SetFaceColors(face,{color,color,color})
+        end
         if shape.flat then
             local n=mesh:AddNormal()
             mesh:SetFaceNormals(face,{n,n,n})

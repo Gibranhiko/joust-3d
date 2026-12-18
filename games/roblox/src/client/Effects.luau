@@ -91,11 +91,21 @@ function Effects.new(root,part)
     glow.LockedToPart=true
     local loot,stage,escapes
     local prev,beat,reward,egg,meteor,active,run,glide,origin
+    local reduced=false
+    local function sleep()
+        for _,p in {dust,cloud,spark,feather,flame,glow} do p.Rate=0;p:Clear() end
+        for _,t in {tail,wings[1],wings[2],spirals[1],spirals[2]} do t.Enabled=false;t:Clear() end
+        for _,m in marks do m.Transparency=1 end
+        wave.Transparency=1
+        since,prev,beat,reward,egg,meteor=nil,nil,nil,nil,nil,nil
+        active,run,glide,origin,loot,stage=nil,nil,nil,nil,nil,nil
+    end
     local function burst(color,n)
         spark.Color=ColorSequence.new(white,color)
-        spark:Emit(n)
+        spark:Emit(if reduced then math.ceil(n*.35) else n)
     end
-    local function update(a,base,now,dt)
+    local function update(a,base,now,dt,middle)
+        if reduced~=middle then sleep();reduced=middle end
         local power=a.power
         local tint=colors[power] or hex("72FFC9")
         if loot and loot~=a.loot then burst(if a.prize==2 then colors[1] else colors[3],16) end
@@ -103,7 +113,7 @@ function Effects.new(root,part)
         local level=if a.egg then 0 else math.floor(a.charge*6)
         if stage~=level or prev~=power then
             glow.Color=ColorSequence.new(tint,white)
-            glow.Rate=level*8
+            glow.Rate=level*(if reduced then 2 else 8)
             if level==6 then burst(tint,12) end
             stage=level
         end
@@ -139,7 +149,7 @@ function Effects.new(root,part)
             burst(colors[3],24)
             feather:Emit(6)
         end
-        if beat and beat~=a.beat and not a.egg then feather:Emit(4) end
+        if not reduced and beat and beat~=a.beat and not a.egg then feather:Emit(4) end
         if meteor and not a.meteor and not a.egg then
             impact(base,now,colors[2])
             dust:Emit(14)
@@ -154,16 +164,16 @@ function Effects.new(root,part)
         end
         local speed2=a.vx*a.vx+a.vz*a.vz
         local running=a.ground and not a.egg and speed2>49
-        if run~=running then dust.Rate=if running then 12 else 0 end
+        if run~=running then dust.Rate=if running and not reduced then 12 else 0 end
         local fast=not a.egg and (a.dive or a.boost>0 or (not a.ground and speed2>138))
         if active~=action or changed or glide~=fast then
             if a.boost>0 or a.meteor then burst(tint,if a.strong then 24 else 12) end
-            flame.Rate=if a.meteor then 68 elseif power==2 and not a.egg then 5 else 0
+            flame.Rate=if a.meteor then (if reduced then 20 else 68) elseif power==2 and not a.egg then 5 else 0
             tail.Color=ColorSequence.new(white,tint)
             tail.Enabled=not a.egg and (a.meteor or (power==3 and a.boost>0))
             for _,t in wings do
                 t.Color=ColorSequence.new(if a.boost>0 or a.meteor then tint else white)
-                t.Enabled=fast
+                t.Enabled=fast and not reduced
             end
         end
         if not a.egg then
@@ -192,7 +202,7 @@ function Effects.new(root,part)
         prev,beat,reward,egg,meteor=power,a.beat,a.reward,a.egg,a.meteor
         active,run,glide,origin=action,running,fast,base.Position
     end
-    return {update=update,destroy=function()
+    return {sleep=sleep,update=update,destroy=function()
         wave:Destroy()
         hub:Destroy()
         for _,m in marks do m:Destroy() end

@@ -168,7 +168,12 @@ function Shell.new(root,model,part,sim)
         local grow=math.min(1,t*2)
         return .22+.78*grow*(2-grow)+.09*math.sin(t*math.pi),.45*math.sin(t*math.pi)
     end
-    return {animate=animate,release=release,scatter=scatter,destroy=function()
+    local function hide()
+        shell.Parent,debris.Parent=nil,nil
+        start,ground,landed=nil,nil,nil
+        crack:Stop()
+    end
+    return {hide=hide,animate=animate,release=release,scatter=scatter,destroy=function()
         shell:Destroy()
         debris:Destroy()
     end}

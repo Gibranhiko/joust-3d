@@ -427,7 +427,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
             models[i]=Scene.rider(i,own.i)
             models[i].id=a.id
         end
-        local p,h=models[i].update(if a==own then view else a,dt,now,latest)
+        local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==lock.slot)
         if a==own then pos,heading=p,h end
     end
     local tracking=lock.point and not center and now>manual and not drag and look.Magnitude==0

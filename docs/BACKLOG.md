@@ -97,3 +97,22 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-149 · Desvíos de exploración y diamante tras las cascadas.
 - DONE RBX-150 · Probar recorrido, territorios y rendimiento local a 60 FPS.
 - DONE RBX-151 · Rediseñar catarinas y animar seis patas en dos trípodes.
+
+## Rendimiento por distancia y muestra del valle
+
+[Diseño](roblox/MVP.md#muestra-del-valle) · [Mediciones](roblox/RENDIMIENTO.md#detalle-por-distancia-y-valle)
+
+- DONE RBX-152 · Medir fotogramas, CPU, GPU, actualización de jinetes y simulación.
+- DONE RBX-153 · Reducir animación a distancia y conservar al jugador y al objetivo.
+- DONE RBX-154 · Limitar efectos y limpiar estelas al cambiar de distancia.
+- DONE RBX-155 · Agrupar vegetación y detalles por sectores.
+- DONE RBX-156 · Evaluar coste de IA en zonas vacías y efecto sobre el combate.
+- DONE RBX-157 · Validar transiciones y comparar el mismo recorrido en Studio.
+- DONE RBX-158 · Definir paleta, formas y muestra del valle.
+- DONE RBX-159 · Kit reutilizable de Blender para la muestra.
+- TODO RBX-160 · Extender el diseño de la plataforma piloto a las demás islas.
+- TODO RBX-161 · Extender terreno y caminos fuera del tramo inicial.
+- TODO RBX-162 · Completar valle y jardín tras revisar la muestra.
+- TODO RBX-163 · Ruinas, campo de duelo y coliseo.
+- TODO RBX-164 · Agua, cascadas y atmósfera.
+- TODO RBX-165 · Auditoría visual y de rendimiento del mapa completo.

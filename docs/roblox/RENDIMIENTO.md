@@ -111,3 +111,19 @@ La malla del huevo y la gota se generan una vez y se clonan por jinete. El clien
 RBX-142 a RBX-151. Studio local, un cliente y tres bots. Un recorrido con entradas programadas en una copia temporal pasó junto a las catarinas, aterrizó a 4 y 8 studs, entró al portal y salió del combate. La ventana de 30 s dio 59.9 FPS y p95 de 18.6 ms. Tras corregir el terreno y la posición de las pistas, dos ventanas de 30 s en el inicio dieron 60.0 FPS y p95 de 18.3 ms. Con el último ajuste del instructor y el letrero se repitió la medición inicial durante 30 s con 60.0 FPS y p95 de 18.3 ms.
 
 Luau verificó protección, entrada al portal con predicción y límites de los bots. En dos escenarios de 120 s con jugador quieto, el duelo registró cinco derribos y tres escapes del jugador, y la arena siete derribos y cero escapes. Es una referencia para ajustar la presión. Quedan por evaluar el aprendizaje con principiantes, el mando físico y el rendimiento multicliente.
+
+## Detalle por distancia y valle
+
+Pruebas locales en Studio, un cliente y tres bots. Mismo trayecto de 30 s tras cuatro segundos de calentamiento desde el primer fotograma jugable. El guion parte del valle, pasa por las catarinas, aterriza en las dos primeras plataformas, vuelve al portal y entra a la arena. Los tiempos de jinetes miden el bucle local completo. Sim.step incluye la IA, los contactos y los recursos. CPU y GPU son medianas de RenderCPUFrameTime y RenderGPUFrameTime de Stats cada seis fotogramas, en sus unidades originales.
+
+| Variante | FPS | Fotograma mediana / p95 ms | Jinetes mediana / p95 ms | Sim.step media ms | CPU | GPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1d5a722 | 59.87 | 16.64 / 18.52 | 0.735 / 1.415 | 0.080 | 0.007319 | 0.000359 |
+| Fase A | 60.00 | 16.66 / 18.64 | 0.251 / 0.885 | 0.078 | 0.007193 | 0.000315 |
+| Fase A + valle | 60.00 | 16.65 / 18.58 | 0.258 / 0.919 | 0.084 | 0.007299 | 0.000313 |
+
+El gasto de actualizar los jinetes bajó en este recorrido. El p95 del fotograma completo quedó parecido. Como el paso completo del servidor tomó unos 0.08 ms, se conservan IA y puntuación en zonas sin jugadores. No se alteran la frecuencia de red ni la simulación de otros clientes.
+
+El jinete local y el objetivo fijado mantienen detalle completo. Para rivales se usan 40, 80 y 120 studs, con márgenes de salida de 5, 6 y 9. Se pasa de cada fotograma a 20 Hz con efectos reducidos, a 8 Hz con pose rígida y finalmente a ocultación. Al volver se limpia el historial de estelas y eventos. La vegetación en celdas de 32 studs se evalúa cada 0.2 s o al saltar de región. Los suelos y plataformas mantienen su colisión original.
+
+La medición del valle incluye el molino ajustado y la plaza de salida, antes de desplazar un cerezo junto a la plataforma. Con el arte nuevo la mediana del bucle de jinetes bajó aproximadamente un 65 % frente a la base. Las cifras excluyen la generación inicial de mallas. Falta verificar en móviles y con varios clientes.

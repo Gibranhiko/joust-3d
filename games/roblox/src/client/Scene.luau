@@ -35,20 +35,58 @@ local faded=false
 local buildEnvironment=require(script.Parent.Environment)
 local Shell=require(script.Parent.Shell)
 local Effects=require(script.Parent.Effects)
+-- Batch decorative models by cell. Platforms always remain available to the camera.
+local sectors,nearTrees={},{}
+local nextCheck,lastFocus=0,nil
+local function indexTrees()
+    for _,tree in trees do
+        local x,z=math.floor(tree.center.X/32),math.floor(tree.center.Z/32)
+        local key=x*100+z
+        local cell=sectors[key]
+        if not cell then
+            cell={center=V(x*32+16,0,z*32+16),folder=model(root,"Vegetación"),items={}}
+            sectors[key]=cell
+        end
+        local group=tree.parts[1].Parent
+        group.Parent=cell.folder
+        table.insert(cell.items,tree)
+    end
+end
+local function refresh(focus)
+    local now=os.clock()
+    if lastFocus and now<nextCheck and (focus-lastFocus).Magnitude<9 then return end
+    lastFocus,nextCheck=focus,now+.2
+    table.clear(nearTrees)
+    for _,cell in sectors do
+        local d2=(focus.X-cell.center.X)^2+(focus.Z-cell.center.Z)^2
+        local on=d2<(if cell.on then 168^2 else 156^2)
+        if cell.on~=on then
+            cell.on=on
+            cell.folder.Parent=if on then root else nil
+        end
+        if d2<64^2 then
+            for _,tree in cell.items do
+                if not tree.small then table.insert(nearTrees,tree) end
+            end
+        end
+    end
+end
 function Scene.build()
     RiderMesh.prepare()
     Shell.prepare(RiderMesh.build)
     Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
     cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
+    indexTrees()
 end
 function Scene.sight(eye,focus)
     local delta=eye-focus
     local length2=math.max(.01,delta:Dot(delta))
-    for _,tree in trees do
+    refresh(focus)
+    for _,tree in nearTrees do
         local offset=tree.center-focus
-        if not tree.hide and offset:Dot(offset)>26^2 then continue end
+        if not tree.hide and offset:Dot(offset)>34^2 then continue end
         local along=math.clamp(offset:Dot(delta)/length2,0,1)
-        local hide=(offset-delta*along).Magnitude<5.3
+        local hide=(offset-delta*along).Magnitude<(tree.radius or 5.3)
         if tree.hide~=hide then
             for _,p in tree.parts do p.LocalTransparencyModifier=if hide then .96 else 0 end
             tree.hide=hide
@@ -84,8 +122,30 @@ function Scene.rider(i,localSlot)
     local prevEgg,prevBeat,beatTime=nil,0,-1
     local pos,yaw,escapes
     local scale=1
-    local function update(a,dt,now,list)
+    local level,last,posed=nil,0,false
+    local function update(a,dt,now,list,observer,locked)
         local target=V(a.x,a.y,a.z)
+        if not hero then
+            local d=if locked then 0 else (target-V(observer.x,observer.y,observer.z)).Magnitude
+            local tier=if d<=40 or (level==0 and d<45) then 0
+                elseif d<=80 or (level==1 and d<86) then 1
+                elseif d<=120 or (level==2 and d<129) then 2 else 3
+            if tier~=level then
+                if tier>=2 and (not level or level<2) then fx.sleep() end
+                if tier==3 then
+                    bird.Parent,shadow.Parent=nil,nil
+                    shell.hide()
+                    prevEgg,pos,yaw=nil,nil,nil
+                end
+                level,last=tier,0
+            end
+            if tier==3 then return end
+            local interval=if tier==2 then .125 elseif tier==1 then .05 else 0
+            if now-last<interval-.001 and prevEgg==a.egg then return end
+            if last>0 then dt=math.min(.25,now-last) end
+            last=now
+            if not shadow.Parent then shadow.Parent=root end
+        end
         local blend=1-math.exp(-dt*32)
         if (prevEgg and not a.egg) or not pos or (target-pos).Magnitude>9 then pos=target end
         pos=if hero then target else pos:Lerp(target,blend)
@@ -102,7 +162,7 @@ function Scene.rider(i,localSlot)
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
         shadow.Position=V(pos.X,y+.14,pos.Z)
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
-        fx.update(a,base,now,dt)
+        if level~=2 then fx.update(a,base,now,dt,level==1) end
         if a.egg then
             shell.animate(a,pos,now,list)
         else
@@ -112,6 +172,11 @@ function Scene.rider(i,localSlot)
                 scale=size
             end
             if lift>0 then base*=CF(0,lift,0) end
+            -- The outer band moves the entire previous pose with one transform.
+            if level==2 and posed and size==1 then
+                bird:PivotTo(base)
+                return
+            end
             local speed=math.sqrt(a.vx^2+a.vz^2)
             local walk=if a.ground then math.min(1,speed/4) else 0
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
@@ -124,6 +189,7 @@ function Scene.rider(i,localSlot)
                 groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap)*CF(-side*.9*scale,-1.38*scale,0))
                 groups["Foot"..suffix]:PivotTo(base*CF(0,.29*math.max(0,side*stride),side*.3*stride))
             end
+            if not hero then bird.WorldPivot=base;posed=true end
         end
         return pos,yaw
     end

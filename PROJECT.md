@@ -3,7 +3,7 @@
 Un lugar, una isla, 18 plataformas, cuatro jinetes con bots que cubren las plazas libres. Objetivo de la prueba inicial: subir, apuntar, pisar, perseguir el huevo, equipar un poder o escapar. Sin cuenta atrás.
 
 - Controles, cámara y HUD en games/roblox/src/client/Play.client.luau. Pistas de sesión en client/Guide.luau. Selección, mira y ayuda local en client/Targeting.luau.
-- Jinetes y visibilidad en client/Scene.luau. Isla y luz en client/Environment.luau. Cascarón, gota y renacimiento en client/Shell.luau. Partículas y poderes visuales en client/Effects.luau. client/RiderMesh.luau usa los datos generados desde assets/blender/Jinetes.blend.
+- Jinetes y visibilidad en client/Scene.luau. Isla y luz en client/Environment.luau. client/Valley.luau usa los datos exportados de assets/blender/Valle.blend mediante tools/export_valley.py. Cascarón, gota y renacimiento en client/Shell.luau. Partículas y poderes visuales en client/Effects.luau. client/RiderMesh.luau usa los datos generados desde assets/blender/Jinetes.blend.
 - Rutas, recursos y catarinas en shared/Meadow.luau y client/Wildlife.luau.
 - Simulación en shared/Simulation.luau. Decisiones privadas de IA en server/Bots.luau. Servidor y validación en server/Match.server.luau.
 - Herramientas y límites en [MVP](docs/roblox/MVP.md). Prioridades en [backlog](docs/BACKLOG.md).

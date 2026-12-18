@@ -127,3 +127,9 @@ Con dos clientes locales y dos bots se forzó un derribo seguido de captura. Amb
 | 2 | 8.5–8.6 | 8.45 | 118.5–129.2 ms | 25–28 ms | 144–147 ms |
 
 Al cierre de cada intervalo, el ping local registrado fue de 3–8 ms y Stats informó 27–33 Kbps de recepción y 0.85–0.92 Kbps de envío. No son medidas de internet. La prueba sin escena duró 12 s por cliente. El muestreo automatizado quedó fuera del lugar jugable.
+
+## Muestra del valle
+
+El tramo de aparición hasta la primera plataforma utiliza madera cálida, tejados rojos, manzanos y cerezos facetados. La plaza y el sendero ocre dejan el centro libre para ver las catarinas. El molino es una referencia visual estática. La decoración no bloquea al jinete. La primera plataforma conserva el disco jugable de radio 8 y altura 4. Revisar este tramo antes de ampliar el kit.
+
+La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas se usan en 100 colocaciones. Para regenerar client/ValleyData.luau desde games/roblox ejecutar `blender --background ../../assets/blender/Valle.blend --python-exit-code 1 --python tools/export_valley.py`. Mantener los nombres de malla y los seis dígitos hexadecimales de cada material. Aplicar los modificadores antes de exportar. El cliente crea las plantillas una vez y utiliza el escenario básico si el dispositivo no admite la creación de mallas. [Mediciones](RENDIMIENTO.md#detalle-por-distancia-y-valle).
