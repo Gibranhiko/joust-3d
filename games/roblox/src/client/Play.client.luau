@@ -448,6 +448,10 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if not own then
             yaw=a.yaw
         elseif a.egg~=own.egg then tap,use,diveTap=false,false,false;aim.clear() end
+        if own and (a.kills>own.kills or a.bugs>own.bugs or a.grace>own.grace) then
+            aim.rebound()
+            diveTap=false
+        end
         synced=os.clock()
         if a.defeat>0 and (not own or own.defeat==0) then
             clear()

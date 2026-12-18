@@ -204,7 +204,7 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 - DONE RBX-221 · Separación sin perder dirección.
 - DONE RBX-222 · Pisotón y choques rápidos.
 - DONE RBX-223 · Aterrizaje proporcional.
-- DONE RBX-224 · Velocidad de cámara y vibración.
+- DONE RBX-224 · Velocidad de cámara y vibración. Falta validar la sensación con mando físico.
 
 ### C · Poderes
 
@@ -228,7 +228,7 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### E · Sonido
 
-- DONE RBX-239 · Preparar Floating Feathers.
+- DONE RBX-239 · Preparar Floating Feathers. Pendiente autorización para subir el MP3 original.
 - DONE RBX-240 · Mezcla musical dinámica.
 - DONE RBX-241 · Vuelo, pisadas, caída y aterrizaje.
 - DONE RBX-242 · Identidad sonora de poderes.
@@ -245,7 +245,7 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### G · Validación
 
-- ACTIVE RBX-250 · Tiempos de respuesta.
-- ACTIVE RBX-251 · Rendimiento y estabilidad.
-- ACTIVE RBX-252 · Replicación y combates.
-- ACTIVE RBX-253 · Balance y documentación.
+- DONE RBX-250 · Tiempos de respuesta.
+- DONE RBX-251 · Rendimiento y estabilidad.
+- DONE RBX-252 · Replicación y combates.
+- DONE RBX-253 · Balance y documentación.

@@ -168,3 +168,30 @@ El promedio en primer plano se acerca al objetivo de 60 FPS. Hay cuadros que sup
 Studio local, intervalos de 30 s en primer plano. La partida individual en el jardín con tres bots dio 59.9 FPS medios y 18.5 ms de p95. Con dos clientes y dos bots, el cliente activo durante capturas repetidas dio 59.7 FPS y 20.2 ms de p95. No todos los cuadros entran en 16.7 ms.
 
 En una copia temporal se colocaron ambos participantes dentro de duelo, se inició el pisotón en z=31 y se acercó al captor al huevo tras el vuelo. Los dos clientes recibieron la misma captura en z=53.75, una recompensa y el regreso en z=21. La persecución autónoma y el regreso del bot se verificaron por separado en Luau. La prueba local no mide latencias de internet.
+
+## RBX-250 a 253 · 17 dic 2026
+
+Luau, personaje humano sin obstáculos, pasos de 1/60 s. Los tiempos son de simulación y excluyen transporte, mando y pantalla.
+
+| Medida | Antes | Ahora |
+|---|---:|---:|
+| Caída desde 8 studs | 1.37 s | 0.67 s |
+| Caída desde 16 studs | 2.38 s | 0.98 s |
+| Caída desde 24 studs | 3.38 s | 1.30 s |
+| Picada desde 16 studs | 0.63 s | 0.43 s |
+| Llegar al 90 % de la velocidad aérea | 200 ms | 133 ms |
+| Frenar el 90 % en vuelo | 467 ms | 217 ms |
+| Invertir dirección hasta el 90 % en vuelo | 250 ms | 167 ms |
+
+Dos pulsaciones separadas por 50 ms producen dos aleteos sucesivos. Se comprobó el tiempo de llegada de la mira, el rebote del Dash sin derribo lateral, la captura en carrera y el alcance normal y dorado de las ondas.
+
+En Studio, copia temporal con dos clientes y dos bots. Se forzaron las posiciones para encadenar embestida, pisotón y una segunda carrera hacia el huevo. Ambos clientes registraron dos usos, una recompensa y el mismo retorno. El motor confirmó reproducción de las voces musicales y carga de bucles ambientales. Hubo errores internos de CoreGui y CreatorType en un cliente local. La simulación siguió funcionando. Tras la prueba se afinó la pista de Meteorito y la cancelación de picada al rebotar. Se repitieron las pruebas Luau y el arranque individual con teclado.
+
+| Ventana de Studio, 30 s | FPS medios | p95 |
+|---|---:|---:|
+| Víctima activa | 60.0 | 20.2 ms |
+| Captor activo | 60.0 | 19.9 ms |
+| Víctima en segundo plano o cambio de foco | 22.1 | 69.8 ms |
+| Individual en el jardín, compilación final | 60.0 | 18.7 ms |
+
+Hay cuadros por encima de 16.7 ms. Quedan por comprobar el mando físico, la mezcla de oído, la pista original autorizada y la latencia en internet.

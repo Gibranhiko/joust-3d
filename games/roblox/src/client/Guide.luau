@@ -33,6 +33,7 @@ return function(sim,bugs,aim)
         if a.casts>0 then learned.power=true end
         if busy or a.egg then return nil end
         if a.reward>0 and now<explain and not demos[a.power] then
+            if a.power==2 and a.ground then return if pad then "A para despegar  ·  X para caer" else "Espacio para despegar  ·  F para caer" end
             return (if pad then "X" else "F").."  ·  "..action
         end
         if now<untilTime then return arrival end

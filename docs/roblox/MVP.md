@@ -22,12 +22,12 @@ Un diamante rellena vuelo y poder. El contorno y los segmentos dorados anuncian 
 
 | Poder | Uso | Con diamante |
 | --- | --- | --- |
-| Viento | Salto hacia delante | Más altura y distancia |
-| Tornado | Ascenso vertical | Más ascenso |
-| Meteorito | Caída desde el aire | Caída más veloz y onda de 12 studs |
-| Dash | Carrera horizontal | Embestida más larga |
+| Viento | Salto y empuje a 4 studs | Mayor salto y empuje a 7 |
+| Tornado | Sube y retrasa el aleteo rival hasta 0.17 s a 6 studs | Hasta 0.26 s a 9 studs |
+| Meteorito | Caída y onda de 6 studs | Caída más veloz y onda de 12 studs |
+| Dash | Embiste, rebota hacia arriba o atrapa un huevo | Más distancia y empuje |
 
-El empuje desplaza jinetes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
+La protección evita cadenas de golpes. Tras una embestida se puede preparar una picada. Capturar termina el impulso para impedir mezclar poderes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
 
 ## Primer vuelo
 
@@ -86,11 +86,23 @@ En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con p
 
 En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba como personaje propio y tres colores distintos para los rivales. Se comprobó que al cerrar un cliente el otro continúa con tres bots. Una ventana local registró un error de CoreGui en CreatorType y mostró temporalmente el aviso de traducción sobre la energía. Se desactivaron la ventana y la entrada del chat. El HUD quedó despejado en Play individual. Falta repetir con dos clientes y revisar el error de CoreGui.
 
-Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, vestidor, sincronización web, salas por código, música y publicación.
+Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, vestidor, sincronización web, salas por código y publicación.
 
 ## Cascarón y renacimiento
 
 La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. Una captura inicia la [secuencia de derrota](#captura-y-visibilidad) y devuelve al jinete a su zona.
+
+## Movimiento y respuesta
+
+Simulation.motion reúne las velocidades del jugador (7, 16 y 19 studs/s al caminar, correr y volar). La gravedad de descenso es 36 studs/s² hasta 25 studs/s. La picada elimina la subida y converge a 46 studs/s. La mira estima la llegada con la misma curva. Las pulsaciones permiten un aleteo cada 160 ms, mantener usa 300 ms y se guarda una solicitud de aleteo hasta 240 ms. La zona muerta de palanca es 13 %. El rebote conserva la dirección tangencial y reduce el frenado inicial. Cámara, polvo y vibración en mandos compatibles solo se aplican en el cliente.
+
+Guía de aprendizaje por sesión. El jardín indica el progreso acumulado del nido y el puesto se calcula con los puntos de esta sesión. La pista del huevo pasa de seguimiento a captura al terminar la protección. Tras el robo, el icono viaja al HUD y el anuncio del nido espera. La guía deja de proponer poderes ya usados.
+
+## Audio local
+
+Mix.luau reproduce una base provisional de 92 BPM con sonidos incluidos en Studio. M alterna música normal, baja y apagada. La mezcla sube a 1.09× en combate, 1.4× en huevo y 1.55× desde los tres segundos. Se atenúa al recibir impactos, capturar o perder el foco. El viento sigue la caída y el agua la distancia a las cascadas.
+
+La grabación original está en games/web/src/feathers.mp3. Tras autorizar su subida y acceso a la experiencia, configurar el atributo de cadena FloatingFeathers del módulo Mix con el URI rbxassetid:// correspondiente y conservarlo en Rojo. Mientras no cargue, se usa el acompañamiento local. PlaybackSpeed también cambia la afinación de una grabación. Validar el resultado antes de publicar.
 
 ## Picada asistida
 
@@ -98,13 +110,13 @@ El servidor toma decisiones de IA a 10 Hz y simula el movimiento a 60 Hz. Los bo
 
 En vuelo, Targeting busca cada 50 ms jinetes vulnerables de la misma zona y catarinas visibles por debajo. Rechaza trayectorias bloqueadas por plataformas. La mira amarilla muestra el punto previsto hasta 7 studs horizontales y 17 verticales. Verde indica alineación horizontal, sin garantizar el golpe.
 
-Al tocar picada se fija el punto previsto, con hasta 240 ms de anticipación del jinete. La ayuda mezcla un 78 % de corrección hacia ese punto. Un giro contrario anula la ayuda. El rival puede esquivar. Sin candidato se baja libremente. Un toque dura hasta 560 ms y mantener prolonga la caída. Aletear, rebotar por un pisotón o aterrizar interrumpe la picada. La cámara acerca el encuadre al punto un 13 % salvo intervención manual. El servidor recibe movimiento y valida los mismos contactos de siempre.
+Al tocar picada se fija el punto previsto, con hasta 240 ms de anticipación del jinete. La ayuda mezcla un 78 % de corrección hacia ese punto. Un giro contrario anula la ayuda. El rival puede esquivar. Sin candidato se baja libremente. Un toque dura hasta 440 ms y mantener prolonga la caída. Aletear, rebotar por un pisotón o aterrizar interrumpe la picada. La cámara acerca el encuadre al punto un 13 % salvo intervención manual. El servidor recibe movimiento y valida los mismos contactos de siempre.
 
 ## Mando
 
 Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X activa el poder. LB y Tab quedan libres. En teclado, pulsa Shift en tierra para correr o en vuelo para bajar. F activa el poder. La ventana de la partida debe tener el foco.
 
-Studio detectó el mando como Gamepad1. En la versión previa, las pulsaciones de A llegaban a InputBegan con gameProcessedEvent activo y el filtro las descartaba. Play reserva los controles del juego mediante ContextActionService con prioridad alta. Los menús y campos de texto conservan la entrada. Los gatillos se activan al 25 % y se liberan al 12 % para evitar repeticiones cerca del umbral. Al desconectar, cancelar o perder foco se limpian las acciones.
+Studio detectó el mando como Gamepad1. En la versión previa, las pulsaciones de A llegaban a InputBegan con gameProcessedEvent activo y el filtro las descartaba. Play reserva los controles del juego mediante ContextActionService con prioridad alta. Los menús y campos de texto conservan la entrada. Los gatillos se activan al 20 % y se liberan al 9 % para evitar repeticiones cerca del umbral. Al desconectar, cancelar o perder foco se limpian las acciones.
 
 ## Respuesta de los controles
 
@@ -118,7 +130,7 @@ En la prueba Luau a 60 pasos por segundo, con dirección constante desde reposo,
 | Inversión en vuelo al alcanzar el 90 % | 133 ms | 67 ms |
 | Aceleración en tierra | 217 ms | 133 ms |
 
-Las velocidades máximas siguen en 5, 13 y 15 studs/s al caminar, correr y volar. Esa medición precede al ajuste de los bots de RBX-132. La prueba anterior mide física, no latencia de pantalla.
+En esa prueba histórica las velocidades eran de 5, 13 y 15 studs/s al caminar, correr y volar. Esa medición precede al ajuste de los bots de RBX-132. La prueba anterior mide física, no latencia de pantalla.
 
 ## Medición en Studio · 17 dic 2026
 
@@ -178,9 +190,9 @@ El pisotón inicia el modo huevo. La derrota comienza solo si otro jinete captur
 
 | Tiempo desde la captura | Presentación |
 |---|---|
-| 0–0.15 s | Impacto local y sonido de mordida |
-| 0.15–0.65 s | El huevo se comprime y se absorbe |
-| 0.65–1.65 s | Plano del lugar de la captura con nombre del rival |
+| 0–0.075 s | Impacto local y sonido de mordida |
+| 0.075–0.395 s | El huevo se comprime y se absorbe |
+| 0.395–1.65 s | Plano del lugar de la captura con nombre del rival |
 | 1.65–2.15 s | Transición a la zona de reaparición |
 | 2.15–2.50 s | Vuelve el jinete y despliega las alas |
 | Desde 2.50 s | Control y dos segundos de protección |

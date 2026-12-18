@@ -502,3 +502,26 @@ returning.points=10
 shutdown()
 assert(writes.user_12.total==130 and writes.user_13.total==0)
 print("Reconnect, retry, second owner and shutdown save OK")
+
+-- RBX-250: measured at fixed simulation steps, independent of render rate.
+do
+    local probe=Sim.new(1,1)
+    probe.y,probe.ground=16,false
+    local time=0
+    while not probe.ground and time<180 do
+        Sim.preview(probe,{x=0,z=0})
+        time+=1
+    end
+    assert(time>=56 and time<=63)
+    probe.y,probe.ground,probe.vy=16,false,18
+    local steps=math.floor(Sim.diveTime(16,18)/Sim.dt+.5)
+    for n=1,steps do
+        Sim.preview(probe,{x=0,z=0,dive=true})
+        assert(probe.ground==(n==steps))
+    end
+    for n=1,14 do Sim.preview(probe,{x=1,z=0,tap=n==1 or n==4}) end
+    assert(probe.beat==2 and probe.vx>17)
+    for n=1,14 do Sim.preview(probe,{x=0,z=0}) end
+    assert(probe.vx<1.9)
+    print("Fall, dive estimate, two taps 50 ms apart and air brake OK")
+end

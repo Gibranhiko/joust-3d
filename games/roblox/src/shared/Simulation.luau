@@ -300,7 +300,7 @@ local function move(a,input,preview)
     a.vz=damp(a.vz,z*speed,rate)
     local thin=math.max(0,(a.y-15)/15)
     local cost=1+.27*thin^2+.16*thin^3
-    a.dive=a.meteor or (not a.ground and input.dive==true and a.boost==0)
+    a.dive=a.meteor or (not a.ground and a.grace<=.15 and input.dive==true and a.boost==0)
     if a.boost>0 and a.power==3 then
         local rush=if a.strong then 68 else 52
         a.vx,a.vz,a.vy=-math.sin(a.yaw)*rush,-math.cos(a.yaw)*rush,0
