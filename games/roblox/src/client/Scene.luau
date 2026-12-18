@@ -1,6 +1,7 @@
 local shared=game:GetService("ReplicatedStorage"):WaitForChild("Eggbound")
 local RiderMesh=require(script.Parent:WaitForChild("RiderMesh"))
 local Sim=require(shared:WaitForChild("Simulation"))
+local Dizzy=require(script.Parent:WaitForChild("Dizzy"))
 local Scene={bugs={}}
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
 local root=Instance.new("Folder")
@@ -167,6 +168,7 @@ function Scene.rider(i,localSlot,id)
     local groups=RiderMesh.create(i,bird,model,part)
     local shell=Shell.new(root,model,part,Sim)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
+    local stars=Dizzy(shadow)
     shadow.Transparency=.55
     shadow.CastShadow=false
     local tag=if hero then nil else Identity.tag(shadow,i,id)
@@ -202,6 +204,7 @@ function Scene.rider(i,localSlot,id)
             if not shadow.Parent then shadow.Parent=root end
         end
         if a.defeat>Sim.revealSteps then
+            stars(false)
             if not missing then
                 fx.sleep()
                 bird.Parent=nil
@@ -235,6 +238,8 @@ function Scene.rider(i,localSlot,id)
         escapes=a.escaped
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
         shadow.Position=V(pos.X,y+.14,pos.Z)
+        local dazed=a.stun>0 and level~=2
+        stars(dazed,pos.Y-y+4.25,now)
         if tag then tag(a,pos,now) end
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
         compression*=math.exp(-dt*17)
@@ -269,12 +274,16 @@ function Scene.rider(i,localSlot,id)
             compression=math.max(compression,(a.spring*5)^2)
             sit+=((if a.ground and speed<1 and a.rest>10 then 1 else 0)-sit)*(1-math.exp(-dt*9))
             local body=base*CF(0,-sit*.16-compression*.3,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
+            if dazed then
+                stride=math.sin(now*32)
+                body*=rot(.13*math.sin(now*13),0,.3*math.sin(now*19))
+            end
             groups.Body:PivotTo(body)
-            groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0))
+            groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0)*(if dazed then rot(0,.4*math.sin(now*21),0) else CFrame.identity))
             local flap=if revival<1 then 1.22*math.sin(revival*math.pi) elseif now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)
             for _,side in {-1,1} do
                 local suffix=if side==1 then "R" else "L"
-                groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap)*CF(-side*.9*scale,-1.38*scale,0))
+                groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap+(if dazed then .5*math.cos(now*29+side) else 0))*CF(-side*.9*scale,-1.38*scale,0))
                 groups["Foot"..suffix]:PivotTo(base*CF(0,.29*math.max(0,side*stride),side*.3*stride-.32*sit))
             end
             if not hero then bird.WorldPivot=base;posed=true end

@@ -259,7 +259,11 @@ local function hud(a,list)
             tip="Guardado pendiente"
         end
     end
-    if a.egg then
+    if a.stun>0 then
+        hint.Text=if Sim.canShake(a) then "¡Reacciona!  ·  Pulsa "..(if touch then "Aletear" elseif pad then "A" else "Espacio").." varias veces" else "¡Mareo!"
+        hint.TextColor3=gold
+        hint.Visible=true
+    elseif a.egg then
         hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",if touch then "Mueve y pulsa Brincar" elseif pad then "Palanca + A" else "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
         hint.Visible=true
@@ -461,14 +465,14 @@ User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
     pad=User.PreferredInput==Enum.PreferredInput.Gamepad
     touch=User.PreferredInput==Enum.PreferredInput.Touch
 end)
-remote.OnClientEvent:Connect(function(list,tick,mask)
+remote.OnClientEvent:Connect(function(list,tick,mask,stops)
     unpackState(list)
     for _,a in list do
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
         elseif a.egg~=own.egg then tap,use,diveTap=false,false,false;aim.clear() end
-        if own and (a.kills>own.kills or a.bugs>own.bugs or a.grace>own.grace) then
+        if own and (a.skim>own.skim or a.impactId>own.impactId or a.kills>own.kills or a.bugs>own.bugs or a.grace>own.grace) then
             aim.rebound()
             diveTap=false
         end
@@ -505,7 +509,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if own and a.strike>own.strike then
             impact,impactScale=synced,if a.strong then 5.2 else 3.6
             buzz(if a.strong then .78 else .57)
-        elseif own and (a.bugs>own.bugs or a.impactId>own.impactId) then
+        elseif own and (a.bugs>own.bugs or a.skim>own.skim or a.impactId>own.impactId) then
             impact,impactScale=synced,if a.bugs>own.bugs then 2.3 else 3
             buzz(.4)
         elseif own and a.grace>own.grace then
@@ -547,7 +551,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         elseif own and a.history+a.points>=100 and Sim.unlocked(a) and not Sim.unlocked(own) then
             homePending=true
         end
-        Scene.sync(tick,mask,a)
+        Scene.sync(tick,mask,a,stops)
         Scene.nests(list,a,menu.title)
         own=a
         latest=list

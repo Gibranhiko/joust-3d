@@ -65,7 +65,7 @@ function Target.new(ui,sim,bugs)
             local point=p+V(vx*lead,0,vz*lead)
             local offset=V(point.X-a.x,0,point.Z-a.z)
             local d=offset.Magnitude
-            local reach=if id then 2.15 else 1.85
+            local reach=if id then sim.reach.bug else sim.reach.dive
             if d>math.min(7,reach+time*sim.motion.air*.78) or move:Dot(offset)<-.25*d then return end
             local _,seen=cam:WorldToViewportPoint(point)
             if not seen or blocked(from,point,sim) or blocked(cam.CFrame.Position,p,sim) then return end
@@ -78,7 +78,7 @@ function Target.new(ui,sim,bugs)
         end
         for i,b in list do
             if a.safe<=0 and a.grace<=0 and b.i~=a.i and not b.egg and b.safe<=0 and b.grace<=0 and sim.opponents(a,b) then
-                consider(V(b.x,b.y+2.55,b.z),i,nil,b.vx,b.vz)
+                consider(V(b.x,b.y+sim.reach.height,b.z),i,nil,b.vx,b.vz)
             end
         end
         for id,p in bugs do consider(p,nil,id,0,0) end
@@ -87,7 +87,7 @@ function Target.new(ui,sim,bugs)
     function aim.step(a,list,move,down,tap,now)
         local pressed=down and not wasDown
         wasDown=down
-        if a.ground or a.egg or a.meteor or a.boost>0 or tap then
+        if a.stun>0 or a.spring>0 or a.ground or a.egg or a.meteor or a.boost>0 or tap then
             forget()
             untilTime,nextScan=0,0
             return move,false

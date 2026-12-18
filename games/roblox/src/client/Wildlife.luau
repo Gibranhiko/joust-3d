@@ -1,11 +1,12 @@
 local Meadow=require(game:GetService("ReplicatedStorage"):WaitForChild("Eggbound"):WaitForChild("Meadow"))
+local Dizzy=require(script.Parent:WaitForChild("Dizzy"))
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
 return function(root,sim,part,model,bugs)
     local items=Meadow.new(sim).items
     local models,visible,legs={},{},{}
     local wings,stars,parts,alpha={},{},{},{}
     local lastMask,nextCull=nil,0
-    local active={}
+    local active,dizzy={},{}
     for i,p in items do
         local m=model(nil,p.kind)
         parts[i]={}
@@ -87,7 +88,7 @@ return function(root,sim,part,model,bugs)
         models[i]=m
         m:PivotTo(C(p.x,if p.kind=="bug" then .1 else p.y,p.z)*R(0,i*.78,0))
     end
-    return function(tick,mask,rider)
+    return function(tick,mask,rider,stops)
         if mask~=lastMask or tick>=nextCull then
             nextCull=tick+12
             table.clear(active)
@@ -113,17 +114,20 @@ return function(root,sim,part,model,bugs)
             if (p.x-rider.x)^2+(p.z-rider.z)^2>35^2 and (tick//3+i)%4~=0 then continue end
             local m=models[i]
             if p.kind=="bug" then
-                local x,z=Meadow.position(p,i,tick)
+                local stop=stops and stops[tostring(i)]
+                local stunned=stop~=nil and tick<stop
+                local x,z,t=Meadow.position(p,i,tick,stop)
+                if stunned and not dizzy[i] then dizzy[i]=Dizzy(parts[i][1]) end
+                if dizzy[i] then dizzy[i](stunned,1.73,tick/60) end
                 bugs[i]=V(x,p.y,z)
-                local t=tick/60+i*2
                 local yaw=math.atan2(-1.68*math.cos(t*.84),1.45*math.sin(t))
-                local step=math.sin(t*10)
+                local step=if stunned then math.sin(tick*.52) else math.sin(t*10)
                 local base=C(x,.07,z)*R(0,yaw,0)
-                m:PivotTo(base*C(0,.028*math.abs(step),0)*R(0,0,.038*step))
+                m:PivotTo(base*C(0,.028*math.abs(step),0)*R(0,0,(if stunned then .24 else .038)*step))
                 if (x-rider.x)^2+(z-rider.z)^2<35^2 then
                     for k,group in legs[i] do
                         local sign=if k==1 then 1 else -1
-                        group:PivotTo(base*C(0,.13*math.max(0,sign*step),sign*.16*math.cos(t*10)))
+                        group:PivotTo(base*C(0,.13*math.max(0,sign*step),sign*.16*(if stunned then step else math.cos(t*10))))
                     end
                 end
             else

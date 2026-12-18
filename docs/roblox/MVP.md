@@ -18,7 +18,7 @@ En Windows las herramientas locales están en `%LOCALAPPDATA%\EggboundTools`. Si
 
 Match.server controla cuatro plazas. La entrada solicita dirección, aleteo, carrera, picada y uso de poder. El servidor valida la magnitud, limita la frecuencia y neutraliza controles antiguos. Ejecuta Simulation a 60 pasos por segundo y envía estados a 20 Hz. Play suaviza los rivales y calcula la cámara local. El servidor procesa hasta 250 ms de pasos por fotograma para absorber caídas breves de FPS.
 
-El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.45, picada de 1.85 y rebote lateral hasta 2.2. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. El vuelo usa desgaste progresivo por altura.
+El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.70 y picada de 1.95. Un cruce descendente válido hasta 2.20 fuera del centro hace rebotar al atacante y marea 0.35 s al rival. El contacto de lado conserva la componente tangencial. Hay que soltar y volver a pulsar picada tras un rebote. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. El vuelo usa desgaste progresivo por altura.
 
 ## Exploración
 
@@ -35,7 +35,9 @@ Un diamante rellena vuelo y poder. El contorno y los segmentos dorados anuncian 
 | Meteorito | Caída a 72 studs/s y onda de 9 studs | 86 studs/s y onda de 12 studs |
 | Dash | Embiste, rebota hacia arriba o atrapa un huevo | Más distancia y empuje |
 
-Mientras dure la protección de reaparición en combate o la inmunidad tras un choque, no se consume poder ni diamante. Fuera de combate se conserva la movilidad inicial. El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el jinete y cada rival recibe como máximo un golpe por columna. El servidor confirma impactos y el cliente reproduce los acentos visuales y sonoros sin pausar el control. Tras una embestida se puede preparar una picada. Capturar termina el impulso para impedir mezclar poderes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
+Mientras dure la protección de reaparición en combate o la inmunidad tras un choque, no se consume poder ni diamante. Fuera de combate se conserva la movilidad inicial. El mareo permite un remate desde arriba, sin daño automático. Viento dura 0.30 s, Tornado 0.65, Meteorito 0.80 y Dash 0.55. El diamante añade 0.20 s. En mareos de al menos 0.55 s, tres pulsaciones de aleteo recortan hasta la mitad. Mantener el botón no cuenta. Los bots esperan. Tras recuperarse hay 0.6 s de protección contra otro mareo. Las catarinas se detienen 1.5 s, dejan de empujar y conservan el premio del pisotón.
+
+El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el jinete y cada rival recibe como máximo un golpe por columna. El servidor confirma impactos y el cliente reproduce los acentos visuales y sonoros sin pausar el control. Tras una embestida se puede preparar una picada. Capturar termina el impulso para impedir mezclar poderes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
 
 ## Primer vuelo
 
@@ -171,6 +173,14 @@ Al cierre de cada intervalo, el ping local registrado fue de 3–8 ms y Stats in
 El tramo de aparición hasta la primera plataforma utiliza madera cálida, tejados rojos, manzanos y cerezos facetados. La plaza y el sendero ocre dejan el centro libre para ver las catarinas. El molino es una referencia visual estática. La vegetación deja libre el paso. El cuerpo del molino sí tiene colisión. La primera plataforma conserva el disco jugable de radio 8 y altura 4. El resto de las plataformas usa copias de GardenPad escaladas según radio y giradas, con altura jugable intacta. Se reutilizan los manzanos, cerezos y matas en la periferia y junto a caminos continuos. La espuma se anima cerca de las cascadas.
 
 La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 colocaciones de origen. Valley instancia el resto del kit al iniciar. Para regenerar client/ValleyData.luau desde games/roblox ejecutar `blender --background ../../assets/blender/Valle.blend --python-exit-code 1 --python tools/export_valley.py`. Mantener los nombres de malla y los seis dígitos hexadecimales de cada material. Aplicar los modificadores antes de exportar. El cliente crea las plantillas una vez y utiliza el escenario básico si el dispositivo no admite la creación de mallas. [Mediciones](RENDIMIENTO.md#detalle-por-distancia-y-valle).
+
+## Exploración prevista · RBX-317 a 337
+
+Tras validar combate, probar terreno simple con radio 260, cuatro nidos separados al menos 30 studs entre ocho puntos seguros y sectores por proximidad. Jardín seguro, rutas con lava, agua profunda, corrientes y retorno sin perder puntos. Isla Celeste a 130–150 studs de la costa con cinco o seis descansos, atajo, diamante y portal de vuelta. Caverna de 45–90 s detrás de la cascada, techos bajos, cristales, luciérnagas, plataformas, cámara secreta y salida alta. Validar distancias antes del arte final y medir cuatro jugadores y móviles.
+
+### Agua profunda · propuesta para la fase D
+
+Conservar el tope actual hasta tener retorno seguro. Al abrir la costa, permitir volar sobre el mar y remontar antes del contacto. Solo el agua profunda o el límite de emergencia activan la derrota. La espuma marca la zona peligrosa. El servidor resuelve primero la caída y bloquea la captura doble. Jinete y huevo vuelven como jinete tras un chapuzón breve, con protección, vuelo lleno y puntos intactos, al último suelo firme validado o al jardín. Un empujón rival reciente puede recibir crédito una sola vez, sin otorgar el poder del huevo. Los bots intentan remontar y vuelven a su arena, sin perseguir blancos hundidos. Las catarinas patrullan tierra y reaparecen en origen sin premio si se hunden. Sin pérdidas de progreso ni recompensas por caídas repetidas.
 
 ## Hogar y progreso
 

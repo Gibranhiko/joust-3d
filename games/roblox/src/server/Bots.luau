@@ -60,6 +60,11 @@ function Bots.new(sim)
             s={actor=a,strikeBase=a.strike,egg=a.egg,nextTick=0,mode="seek",failures=0,kills=a.kills,cmd={x=0,z=0}}
             states[a.i]=s
         end
+        if a.stun>0 then
+            s.mode,s.nextTick,s.ready="seek",tick+6,tick+15
+            s.cmd.x,s.cmd.z,s.cmd.tap,s.cmd.dive,s.cmd.use=0,0,false,false,false
+            return s.cmd
+        end
         local home=sim.home(a.i)
         local easy=home==sim.duel
         if s.target and (list[s.target.i]~=s.target or not sim.opponents(a,s.target)) then

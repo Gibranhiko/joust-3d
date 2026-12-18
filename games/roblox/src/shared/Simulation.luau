@@ -8,6 +8,19 @@ local motion=table.freeze({
     gravity=36,terminal=25,dive=46,diveRate=12,flap=9.4,tap=.16,hold=.30,
 })
 Sim.motion=motion
+Sim.reach=table.freeze({height=2.55,normal=1.70,dive=1.95,edge=2.20,bug=2.15})
+local reach=Sim.reach
+-- Whole steps keep the three recovery taps and the immunity window deterministic.
+local durations={[0]=18,39,48,33}
+function Sim.canShake(a)
+    return a.stun>0 and a.shake>0
+end
+local function dizzy(b,steps)
+    b.stun,b.guard=steps,steps+36
+    b.shake=if steps>=33 then steps//2 else 0
+    b.buffer,b.boost,b.meteor,b.dive,b.pulse=0,0,false,false,false
+    b.impactId+=1
+end
 function Sim.diveVelocity(v)
     return -motion.dive+(math.min(0,v)+motion.dive)*math.exp(-motion.diveRate*dt)
 end
@@ -83,8 +96,8 @@ end
 Sim.defeatSteps=150
 Sim.revealSteps=21
 Sim.cost=20
-local force={[0]=25,22,39,33}
-local goldForce={[0]=33,29,49,40}
+local force={[0]=18,19,27,23}
+local goldForce={[0]=24,25,34,29}
 local range={[0]=4,6,9}
 local goldRange={[0]=7,9,12}
 function Sim.powerRange(id,strong)
@@ -150,7 +163,7 @@ function Sim.new(i:number,id:number?)
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
-        impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
+        stun=0,guard=0,shake=0,skim=0,impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
         recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,defeat=0,captor=0,captorId=0,
     }
@@ -252,6 +265,7 @@ end
 function Sim.returnPoint(a)
     return spawnPoint(a.i,a.id,Sim.territory(a) or Sim.zone(a.x,a.z))
 end
+local idle=table.freeze({x=0,z=0})
 local function move(a,input,preview)
     if a.defeat>0 then
         if preview then return end
@@ -269,6 +283,18 @@ local function move(a,input,preview)
     a.px,a.py,a.pz=a.x,a.y,a.z
     for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock'} do
         a[key]=math.max(0,a[key]-dt)
+    end
+    if a.guard>0 then a.guard-=1 end
+    if a.stun>0 then
+        if input.tap and Sim.canShake(a) then
+            local cut=math.min(10,a.shake)
+            a.shake-=cut
+            a.stun=math.max(1,a.stun-cut)
+            a.guard=a.stun-1+36
+        end
+        a.stun-=1
+        if a.stun==0 then a.shake=0 end
+        input=idle
     end
     local norm=math.max(1,length(input.x,input.z))
     local x,z=input.x/norm,input.z/norm
@@ -350,15 +376,16 @@ function Sim.preview(rider:Rider,input:Input)
 end
 function Sim.contact(top:Rider,low:Rider):string
     local gap=top.y-low.y
-    if gap>2.55 or Sim.floor(top.x,top.y,top.z)>low.y+.01 then return 'none' end
+    if gap>reach.height or Sim.floor(top.x,top.y,top.z)>low.y+.01 then return 'none' end
     local before=top.py-low.py
     local dx,dz=top.x-low.x,top.z-low.z
-    if before>=2.55 and before>gap and top.vy<=-3 and not top.ground then
-        local t=(before-2.55)/(before-gap)
+    if before>=reach.height and before>gap and top.vy<=-3 and not top.ground then
+        local t=(before-reach.height)/(before-gap)
         local d=length((top.px-low.px)*(1-t)+dx*t,(top.pz-low.pz)*(1-t)+dz*t)
-        if d<=(if top.dive then 1.85 else 1.45) then return 'stomp' end
+        if d<=(if top.dive then reach.dive else reach.normal) then return 'stomp' end
+        if d<=reach.edge then return 'skim' end
     end
-    return if length(dx,dz)<=2.2 then 'bounce' else 'none'
+    return if length(dx,dz)<=reach.edge then 'bounce' else 'none'
 end
 local function shove(b,vx,vz,vy)
     b.vx,b.vz,b.vy,b.ground,b.grace=vx,vz,vy,false,.28
@@ -368,22 +395,21 @@ end
 local function connect(a,b,nx,nz,vy)
     local speed=(if a.strong then goldForce else force)[a.power]
     shove(b,nx*speed,nz*speed,vy)
-    b.knock=.21
-    if a.power==1 then
-        b.grace=.42
-        b.nextBeat=math.max(b.nextBeat,if a.strong then .32 else .24)
-    end
+    b.knock,b.grace=.21,0
+    dizzy(b,durations[a.power]+(if a.strong then 12 else 0))
     -- One persistent confirmation per victim, even when a snapshot skips the hit.
     a.strike+=1
-    b.impactId+=1
+end
+function Sim.dashRebound(a)
+    shove(a,-math.sin(a.yaw)*16,-math.cos(a.yaw)*16,16)
+    a.spring,a.releaseDive=.2,true
 end
 local function ram(a,b)
-    if a.power~=3 or a.boost<=0 or math.abs(a.y-b.y)>2 then return false end
+    if b.guard>0 or a.power~=3 or a.boost<=0 or math.abs(a.y-b.y)>2 then return false end
     local nx,nz=-math.sin(a.yaw),-math.cos(a.yaw)
     if (b.x-a.x)*nx+(b.z-a.z)*nz<0 then return false end
     connect(a,b,nx,nz,5)
-    shove(a,nx*16,nz*16,16)
-    a.spring,a.releaseDive=.2,true
+    Sim.dashRebound(a)
     return true
 end
 
@@ -392,7 +418,16 @@ local function duel(a,b)
     if a.y<b.y then a,b=b,a end
     local result=Sim.contact(a,b)
     if result=='none' then return end
+    if a.stun>0 then return end
+    if result=='skim' then
+        a.spring,a.releaseDive=.2,a.dive
+        a.vy,a.meteor,a.dive,a.boost=10,false,false,0
+        a.skim+=1
+        if b.guard==0 then dizzy(b,21) end
+        return
+    end
     if result=='bounce' then
+        if a.spring>0 or b.spring>0 or b.stun>0 then return end
         if a.pulse or b.pulse then return end
         if a.boost==0 or b.boost==0 then
             if ram(a,b) or ram(b,a) then return end
@@ -402,7 +437,8 @@ local function duel(a,b)
         local theta=math.atan2(a.x-b.x,a.z-b.z)
         local nx,nz=math.sin(theta),math.cos(theta)
         local va,vb=a.vx*nx+a.vz*nz,b.vx*nx+b.vz*nz
-        local speed=math.clamp(6+.32*math.max(0,vb-va),6,16)
+        local closing=math.max(0,vb-va)
+        local speed=math.clamp(4+.38*closing,4,16)
         -- Retain tangential movement on a glancing hit.
         local da,db=math.max(0,speed-va),math.max(0,speed+vb)
         a.vx,a.vz=a.vx+nx*da,a.vz+nz*da
@@ -414,7 +450,9 @@ local function duel(a,b)
     a.kills+=1
     a.points+=math.min(30,10+5*(a.combo-1))
     if a.meteor then a.pulse=true;a.strike+=1 end
-    a.vy,a.meteor,a.dive=13,false,false
+    a.spring,a.releaseDive=.2,a.dive
+    a.vy,a.meteor,a.dive,a.boost=13,false,false,0
+    b.stun,b.guard,b.shake,b.knock=0,0,0,0
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
     a.chase,b.chase=5,0
@@ -448,7 +486,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         for _,b in list do
             local dx,dz=b.x-a.x,b.z-a.z
             local d=length(dx,dz)
-            if a==b or not Sim.opponents(a,b) or b.egg or b.safe+b.grace>0 or d>radius or b.y<baseY-4 or b.y>a.y+4 then continue end
+            if a==b or not Sim.opponents(a,b) or b.egg or b.guard>0 or b.safe+b.grace>0 or d>radius or b.y<baseY-4 or b.y>a.y+4 then continue end
             if Sim.floor(a.x,a.y,a.z)>b.y+.1 or Sim.floor(b.x,b.y,b.z)>a.y+.1 then continue end
             if d<.01 then dx,dz,d=-math.sin(a.yaw),-math.cos(a.yaw),1 end
             connect(a,b,dx/d,dz/d,if twist then -7 elseif fire then 11 else 5)
@@ -458,7 +496,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
     for _,b in list do
         if not b.egg or b.age<1.5 or b.age>=5 then continue end
         for _,a in list do
-            if not a.egg and Sim.opponents(a,b) and (a.boost==0 or a.power==3) and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
+            if not a.egg and a.stun==0 and Sim.opponents(a,b) and (a.boost==0 or a.power==3) and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
                 a.boost=0
                 a.power,a.strong=b.power,false
                 a.mana=math.min(100,a.mana+Sim.cost)

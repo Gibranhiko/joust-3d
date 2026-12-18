@@ -11,7 +11,8 @@ local function verdict(d,dive)
     return Sim.contact(a,b)
 end
 assert(verdict(0,false)=='stomp' and verdict(1.45,false)=='stomp')
-assert(verdict(1.85,false)=='bounce' and verdict(1.85,true)=='stomp')
+assert(verdict(1.70,false)=='stomp' and verdict(1.85,false)=='skim')
+assert(verdict(1.95,true)=='stomp' and verdict(2.2,true)=='skim' and verdict(2.21,true)=='none')
 local a,b=Sim.new(1,1),Sim.new(2,2)
 a.x,a.y,a.z,a.vy,a.ground,a.safe=0,2.6,0,-12,false,0
 b.x,b.z,b.safe=0,0,0
@@ -286,7 +287,7 @@ do
         for tick=1,6 do Sim.step({dash,victim},cmds,tick) end
         assert(dash.boost==0 and dash.kills==0)
         if shell then assert(dash.reward==1 and dash.power==1 and victim.defeat>0)
-        else assert(dash.vy>0 and victim.vx>10 and victim.grace>0 and not victim.egg) end
+        else assert(dash.vy>0 and victim.vx>10 and victim.stun>0 and not victim.egg) end
     end
 end
 assert(push(2,11,true) and not push(2,13,true) and not push(2,11,false))
@@ -612,4 +613,66 @@ do
     for t=15,32 do Sim.step({source,mark},cmds,t) end
     assert(source.strike==1 and mark.impactId==1)
     print("Protection, gold preservation and sustained tornado OK")
+end
+
+do
+    local function drop(d)
+        local u,v=Sim.new(1,1),Sim.new(2,2)
+        u.x,u.y,u.z,u.vy,u.ground,u.safe=d,3,0,-26,false,0
+        v.x,v.z,v.safe=0,0,0
+        local cmd={{x=0,z=0,dive=true},{x=0,z=0}}
+        Sim.step({u,v},cmd,1)
+        return u,v,cmd
+    end
+    local u,v,cmd=drop(2.1)
+    assert(u.skim==1 and u.kills==0 and u.vy==10 and v.stun==21 and not v.egg)
+    u.x,u.y,u.vy=0,2.6,-12
+    Sim.step({u,v},cmd,2)
+    assert(v.egg and v.stun==0 and u.kills==1)
+    for _,hold in {true,false} do
+        local r,enemy,c=drop(1.9)
+        c[1].dive=hold
+        for t=2,20 do Sim.step({r,enemy},c,t) end
+        assert(enemy.egg and r.y>5 and not r.dive)
+    end
+    for _,taps in {true,false} do
+        local caster,mark=Sim.new(1,1),Sim.new(2,2)
+        caster.x,caster.y,caster.z,caster.safe,caster.power,caster.ground=0,.6,0,0,2,false
+        mark.x,mark.z,mark.safe=4,0,0
+        local c={{x=0,z=0,use=true},{x=0,z=0}}
+        Sim.step({caster,mark},c,1)
+        assert(mark.stun==48)
+        c[2].hold=true
+        local elapsed=0
+        while mark.stun>0 do
+            elapsed+=1
+            c[2].tap=taps and elapsed%5==1
+            c[2].use=true
+            Sim.step({caster,mark},c,elapsed+1)
+            assert(mark.beat==0 and mark.casts==0 and elapsed<=48)
+        end
+        assert(elapsed==(if taps then 24 else 48) and mark.guard==36)
+        caster.x,caster.y,caster.ground,c[1].use=mark.x-3,.6,false,true
+        Sim.step({caster,mark},c,66)
+        assert(caster.casts==2 and mark.impactId==1)
+    end
+    for power=0,3 do
+        local w,r=Meadow.new(Sim),Sim.new(1,1)
+        local p={kind="bug",x=0,y=.97,z=118}
+        w.items={p}
+        local x,z=Meadow.position(p,1,1)
+        r.x,r.z,r.safe,r.power=x-2.5,z,0,power
+        if power==2 then r.y,r.ground=.6,false end
+        local cmdBug={{x=1,z=0,use=true}}
+        Sim.step({r},cmdBug,1,w)
+        Sim.step({r},cmdBug,2,w)
+        assert(w.stops["1"]==91 and r.strike==1 and r.bugs==0)
+        r.x,r.y,r.z,r.ground,r.vx,r.vy,r.vz,r.boost=x,0,z,true,0,0,0,0
+        w:step({r},50)
+        assert(r.bump==0)
+        r.py,r.y,r.px,r.pz=1.2,.8,x,z
+        w:step({r},51)
+        assert(r.bugs==1 and not next(w.stops))
+    end
+    print("Skim, finish, held dive, recovery, immunity and four bug powers OK")
 end

@@ -321,3 +321,58 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-302 · Precarga, niveles, repetición y fundidos de potencia constante.
 - DONE RBX-303 · Detectar amenaza, mantener tensión en huevo, atenuar en derrota y recuperar exploración.
 - DONE RBX-304 · Validar sonido, controles, concurrencia y ritmo de cuadros en Studio.
+
+## A · Contactos
+
+- DONE RBX-305 · Medir cruces, roces y rebotes.
+- DONE RBX-306 · Ampliar radios de pisotón.
+- DONE RBX-307 · Aturdir con roces descendentes.
+- DONE RBX-308 · Conservar rebote con picada sostenida.
+- DONE RBX-309 · Conservar inercia lateral.
+- DONE RBX-310 · Compartir radios con la mira.
+
+## B · Aturdimiento
+
+- DONE RBX-311 · Estado y autoridad del servidor.
+- DONE RBX-312 · Cuatro poderes contra jinetes.
+- DONE RBX-313 · Catarinas vulnerables y quietas.
+- DONE RBX-314 · Evitar cadenas y permitir remates.
+- DONE RBX-315 · Estrellas, tambaleo, audio y vibración.
+- DONE RBX-316 · Recuperación por pulsaciones y bots.
+
+## C · Isla principal
+
+- TODO RBX-317 · Separar límites y geometría.
+- TODO RBX-318 · Probar radio de 260 studs.
+- TODO RBX-319 · Separar rutas, arenas y portales.
+- TODO RBX-320 · Elegir cuatro nidos de ocho puntos seguros por servidor.
+- TODO RBX-321 · Redistribuir recursos, plataformas y catarinas.
+- TODO RBX-322 · Activar por proximidad.
+
+## D · Exploración
+
+- TODO RBX-323 · Abismos y agua profunda.
+- TODO RBX-324 · Regreso a puntos seguros.
+- TODO RBX-325 · Corrientes descendentes visibles.
+- TODO RBX-326 · Ruta de lava.
+- TODO RBX-327 · Isla Celeste y escalas aéreas.
+- TODO RBX-328 · Diamante y portal de regreso.
+- TODO RBX-329 · Caverna tras la cascada.
+- TODO RBX-330 · Parkour interior y cámara secreta.
+- TODO RBX-331 · Luciérnagas y audio interior.
+- TODO RBX-332 · Cámara, transparencia y colisiones interiores.
+
+## E · Validación
+
+- TODO RBX-333 · Comparar precisión.
+- TODO RBX-334 · Validar poderes y recuperación.
+- TODO RBX-335 · Evaluar rutas con principiantes y expertos.
+- TODO RBX-336 · Medir FPS y memoria con cuatro jugadores.
+- TODO RBX-337 · Optimizar celulares y tabletas.
+
+## Agua · Integrar con RBX-317, 323 y 324 antes de abrir la costa
+
+- TODO RBX-338 · Retirar el tope circular para vuelo libre. Validar agua profunda y límite exterior de emergencia en servidor y predicción.
+- TODO RBX-339 · Caída de jinete o huevo, chapuzón, breve pausa, retorno seguro y protección. Resolver una sola vez frente a captura simultánea.
+- TODO RBX-340 · Bots con rutas seguras, rescate tras empujón y retorno a su zona. Catarinas con patrulla en tierra y reaparición si caen.
+- TODO RBX-341 · Probar caídas simultáneas, atribución de empujón, desconexión, bordes, controles y rendimiento.

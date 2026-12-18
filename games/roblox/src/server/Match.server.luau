@@ -93,6 +93,6 @@ RunService.Heartbeat:Connect(function(dt)
             local input=controls[a.id]
             if input and input.seq then a.ack=input.seq end
         end
-        remote:FireAllClients(pack(actors),tick,world.mask)
+        remote:FireAllClients(pack(actors),tick,world.mask,if next(world.stops) then world.stops else nil)
     end
 end)

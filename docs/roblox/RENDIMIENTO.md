@@ -242,3 +242,9 @@ El cliente precarga los temas en segundo plano. Mantiene una voz por canción y 
 En Studio se adelantó cada tema hasta cerca de su final en una copia temporal. Se comprobó el reinicio de cada voz, PlaybackSpeed 1, señal de audio, niveles, silencio y retorno a exploración. Se corrigió la posición heredada al reutilizar una voz. Se escuchó una muestra local de los fundidos preparada con los MP3. La comprobación dentro del motor se hizo con los medidores de reproducción.
 
 Dos clientes locales, ventanas de 8 s tras calentar. Un cliente permaneció en portada mientras el otro combatía. En primer plano se midieron 60.01 FPS con p95 de 19.17 ms en portada, 59.98 y 18.99 en jardín, 59.99 y 19.50 en arena. En segundo plano hubo 15 FPS. El arranque simultáneo y los cambios de foco dieron valores inferiores. Simulador de iPad con entrada táctil, ajustes y continuación. Quedan pendientes el mando físico y la prueba en dispositivos reales.
+
+## RBX-305 a 316 · Combate
+
+Luau, 108 000 pasos con cuatro bots en 30 minutos simulados. Se clasificaron cruces del casco dentro de 2.20 studs tras aplicar las restricciones de altura y plataforma. Antes hubo 153 derribos y 252 rebotes laterales. Tras el ajuste hubo 182 derribos, 43 roces descendentes y 163 rebotes laterales. Se acertaron 160 de 189 cruces en picada (85 %, antes 148 de 200) y 24 de 40 normales (60 %, antes 5 de 13). Cambiaron las trayectorias. La muestra normal es pequeña y no mide precisión humana.
+
+Studio local en primer plano con un cliente y tres bots. Copia temporal con Meteoritos potenciados cada 2.5 s, alternando atacante, cerca de catarinas. La ventana de carga dio 42.25 FPS. En las cinco ventanas siguientes de 8 s hubo 59.98–60.04 FPS, mediana de 16.51–16.70 ms y p95 de 19.97–20.17 ms por cuadro. Medición anterior al ajuste final de pulsaciones y rebote. Falta probar mando y móvil físicos y cuatro clientes simultáneos. El lugar jugable no incluye sondas.

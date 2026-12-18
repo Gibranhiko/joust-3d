@@ -12,6 +12,7 @@ return function(sound,sim)
     local water=loop("action_swim.mp3",.68)
     local steps=loop("action_footsteps_plastic.mp3",1)
     local flap,land,knock=sound(air,1.67,.11),sound(thud,1,.24),sound(thud,.8,.26)
+    local dizzy=sound(bell,.72,.26)
     local spring=sound(air,1.05,.34)
     local powers={[0]=sound(air,1.62,.22),sound("action_get_up.mp3",1.53,.24),
         sound("impact_explosion_03.mp3",2.1,.19),sound(air,.69,.32)}
@@ -21,6 +22,11 @@ return function(sound,sim)
     local reward={sound(bell,1,.23),sound(bell,1,.22),sound(bell,1,.24)}
     local duck=0
     local function events(a,old)
+        if a.impactId>old.impactId then
+            dizzy.PlaybackSpeed=.72
+            dizzy:Play()
+            task.delay(.09,function() dizzy.PlaybackSpeed=1.48 end)
+        elseif a.skim>old.skim then knock:Play() end
         if a.bugs>old.bugs then
             spring.PlaybackSpeed=1.05
             spring:Play()

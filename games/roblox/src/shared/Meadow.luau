@@ -2,7 +2,7 @@
 local Meadow={}
 Meadow.__index=Meadow
 function Meadow.new(sim)
-    local self=setmetatable({sim=sim,items={},untilTick={},goals={},mask=""},Meadow)
+    local self=setmetatable({sim=sim,stops={},items={},untilTick={},goals={},mask=""},Meadow)
     local function add(kind,x,y,z)
         table.insert(self.items,{kind=kind,x=x,y=y,z=z})
     end
@@ -42,10 +42,15 @@ function Meadow.new(sim)
     return self
 end
 
-function Meadow.position(p,i,tick)
+Meadow.freeze=90
+function Meadow.position(p,i,tick,stop)
     if p.kind~="bug" then return p.x,p.z end
+    if stop then
+        -- Ease back onto the original route over the guard window.
+        tick=if tick<stop then stop-Meadow.freeze else tick-math.max(0,Meadow.freeze-(tick-stop)*2.5)
+    end
     local t=tick/60+i*2
-    return p.x+2*math.sin(t*.84),p.z+1.45*math.cos(t)
+    return p.x+2*math.sin(t*.84),p.z+1.45*math.cos(t),t
 end
 
 function Meadow:target(a,tick)
@@ -76,6 +81,17 @@ local function grant(a,gem,cost)
     a.points+=if gem then 5 else 1
 end
 
+local function affects(sim,a,dx,dz)
+    if a.egg or a.stun>0 or sim.protected(a) then return false end
+    local dash=a.power==3 and a.boost>0
+    if not dash and not a.pulse then return false end
+    local radius=if dash then 2.2 else sim.powerRange(a.power,a.strong)
+    if dx*dx+dz*dz>radius*radius then return false end
+    if dash and dx*math.sin(a.yaw)+dz*math.cos(a.yaw)<0 then return false end
+    local y=if a.power==1 then math.min(a.windY,a.y) else a.y
+    return y<=(if dash then 2 else 4) and sim.floor(a.x,a.y,a.z)==0
+end
+
 function Meadow:step(list,tick)
     local dirty=self.mask==""
     for i,p in self.items do
@@ -86,18 +102,28 @@ function Meadow:step(list,tick)
         end
         local bug=p.kind=="bug"
         if not bug and tick%3~=0 then continue end
-        local x,z=Meadow.position(p,i,tick)
+        local key=if bug then tostring(i) else ""
+        local stop=self.stops[key]
+        if stop and tick>=stop+36 then self.stops[key],stop=nil,nil end
+        local x,z=Meadow.position(p,i,tick,stop)
         for _,a in list do
             if a.defeat>0 then continue end
             local dx,dz=a.x-x,a.z-z
+            if bug and not stop and (a.pulse or a.boost>0) and affects(self.sim,a,dx,dz) then
+                stop=tick+Meadow.freeze
+                self.stops[key]=stop
+                a.strike+=1
+                if a.power==3 then self.sim.dashRebound(a) end
+            end
             if math.abs(dx)>3.4 or math.abs(dz)>3.4 then continue end
             if bug then
                 local stomp=false
-                if not a.egg and a.py>=p.y and a.y<p.y and a.py>a.y then
+                if not a.egg and a.stun==0 and a.py>=p.y and a.y<p.y and a.py>a.y then
                     local t=(a.py-p.y)/(a.py-a.y)
-                    stomp=(a.px+(a.x-a.px)*t-x)^2+(a.pz+(a.z-a.pz)*t-z)^2<=2.15^2
+                    stomp=(a.px+(a.x-a.px)*t-x)^2+(a.pz+(a.z-a.pz)*t-z)^2<=self.sim.reach.bug^2
                 end
                 if not stomp then
+                    if stop and tick<stop then continue end
                     local d=math.sqrt(dx*dx+dz*dz)
                     if d<1.6 and a.y<p.y and a.bump==0 and a.safe==0 and not a.meteor and a.boost==0 then
                         if d<.001 then dx,dz,d=0,1,1 end
@@ -111,6 +137,7 @@ function Meadow:step(list,tick)
                 -- An in-flight dive command can outlive the stomp on the server.
                 a.spring,a.releaseDive=.2,a.dive
                 a.vy,a.y,a.ground,a.dive,a.meteor=16,p.y,false,false,false
+                self.stops[key]=nil
                 a.bugs+=1
                 a.points+=2
                 grant(a,a.bugs%6==0,self.sim.cost)
