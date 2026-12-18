@@ -34,7 +34,7 @@ return function(root,sim,model,part,disc)
         local anchor=box(home,-2.78,3.1,0,.1,.1,.1,color)
         anchor.Transparency=1
         local tag=Instance.new("BillboardGui")
-        tag.Size=UDim2.fromOffset(134,22)
+        tag.Size=UDim2.fromOffset(180,22)
         tag.MaxDistance=33
         tag.Parent=anchor
         local label=Instance.new("TextLabel")
@@ -92,7 +92,7 @@ return function(root,sim,model,part,disc)
         end
         return {id=a.id,home=home,level=1,add=add,tag=label,glow=glow}
     end
-    return function(list,viewer)
+    return function(list,viewer,title)
         local now=os.clock()
         for i,a in list do
             local s=slots[i]
@@ -112,7 +112,7 @@ return function(root,sim,model,part,disc)
             if viewer~=a and not s.named then
                 local owner=Players:GetPlayerByUserId(a.id)
                 if owner then
-                    s.tag.Text=Identity.marks[i].."  "..owner.DisplayName
+                    s.tag.Text=Identity.marks[i].."  Nido de "..owner.DisplayName
                     s.tag.Visible=true
                     s.named=true
                 end
@@ -125,7 +125,8 @@ return function(root,sim,model,part,disc)
                     else "Mi nido  ·  "..s.score.."/"..goal)
                 s.tag.Visible=true
             end
-            s.glow.Enabled=close and viewer==a and sim.unlocked(a)
+            s.tag.Parent.Enabled=not title
+            s.glow.Enabled=not title and close and viewer==a and sim.unlocked(a)
             while s.level<a.nest do
                 s.level+=1
                 local layer=s.add(s.level)

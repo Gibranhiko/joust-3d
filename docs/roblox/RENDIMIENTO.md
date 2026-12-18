@@ -226,3 +226,19 @@ Desplazamiento máximo en studs. Rival humano simulado a 3 studs, suelo plano y 
 Studio local, muestras de 30 s con foco. Dos clientes y dos bots en una copia temporal registraron el mismo impacto de Dash, derribo, captura y retorno. La ventana activa dio 59.7 FPS de media y 19.8 ms de p95. Un cliente registró errores internos de CoreGui y CreatorType al arrancar. El jardín en la compilación limpia dio 60.0 FPS y 18.7 ms de p95. Hay cuadros por encima de 16.7 ms.
 
 Ambos clientes cargaron el MP3 local de 167.04 s. Se escuchó la salida del sistema en combate y jardín, incluidos los cambios de volumen y silencio con M. Falta validar la vibración en un mando físico. No se publicó la experiencia ni el audio.
+
+## 18 dic · Menú y tres temas locales
+
+RBX-296 a 304. Los MP3 originales se conservaron en Descargas, fuera del repo. Se comprobó por hash la copia local de Studio. Los tres son estéreo de 48 kHz. Energía media de la señal decodificada y ajustes de Soundtrack.luau antes del volumen del usuario.
+
+| Tema | Duración aprox. | RMS en dBFS | Ganancia | Solape al repetir |
+|---|---:|---:|---:|---:|
+| main | 149.65 s | −18.05 | 0.66 | 2.5 s |
+| regular | 164.01 s | −15.17 | 0.47 | 3.4 s |
+| fight | 182.69 s | −17.31 | 0.61 | 3.2 s |
+
+El cliente precarga los temas en segundo plano. Mantiene una voz por canción y una adicional para solapar finales. Las transiciones conservan potencia con seno y coseno, sin sincronización de compases ni cambios de velocidad. A menos de 32 studs de un rival válido se activa combate. La tregua dura 4 s y el tema regular continúa desde su pausa. En huevo acelera el pulso de efectos. Ajustar música y efectos no modifica el audio del sistema. Para publicación futura se requieren recursos autorizados y accesibles para la experiencia y atributos main, regular y fight en Soundtrack. No hay pistas públicas configuradas.
+
+En Studio se adelantó cada tema hasta cerca de su final en una copia temporal. Se comprobó el reinicio de cada voz, PlaybackSpeed 1, señal de audio, niveles, silencio y retorno a exploración. Se corrigió la posición heredada al reutilizar una voz. Se escuchó una muestra local de los fundidos preparada con los MP3. La comprobación dentro del motor se hizo con los medidores de reproducción.
+
+Dos clientes locales, ventanas de 8 s tras calentar. Un cliente permaneció en portada mientras el otro combatía. En primer plano se midieron 60.01 FPS con p95 de 19.17 ms en portada, 59.98 y 18.99 en jardín, 59.99 y 19.50 en arena. En segundo plano hubo 15 FPS. El arranque simultáneo y los cambios de foco dieron valores inferiores. Simulador de iPad con entrada táctil, ajustes y continuación. Quedan pendientes el mando físico y la prueba en dispositivos reales.

@@ -41,7 +41,7 @@ function Identity.tag(parent,i,id)
     name.Size=UDim2.new(1,-26,1,0)
     name.Parent=label
     local owner=id~=0 and Players:GetPlayerByUserId(id)
-    name.Text=if id==0 then Identity.names[i].." · BOT" elseif owner then owner.DisplayName else "Jinete "..i
+    name.Text=if id==0 then Identity.names[i].." · BOT" elseif owner then owner.DisplayName else "…"
     local retry=0
     return function(a,pos,now)
         if not owner and id~=0 and now>=retry then

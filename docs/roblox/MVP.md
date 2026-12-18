@@ -94,7 +94,7 @@ En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con p
 
 En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba como personaje propio y tres colores distintos para los rivales. Se comprobó que al cerrar un cliente el otro continúa con tres bots. Una ventana local registró un error de CoreGui en CreatorType y mostró temporalmente el aviso de traducción sobre la energía. Se desactivaron la ventana y la entrada del chat. El HUD quedó despejado en Play individual. Falta repetir con dos clientes y revisar el error de CoreGui.
 
-Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, vestidor, sincronización web, salas por código y publicación.
+La prueba local admite teclado, mando y controles táctiles. Quedan fuera vestidor, sincronización web, salas por código y publicación.
 
 ## Cascarón y renacimiento
 
@@ -106,11 +106,13 @@ Simulation.motion reúne las velocidades del jugador (7, 16 y 19 studs/s al cami
 
 Guía de aprendizaje por sesión. El jardín indica el progreso acumulado del nido y el puesto se calcula con los puntos de esta sesión. La pista del huevo pasa de seguimiento a captura al terminar la protección. Tras el robo, el icono viaja al HUD y el anuncio del nido espera. La guía deja de proponer poderes ya usados.
 
-## Audio local
+## Entrada y audio local · RBX-296 a 304
 
-Studio reproduce Floating Feathers desde una copia local. Si falta, Mix.luau utiliza una base de 92 BPM con sonidos incluidos. M alterna música normal, baja y apagada. La mezcla sube a 1.09× en combate, 1.4× en huevo y 1.55× desde los tres segundos. Se atenúa al recibir impactos, capturar o perder el foco. El viento sigue la caída y el agua la distancia a las cascadas.
+Menu.luau permite elegir con ratón, toque, flechas o cruceta y confirmar con Enter o A. Retroceso o B vuelven atrás. Tab, Y o el engrane táctil abren los ajustes. M alterna el volumen musical. Cómo jugar adapta las indicaciones al dispositivo. El estado de la portada es local. No se envían controles hasta Jugar y se mantienen las reglas de seguridad del jardín. La orientación en portada afecta solo al dibujo del jinete.
 
-La pista original está en `games/web/src/feathers.mp3`. Para la prueba local se copió sin sustituir recursos a `content/sounds/Eggbound-FloatingFeathers.mp3` junto a la instalación activa de RobloxStudioBeta.exe. Tras una actualización de Studio o en otro equipo puede hacer falta repetir esa copia. El archivo del lugar no contiene la grabación. No se ha subido audio a Roblox. Una futura integración autorizada puede usar el atributo FloatingFeathers del módulo Mix con el URI del audio. PlaybackSpeed cambia también la afinación.
+La portada local muestra el nido, nombre visible y @usuario. El personaje empieza en el jardín seguro. Jugar da paso al vuelo. Ajustes en partida deja avanzar el mundo y anula los controles del jugador mientras está abierto. Música, efectos, vibración y cámara automática se ajustan por sesión. Solo los bots reciben nombres de personaje.
+
+Studio usa copias privadas de los tres MP3 en content/sounds de la instalación activa. Los nombres son Eggbound-main.mp3, Eggbound-regular.mp3 y Eggbound-fight.mp3. Repetir la copia tras cambiar de instalación. La música conserva tono y velocidad. Transición de menú a jardín en 2 s, entrada a combate en 1.5 s con rivales cercanos y regreso en 3 s tras una tregua. Sin publicar archivos ni enlazar IDs de terceros.
 
 ## Picada asistida
 

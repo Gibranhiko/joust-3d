@@ -177,7 +177,7 @@ function Scene.rider(i,localSlot,id)
     local scale,sit=1,0
     local level,last,posed=nil,0,false
     local missing=false
-    local function update(a,dt,now,list,observer,targeted,offset)
+    local function update(a,dt,now,list,observer,targeted,offset,intro)
         gold.Enabled=a.primed and not a.egg and a.defeat==0
         local target=V(a.x,a.y,a.z)
         if not hero then
@@ -225,7 +225,7 @@ function Scene.rider(i,localSlot,id)
         pos=if hero then target else pos:Lerp(target,blend)
         yaw=yaw or a.yaw
         yaw+=math.atan2(math.sin(a.yaw-yaw),math.cos(a.yaw-yaw))*blend
-        local base=CF(pos)*rot(0,yaw,0)
+        local base=CF(pos)*rot(0,yaw+(if hero then intro*2.66 else 0),0)
         if a.beat~=prevBeat then prevBeat,beatTime=a.beat,now end
         if a.egg~=prevEgg then
             bird.Parent=if a.egg then nil else root

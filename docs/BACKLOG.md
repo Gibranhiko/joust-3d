@@ -309,3 +309,15 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 - TODO RBX-294 · Tras autorización, habilitar móvil y cuatro plazas en una versión de prueba con acceso restringido al grupo. Verificar que una amiga entra y el resto usa [Unirse](https://en.help.roblox.com/hc/en-us/articles/203314220-How-to-follow-or-join-another-player-in-experiences) si está disponible. Confirmar el mismo servidor en dos cuentas antes de invitar al resto. Si Roblox no ofrece esa opción en la vista previa, comprobar ingreso por invitación y detener el piloto si las separa.
 - TODO RBX-295 · Probar con dos y cuatro participantes, incluyendo celular y tablet reales. Reconocerse, correr, volar, pisar, escapar, usar poder y volver al nido. Verificar salida, reemplazo por bot y reingreso sin duplicados. Medir FPS, p95 y memoria durante 10 min de juego. Objetivo 60 FPS y mínimo jugable 30 en el dispositivo más limitado. Registrar modelos y resultados sin identificadores de cuenta.
+
+## Entrada y música local
+
+- DONE RBX-296 · Portada con Jugar, Cómo jugar y Ajustes. Navegación táctil, teclado, ratón y mando.
+- DONE RBX-297 · Vista del nido y transición al vuelo. Entrada segura sin detener a otros jugadores.
+- DONE RBX-298 · Música, efectos, vibración y cámara por sesión. Ajustes durante la partida.
+- DONE RBX-299 · Guía de acciones según el dispositivo.
+- DONE RBX-300 · Identidad de Roblox en portada, nombres, captura y nidos. Reservar alias para bots.
+- DONE RBX-301 · Medir y preparar tres MP3 locales sin modificar originales.
+- DONE RBX-302 · Precarga, niveles, repetición y fundidos de potencia constante.
+- DONE RBX-303 · Detectar amenaza, mantener tensión en huevo, atenuar en derrota y recuperar exploración.
+- DONE RBX-304 · Validar sonido, controles, concurrencia y ritmo de cuadros en Studio.

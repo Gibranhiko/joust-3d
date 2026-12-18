@@ -45,6 +45,7 @@ return function(ui,sim,panel,sound)
         local owner=if a.captorId~=0 then Players:GetPlayerByUserId(a.captorId) else nil
         local name=if owner then owner.DisplayName elseif rival and a.captorId==0 then
             Identity.names[a.captor] else "Un rival"
+        detail.TextScaled=true
         detail.Text=name.." te capturó  ·  Reapareciendo…"
         played,returned=false,false
         bite:Play()

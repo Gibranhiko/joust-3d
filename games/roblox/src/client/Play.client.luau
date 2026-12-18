@@ -71,18 +71,24 @@ local empty,blue=Color3.fromHex("43546C"),Color3.fromHex("68CFFF")
 local detail=panel(power,9,65,219,19,"",12)
 detail.BackgroundTransparency=1
 detail.TextColor3=gold
+local effects=Instance.new("SoundGroup")
+effects.Name="EggboundEffects"
+effects.Volume=1
+effects.Parent=game:GetService("SoundService")
+local menu
 local function sound(file,speed,volume)
     local voice=Instance.new("Sound")
     voice.SoundId="rbxasset://sounds/"..file
     voice.PlaybackSpeed=speed
     voice.Volume=volume
+    voice.SoundGroup=effects
     voice.Parent=ui
     return voice
 end
 local chime=sound("volume_slider.ogg",1.55,.32)
 local warpTone=sound("volume_slider.ogg",1.18,.27)
 local bumpTone=sound("action_jump.mp3",.72,.18)
-local mix=require(script.Parent.Mix)(sound)
+local mix=require(script.Parent.Mix)(sound,Sim)
 local score=panel(ui,-181,12,165,42,"",17)
 score.TextColor3=gold
 -- Studio only. Measure the active play window without opening the profiler.
@@ -306,7 +312,7 @@ local tilt,speedZoom=0,0
 local haptics=game:GetService("HapticService")
 local buzzId=0
 local function buzz(strength)
-    if not pad then return end
+    if not pad or not menu.rumble or menu.open then return end
     local device=User:GetConnectedGamepads()[1]
     local motor=Enum.VibrationMotor.Small
     if not device or not haptics:IsMotorSupported(device,motor) then return end
@@ -362,6 +368,8 @@ end)
 User.TextBoxFocused:Connect(clear)
 gui.MenuOpened:Connect(clear)
 local function press(k)
+    if menu.open then return end
+    if k==key.Tab then menu.settings();return end
     if own and own.defeat>0 then return end
     if down[k] then return end
     down[k]=true
@@ -389,6 +397,7 @@ end
 -- Claim only flight controls, ahead of Roblox's default character actions.
 local function gamepad(_,state,input)
     local result=Enum.ContextActionResult
+    if not menu or menu.open then return result.Pass end
     if not focused or gui.MenuIsOpen or gui.SelectedObject or User:GetFocusedTextBox() then
         clear()
         return result.Pass
@@ -421,7 +430,7 @@ game:GetService("ContextActionService"):BindActionAtPriority("EggboundControls",
 
 
 User.InputBegan:Connect(function(input,processed)
-    if processed then return end
+    if processed or not menu or menu.open or input.KeyCode==key.Tab then return end
     if input.UserInputType==Enum.UserInputType.MouseButton2 then
         drag=true
         lastPointer=User:GetMouseLocation()
@@ -445,7 +454,8 @@ User.InputChanged:Connect(function(input)
 end)
 resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,score,hint,press,release,
     function(v) stick=v end,rotate,
-    function() return focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
+    function() return menu and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
+menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear)
 User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
     clear()
     pad=User.PreferredInput==Enum.PreferredInput.Gamepad
@@ -506,7 +516,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             bumpTone:Play()
             if not a.egg and not Sim.garden(a.x,a.z) then notice("−10 de vuelo",.7) end
         end
-        if own then mix.events(a,own) end
+        if own and not menu.title then mix.events(a,own) end
         if own and a.loot~=own.loot then
             chime.PlaybackSpeed=if a.prize==2 then 2.35 elseif a.bugs~=own.bugs then 1.14 else 1.55
             chime.TimePosition=0;chime:Play()
@@ -538,10 +548,10 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             homePending=true
         end
         Scene.sync(tick,mask,a)
-        Scene.nests(list,a)
+        Scene.nests(list,a,menu.title)
         own=a
         latest=list
-        hud(a,list)
+        if not menu.open then hud(a,list) end
     end
 end)
 local function axis(a,b) return (down[a] and 1 or 0)-(down[b] and 1 or 0) end
@@ -563,7 +573,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local shift=down[key.LeftShift] or down[key.RightShift]
     local diving=false
     local downDive=diveTap or down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun)
-    if not out and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() then
+    if not menu.open and not out and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() then
         move,diving=aim.step(shown or own,latest,move,downDive==true,tap,now)
     end
     diveTap=false
@@ -575,9 +585,11 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         dive=diving,
         run=(touch and own.ground and stick.Magnitude>=.88) or (down[key.ButtonR1] or shift)==true,
     }
-    if out then input={x=0,z=0} end
-    local view,seq,stepped=predict(own,input,dt)
-    mix.update(view,dt,focused and not out and not gui.MenuIsOpen)
+    if out or menu.open then input={x=0,z=0} end
+    local view,seq,stepped=own,0,false
+    if not menu.title then view,seq,stepped=predict(own,input,dt) end
+    local audible=focused and not gui.MenuIsOpen
+    mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
     shown=view
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
         remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building)
@@ -586,6 +598,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         lastSend=now
         tap,use=false,false
     end
+    local intro=if menu.title then 1 elseif menu.launch then 1-math.min(1,(now-menu.launch)/.85) else 0
+    intro=intro*intro*(3-2*intro)
     local pos,heading
     for i,a in latest do
         if not models[i] or models[i].id~=a.id then
@@ -593,7 +607,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
             models[i]=Scene.rider(i,own.i,a.id)
             models[i].id=a.id
         end
-        local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot,offset)
+        local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot,offset,intro)
         if a==own then pos,heading=p,h end
     end
     if out then
@@ -605,14 +619,14 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         ring.Transparency=1
         return
     end
-    local tracking=diving and aim.point and not center and now>manual and not drag and look.Magnitude==0
+    local tracking=menu.auto and diving and aim.point and not center and now>manual and not drag and look.Magnitude==0
     if center then
         local u=math.min(1,(now-center.at)/center.length)
         local blend=u*u*(3-2*u)
         yaw=center.from+center.turn*blend
         pitch=center.pitch+(.38-center.pitch)*blend
         if u>=1 then center=nil;anchoredYaw=nil end
-    elseif now>manual and dir.Y<-.45 and not own.egg then
+    elseif menu.auto and now>manual and dir.Y<-.45 and not own.egg then
         yaw+=math.clamp(angle(heading-yaw)*dt*2.2,-dt*.785,dt*.785)
         pitch+=(.38-pitch)*(1-math.exp(-dt*2.4))
     end
@@ -623,7 +637,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if not focus or (focus-target).Magnitude>14 then focus=target end
     focus=focus:Lerp(target,1-math.exp(-dt*31))
     local steep=if own.egg then .12 elseif view.dive then .37 else math.clamp(height*.012,0,.22)
-    if now<manual then steep=0 end
+    if now<manual or not menu.auto then steep=0 end
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
     local warp=math.max(0,1-(now-arrived)/.35)
@@ -638,9 +652,16 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local dist=if own.egg then 14 else 17+extraDistance
     tilt+=(steep-tilt)*(1-math.exp(-dt*13))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
+    if menu.title or menu.launch then
+        local drift=math.sin(now*.21)*1.65
+        eye=eye:Lerp(pos+V(drift,5.7+.4*math.sin(now*.36),10.8),intro)
+        if intro==0 then menu.launch=nil end
+    end
     Scene.sight(eye,pos,own.egg,dt)
-    camera.CFrame=CF(eye,focus)
-    camera.Focus=CF(focus)
+    local subject=if intro>0 then focus:Lerp(pos+V(-3.75,2.4,0),intro) else focus
+    camera.CFrame=CF(eye,subject)
+    camera.Focus=CF(subject)
+    if menu.open then ring.Transparency=1;return end
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
     ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=green
