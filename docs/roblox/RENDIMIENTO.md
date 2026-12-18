@@ -1,6 +1,16 @@
 # Auditoría de rendimiento de Eggbound · 17 dic 2026
 
-**Resultado actualizado.** El equipo alcanzó 60 FPS en Studio con el juego completo. Mantener el arte. Falta aislar por qué la primera sesión se quedó en 5 FPS.
+## 18 dic · Alimentación y cuatro clientes
+
+Studio 0.751.0.7511598 con RTX 5060 Laptop. Siete tramos de 10 s, descartando los primeros 2 s de cada tramo. Con batería se midieron 5 FPS incluso al ocultar la isla. Tras conectar la corriente y abrir otra sesión en la misma GPU, el jardín dio 56.4 FPS al inicio y 60.0 al volver. La arena dio 60.1 FPS y Flight volvió a 20 entregas/s. La alimentación es una pista, no se aisló el efecto del reinicio de Studio. Conservar el arte y comprobar alimentación y foco al repetir.
+
+FlightState omite campos iguales a los de Sim.new(1,0). Cada paquete contiene las cuatro plazas y la máscara completa de recursos. El cliente reconstruye desde una copia nueva de los valores iniciales. Mantener escalares inicializados y no borrar claves del estado base con nil. El control de Luau verifica igualdad en ambos sentidos. No se requiere historial de paquetes ni cambios de controles, guardado o servicios.
+
+Prueba local con cuatro clientes en el jardín. Se alternaron dos veces 15 s de estado completo y 15 s de estado compacto con el mismo servidor. En la ventana activa, Stats.DataReceiveKbps pasó de 70.57 y 70.64 a 16.29 y 16.11. Es tráfico total recibido en reposo. La ventana activa dio 59.9–60.0 FPS con el formato compacto, las de fondo rondaron 15 FPS y las cuatro recibieron unas 20 entregas/s. En Luau, 108 000 pasos con rotación de plazas devolvieron los mismos valores en 36 000 mensajes. Se enviaron 3 497 751 de 8 784 000 campos de jinete. El número de campos no mide bytes.
+
+Durante 30 min se mantuvieron cuatro clientes locales en una copia instrumentada. Tras el primer minuto, la IA controló las cuatro plazas para generar combate. Aproximadamente 20 entregas/s por cliente. En la primera ventana de 30 s de combate el cliente activo dio 60.0 FPS y 21.0 ms de p95. Hubo cambios de foco y periodos con todas las ventanas a 15 FPS. No se verificaron 60 FPS continuos ni dispositivos físicos.
+
+El servidor mantuvo 60 881 instancias. Stats registró 602, 575 y 585 MB aproximadamente en los minutos 6, 20 y 30. Hubo variaciones en clientes sin crecimiento sostenido. Al cerrar un cliente, su plaza volvió a bot, el servidor bajó a 60 631 instancias y los tres restantes confirmaron tres humanos a unas 20 entregas/s. Falta validar reingreso real y red externa. Una prueba local no descarta fugas en otras condiciones.
 
 ## Repetición local tras el ajuste de predicción
 

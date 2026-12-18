@@ -109,19 +109,20 @@ return function(root,sim,model,part,disc)
                 s.home.Parent=if close then root else nil
                 s.close=close
             end
-            if not s.named then
+            if viewer~=a and not s.named then
                 local owner=Players:GetPlayerByUserId(a.id)
                 if owner then
-                    s.tag.Text=if a==viewer then "Mi nido" else owner.DisplayName
+                    s.tag.Text=owner.DisplayName
                     s.tag.Visible=true
                     s.named=true
                 end
             end
-            if viewer==a and close then
+            if viewer==a and close and (s.score~=a.history+a.points or s.stage~=a.nest) then
+                s.score,s.stage=a.history+a.points,a.nest
                 local goal=sim.threshold[a.nest]
                 s.tag.Text=if not goal then "Mi casita"
                     elseif sim.unlocked(a) then "¡Mejora disponible!"
-                    else "Mi nido  ·  "..(a.history+a.points).."/"..goal
+                    else "Mi nido  ·  "..s.score.."/"..goal
                 s.tag.Visible=true
             end
             s.glow.Enabled=close and viewer==a and sim.unlocked(a)

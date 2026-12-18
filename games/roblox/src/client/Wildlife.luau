@@ -5,6 +5,7 @@ return function(root,sim,part,model,bugs)
     local models,visible,legs={},{},{}
     local wings,stars,parts,alpha={},{},{},{}
     local lastMask,nextCull=nil,0
+    local active={}
     for i,p in items do
         local m=model(nil,p.kind)
         parts[i]={}
@@ -89,10 +90,12 @@ return function(root,sim,part,model,bugs)
     return function(tick,mask,rider)
         if mask~=lastMask or tick>=nextCull then
             nextCull=tick+12
+            table.clear(active)
             for i,m in models do
                 local p=items[i]
                 local d2=(p.x-rider.x)^2+(p.z-rider.z)^2
                 local on=mask:byte(i)==49 and (p.kind=="gem" or d2<(if p.kind=="bug" then 72^2 else 98^2))
+                if on then table.insert(active,i) end
                 if on~=visible[i] then
                     m.Parent=if on then root else nil
                     visible[i]=on
@@ -104,8 +107,8 @@ return function(root,sim,part,model,bugs)
         local eye=workspace.CurrentCamera.CFrame.Position
         local ray=V(rider.x,rider.y+1.9,rider.z)-eye
         local length=math.max(.01,ray:Dot(ray))
-        for i,p in items do
-            if not visible[i] then continue end
+        for _,i in active do
+            local p=items[i]
             -- Preserve full motion at stomping distance. Distant details update at 5 Hz.
             if (p.x-rider.x)^2+(p.z-rider.z)^2>35^2 and (tick//3+i)%4~=0 then continue end
             local m=models[i]

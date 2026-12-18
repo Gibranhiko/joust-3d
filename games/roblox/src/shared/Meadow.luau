@@ -53,12 +53,12 @@ function Meadow:target(a,tick)
     if not seek and (tick+a.i*260)%1080>(if a.i==4 then 320 else 210) then return nil end
     if not self.goals[a.i] or self.untilTick[self.goals[a.i]] or tick%30<6 then
         local best,score=nil,math.huge
+        local home=self.sim.home(a.i)
         for i,p in self.items do
-            local home=self.sim.home(a.i)
+            if self.untilTick[i] or p.kind=="bug" or (not seek and i%8~=a.i) then continue end
             if not self.sim.near(home,p.x,p.z,8) then continue end
             local zone=self.sim.zone(p.x,p.z)
             if zone and zone~=home then continue end
-            if self.untilTick[i] or p.kind=="bug" or (not seek and i%8~=a.i) then continue end
             local d=(p.x-a.x)^2+(p.z-a.z)^2+2*(p.y-a.y)^2
             if d>4 and d<score then best,score=i,d end
         end

@@ -10,6 +10,7 @@ starter:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
 local Scene=require(script.Parent:WaitForChild("Scene"))
 local Sim=require(Storage:WaitForChild("Eggbound"):WaitForChild("Simulation"))
 local remote=Storage:WaitForChild("Flight")
+local _,unpackState=require(Storage.Eggbound:WaitForChild("FlightState")).new(Sim)
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
 local angle=function(n) return math.atan2(math.sin(n),math.cos(n)) end
 local green=Color3.fromHex("6EFFD3")
@@ -444,6 +445,7 @@ User.LastInputTypeChanged:Connect(function(t)
     elseif t.Name:find("Gamepad") then pad=true end
 end)
 remote.OnClientEvent:Connect(function(list,tick,mask)
+    unpackState(list)
     for _,a in list do
         if a.id~=player.UserId then continue end
         if not own then

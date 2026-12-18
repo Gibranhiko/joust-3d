@@ -277,3 +277,35 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 - DONE RBX-270 · Cámara y vibración compatible.
 - DONE RBX-271 · Ajustar uso de poderes de los bots.
 - DONE RBX-272 · Validar replicación y rendimiento local.
+
+## Rendimiento local y red
+
+- DONE RBX-273–275 · Comparar batería y corriente, ritmo de cuadros y entregas de Flight sin cambiar física ni calidad.
+- DONE RBX-276–279 · Recorrer objetos visibles, filtrar objetivos de bots antes de calcular distancias y actualizar el letrero solo si cambia el progreso. Conservar las animaciones y el alcance.
+- DONE RBX-280–282 · Omitir valores iniciales en Flight y comparar ambos formatos con cuatro clientes. Mantener los controles y la frecuencia de envío.
+- DONE RBX-283–286 · Medir memoria durante combate prolongado, salida de cliente y recuperación de plaza. [Resultados y límites](roblox/RENDIMIENTO.md).
+
+## Jugar juntas · celular y tablet
+
+Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma isla desde sus dispositivos, se reconocen y persiguen un huevo sin ayuda. Conservar una partida por servidor, sin cuentas propias, chat adicional, salas ni tiendas.
+
+### A · Viabilidad del grupo
+
+- TODO RBX-287 · Revisar con el titular la [prueba anticipada de Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places#invite-early-testers). Verificar edad, amistad de confianza cuando corresponda, controles familiares y permiso para unirse. Confirmar acceso sin gasto antes de convocar. Sin pedirles datos personales, ampliar privacidad ni dar permisos de edición. Solicitar autorización antes de subir el lugar o invitar.
+
+### B · Dos pulgares
+
+- TODO RBX-288 · Adaptar el HUD a horizontal en teléfono pequeño y tablet 4:3. Respetar recortes y barra de Roblox. Mantener visible el aterrizaje con ambos pulgares en pantalla.
+- TODO RBX-289 · Palanca izquierda con carrera al llegar al borde en tierra. Arrastre en espacio libre para cámara, seguimiento suave al soltar. Un toque de botón nunca gira la vista.
+- TODO RBX-290 · Aletear con cada toque, mantener para vuelo y pulsar para brincar como huevo. Picada al alcance del pulgar derecho. Poder instantáneo cambia a mantener para construir solo en un nido elegible. Al soltar, cancelar o cambiar de aplicación no quedan acciones presionadas.
+- TODO RBX-291 · Adaptar pistas, energía, sonido y disponibilidad de poder al último dispositivo usado. Cambiar de táctil a mando y volver sin activar acciones. Verificar teclado y mando en PC.
+
+### C · Reconocerse
+
+- TODO RBX-292 · Asignar el mismo modelo, color y símbolo por plaza en todas las pantallas durante la partida. Conservar el símbolo en huevo y nido. Distinguir al personaje propio con una marca local y a los bots sin depender del color.
+- TODO RBX-293 · Mostrar el nombre visible de Roblox cerca de cada amiga, con distancia y oclusión. Evitar cubrir la trayectoria. Dos nombres iguales se distinguen por símbolo. Limpiar etiquetas al salir y reutilizar la plaza con un bot.
+
+### D · Prueba cerrada con permiso
+
+- TODO RBX-294 · Tras autorización, habilitar móvil y cuatro plazas en una versión de prueba con acceso restringido al grupo. Verificar que una amiga entra y el resto usa [Unirse](https://en.help.roblox.com/hc/en-us/articles/203314220-How-to-follow-or-join-another-player-in-experiences) si está disponible. Confirmar el mismo servidor en dos cuentas antes de invitar al resto. Si Roblox no ofrece esa opción en la vista previa, comprobar ingreso por invitación y detener el piloto si las separa.
+- TODO RBX-295 · Probar con dos y cuatro participantes, incluyendo celular y tablet reales. Reconocerse, correr, volar, pisar, escapar, usar poder y volver al nido. Verificar salida, reemplazo por bot y reingreso sin duplicados. Medir FPS, p95 y memoria durante 10 min de juego. Objetivo 60 FPS y mínimo jugable 30 en el dispositivo más limitado. Registrar modelos y resultados sin identificadores de cuenta.

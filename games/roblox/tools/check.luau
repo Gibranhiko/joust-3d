@@ -50,7 +50,18 @@ local f=Sim.new(1,1)
 for i=1,180 do controls[1].hold=true;Sim.step({f},controls,i) end
 assert(f.y>12 and f.energy<100)
 local list={Sim.new(1),Sim.new(2),Sim.new(3),Sim.new(4)}
-for i=1,7200 do Sim.step(list,{},i,nil,drive) end
+do
+    local pack,decode=require("../src/shared/FlightState").new(Sim)
+    for i=1,7200 do
+        Sim.step(list,{},i,nil,drive)
+        if i%3~=0 then continue end
+        local copy=decode(pack(list))
+        for slot,rider in list do
+            for k,v in rider do assert(copy[slot][k]==v,k) end
+            for k,v in copy[slot] do assert(rider[k]==v,k) end
+        end
+    end
+end
 local count=0
 for _,r in list do
     assert(r.y>=0 and r.y<200 and r.energy>=0 and r.energy<=100)

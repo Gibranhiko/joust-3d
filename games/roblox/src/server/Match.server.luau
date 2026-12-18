@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Sim = require(ReplicatedStorage.Eggbound.Simulation)
+local pack=require(ReplicatedStorage.Eggbound.FlightState).new(Sim)
 local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
 Players.CharacterAutoLoads = false
@@ -87,11 +88,11 @@ RunService.Heartbeat:Connect(function(dt)
         Sim.step(actors,controls,tick,world,bot)
         if tick%3==0 then send=true end
     end
-    if send then
+    if send and next(controls) then
         for _,a in actors do
             local input=controls[a.id]
             if input and input.seq then a.ack=input.seq end
         end
-        remote:FireAllClients(actors,tick,world.mask)
+        remote:FireAllClients(pack(actors),tick,world.mask)
     end
 end)
