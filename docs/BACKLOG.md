@@ -183,3 +183,69 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 - DONE RBX-208 · Detectar falta de avance y probar un desvío lateral.
 - DONE RBX-209 · Variar patrullas, recoger recursos cercanos y anticipar brincos.
 - DONE RBX-210 · Validar límites, persecución, replicación y FPS en Studio.
+
+## Pulido de jugabilidad y sonido
+
+### A · Movimiento y controles
+
+- ACTIVE RBX-211 · Parámetros compartidos y medición base.
+- ACTIVE RBX-212 · Carrera y aceleración en tierra.
+- ACTIVE RBX-213 · Giros y frenado en vuelo.
+- ACTIVE RBX-214 · Gravedad y velocidad terminal.
+- ACTIVE RBX-215 · Ventana de aleteo y pulsaciones rápidas.
+- ACTIVE RBX-216 · Inicio y cancelación de picada.
+- ACTIVE RBX-217 · Entradas de teclado, palancas y gatillos.
+- ACTIVE RBX-218 · Mira, cámara y predicción.
+
+### B · Colisiones
+
+- ACTIVE RBX-219 · Bordes, techos y plataformas.
+- ACTIVE RBX-220 · Rebote según velocidad y ángulo.
+- ACTIVE RBX-221 · Separación sin perder dirección.
+- ACTIVE RBX-222 · Pisotón y choques rápidos.
+- ACTIVE RBX-223 · Aterrizaje proporcional.
+- ACTIVE RBX-224 · Velocidad de cámara y vibración.
+
+### C · Poderes
+
+- ACTIVE RBX-225 · Reglas de impacto y protección.
+- ACTIVE RBX-226 · Dash ofensivo y captura en carrera.
+- ACTIVE RBX-227 · Tornado desestabiliza.
+- ACTIVE RBX-228 · Meteorito con onda.
+- ACTIVE RBX-229 · Viento defensivo.
+- ACTIVE RBX-230 · Balance dorado y consumo.
+- ACTIVE RBX-231 · IA y contrajuego.
+
+### D · Recompensas
+
+- ACTIVE RBX-232 · Jerarquía de efectos.
+- ACTIVE RBX-233 · Impacto de derribo.
+- ACTIVE RBX-234 · Guía de persecución y captura.
+- ACTIVE RBX-235 · Celebración de poder robado.
+- ACTIVE RBX-236 · Transferencia al HUD.
+- ACTIVE RBX-237 · Recompensas distinguibles.
+- ACTIVE RBX-238 · Prioridad de mensajes.
+
+### E · Sonido
+
+- ACTIVE RBX-239 · Preparar Floating Feathers.
+- ACTIVE RBX-240 · Mezcla musical dinámica.
+- ACTIVE RBX-241 · Vuelo, pisadas, caída y aterrizaje.
+- ACTIVE RBX-242 · Identidad sonora de poderes.
+- ACTIVE RBX-243 · Choques y cascarón.
+- ACTIVE RBX-244 · Recompensas y progresión.
+- ACTIVE RBX-245 · Ambiente y volumen.
+
+### F · Objetivos
+
+- ACTIVE RBX-246 · Primer recorrido.
+- ACTIVE RBX-247 · Pistas del poder equipado.
+- ACTIVE RBX-248 · Puntos, puesto y siguiente nido.
+- ACTIVE RBX-249 · Retirar pistas aprendidas.
+
+### G · Validación
+
+- ACTIVE RBX-250 · Tiempos de respuesta.
+- ACTIVE RBX-251 · Rendimiento y estabilidad.
+- ACTIVE RBX-252 · Replicación y combates.
+- ACTIVE RBX-253 · Balance y documentación.
