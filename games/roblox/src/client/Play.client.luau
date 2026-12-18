@@ -151,8 +151,56 @@ for id,rows in shapes do
         end
     end
 end
+local rewardIcon,wonAt
+local eggTip=panel(ui,0,0,134,24,"",13)
+eggTip.AnchorPoint=Vector2.new(.5,1)
+eggTip.Visible=false
+local function rewardFrame(now)
+    if not rewardIcon then return end
+    local t=math.clamp((now-wonAt-.2)/.55,0,1)
+    local u=t*t*(3-2*t)
+    local target=icons[rewardIcon.id]
+    local start=ui.AbsoluteSize*Vector2.new(.5,.38)
+    local finish=target.AbsolutePosition-ui.AbsolutePosition+target.AbsoluteSize*.5
+    local p=start:Lerp(finish,u)
+    rewardIcon.view.Position=UDim2.fromOffset(p.X,p.Y-42*math.sin(t*math.pi))
+    rewardIcon.scale.Scale=1+2.3*(1-u)
+    rewardIcon.view.Rotation=20*math.sin(t*math.pi)
+    if t>=1 then rewardIcon.view:Destroy();rewardIcon=nil end
+end
+local function transfer(id,now)
+    if rewardIcon then rewardIcon.view:Destroy() end
+    local view=icons[id]:Clone()
+    view.AnchorPoint=Vector2.new(.5,.5)
+    view.Visible=true
+    view.ZIndex=6
+    view.Parent=ui
+    rewardIcon={view=view,id=id,scale=Instance.new("UIScale",view)}
+    wonAt=now
+end
+local function trackEgg(a,list,camera)
+    eggTip.Visible=false
+    if a.egg or a.defeat>0 then return end
+    local closest,dist=nil,35^2
+    for _,b in list do
+        if not b.egg or b.age>=5 or not Sim.opponents(a,b) then continue end
+        local d=(a.x-b.x)^2+(a.z-b.z)^2
+        if d<dist then closest,dist=b,d end
+    end
+    if not closest then return end
+    local p,seen=camera:WorldToScreenPoint(V(closest.x,closest.y+3.6,closest.z))
+    if not seen or p.Y<96 then return end
+    eggTip.Visible=true
+    eggTip.Position=UDim2.fromOffset(p.X,p.Y)
+    local ready=closest.age>=1.5
+    eggTip.TextColor3=if ready then gold else blue
+    eggTip.Text=if ready then string.format("¡Atrápalo!  %.1f",5-closest.age) else "Síguelo…"
+end
+local priority,homePending=0,false
 local msg,untilTime="",0
-local function notice(text,seconds)
+local function notice(text,seconds,weight)
+    if os.clock()<untilTime and priority>(weight or 0) then return end
+    priority=weight or 0
     msg,untilTime=text,os.clock()+seconds
 end
 local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
@@ -179,6 +227,10 @@ local function hud(a,list)
         elseif a.power==2 and a.ground then "Despega para usar Meteorito"
         elseif a.primed then "Siguiente uso potenciado"
         else ({[0]="Salto diagonal","Sube de golpe","Cae con fuerza","Impulso hacia delante"})[a.power]
+    if homePending and not a.egg and os.clock()>=untilTime then
+        homePending=false
+        if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
+    end
     local busy=os.clock()<untilTime
     local tip=guide(a,pad,busy,looked)
     if Sim.atHome(a) then
@@ -197,7 +249,7 @@ local function hud(a,list)
     else
         hint.Visible=tip~=nil or os.clock()<untilTime
         hint.Text=tip or msg
-        hint.TextColor3=green
+        hint.TextColor3=if busy and priority==3 then gold else green
     end
 end
 Scene.build()
@@ -388,10 +440,12 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
-        elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,diveTap=false,false,false;aim.clear() end
+        elseif a.egg~=own.egg then tap,use,diveTap=false,false,false;aim.clear() end
         synced=os.clock()
         if a.defeat>0 and (not own or own.defeat==0) then
             clear()
+            eggTip.Visible=false
+            if rewardIcon then rewardIcon.view:Destroy();rewardIcon=nil end
             untilTime,center,extraDistance=0,nil,0
             defeat.start(a,list,yaw,pitch)
         elseif own and own.defeat>0 and a.defeat==0 then
@@ -437,14 +491,16 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if own and (a.hit>own.hit or a.kills>own.kills or a.reward>own.reward) then
             buzz(if a.reward>own.reward then .85 else .55)
             impact=synced
-            impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3 else 2
+            impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3.4 else 5.5
             if a.reward>own.reward then
                 chime.PlaybackSpeed=1.85
                 chime:Play()
             else stomp:Play() end
         end
-        if own and a.reward>own.reward then notice("¡Poder robado!  "..(names[a.power] or ""),1.6)
-        elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)
+        if own and a.reward>own.reward then
+            transfer(a.power,synced)
+            notice("¡"..names[a.power].." robado!   +5 pts"..(if a.mana>own.mana then "   +1 uso" else ""),1.65,3)
+        elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4,2)
         elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3) end
         if own and a.nest>own.nest and own.building>0 then
             notice(if a.nest==3 then "¡Tu casita está lista!" else "¡Nido mejorado!",1.8)
@@ -455,7 +511,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
                 end)
             end
         elseif own and a.history+a.points>=100 and Sim.unlocked(a) and not Sim.unlocked(own) then
-            notice("¡Puedes mejorar tu nido en el jardín!",2)
+            homePending=true
         end
         Scene.sync(tick,mask,a)
         Scene.nests(list,a)
@@ -561,5 +617,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
     ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=green
+    rewardFrame(now)
+    trackEgg(own,latest,camera)
     aim.draw(pos)
 end)

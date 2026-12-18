@@ -218,13 +218,13 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### D · Recompensas
 
-- ACTIVE RBX-232 · Jerarquía de efectos.
-- ACTIVE RBX-233 · Impacto de derribo.
-- ACTIVE RBX-234 · Guía de persecución y captura.
-- ACTIVE RBX-235 · Celebración de poder robado.
-- ACTIVE RBX-236 · Transferencia al HUD.
-- ACTIVE RBX-237 · Recompensas distinguibles.
-- ACTIVE RBX-238 · Prioridad de mensajes.
+- DONE RBX-232 · Jerarquía de efectos.
+- DONE RBX-233 · Impacto de derribo.
+- DONE RBX-234 · Guía de persecución y captura.
+- DONE RBX-235 · Celebración de poder robado.
+- DONE RBX-236 · Transferencia al HUD.
+- DONE RBX-237 · Recompensas distinguibles.
+- DONE RBX-238 · Prioridad de mensajes.
 
 ### E · Sonido
 

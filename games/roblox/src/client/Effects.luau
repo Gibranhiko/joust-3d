@@ -114,7 +114,7 @@ function Effects.new(root,part)
         if reduced~=middle then sleep();reduced=middle end
         local power=a.power
         local tint=colors[power] or hex("72FFC9")
-        if loot and loot~=a.loot then burst(if a.prize==2 then colors[3] else hex("50DFFF"),16) end
+        if loot and loot~=a.loot then burst(if a.prize==2 then colors[3] else hex("50DFFF"),if a.prize==2 then 21 else 8) end
         loot=a.loot
         local level=if not a.egg and a.primed then 1 else 0
         if stage~=level or prev~=power then
@@ -147,12 +147,12 @@ function Effects.new(root,part)
         end
         if egg~=nil and egg~=a.egg then
             if a.egg then impact(base,now,white) end
-            cloud:Emit(if a.egg then 14 else 6)
+            cloud:Emit(if a.egg then 18 else 6)
             feather:Emit(12)
             burst(if not a.egg and a.escaped~=escapes then colors[3] else white,14)
         end
         if reward and a.reward~=reward then
-            burst(colors[3],24)
+            burst(tint,28)
             feather:Emit(6)
         end
         if not reduced and beat and beat~=a.beat and not a.egg then feather:Emit(4) end

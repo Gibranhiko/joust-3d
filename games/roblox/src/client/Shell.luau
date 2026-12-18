@@ -169,7 +169,7 @@ function Shell.new(root,model,part,sim)
         return .22+.78*grow*(2-grow)+.09*math.sin(t*math.pi),.45*math.sin(t*math.pi)
     end
     local function swallow(a,pos,elapsed,list,now)
-        local u=math.clamp((elapsed-.15)/.5,0,1)
+        local u=math.clamp((elapsed-.075)/.32,0,1)
         local rival=list[a.captor]
         local mouth=pos+V(0,2,0)
         if rival and rival.id==a.captorId then
