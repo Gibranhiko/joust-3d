@@ -10,7 +10,7 @@ return function(sim,bugs,aim)
         if now-shown[id]<6 then return text end
         return nil
     end
-    return function(a,pad,busy,looked,action)
+    return function(a,pad,busy,looked,action,touch)
         local now=os.clock()
         if lastPower~=a.power then
             lastPower,explain=a.power,now+6
@@ -33,8 +33,8 @@ return function(sim,bugs,aim)
         if a.casts>0 then learned.power=true end
         if busy or a.egg then return nil end
         if a.reward>0 and now<explain and not demos[a.power] then
-            if a.power==2 and a.ground then return if pad then "A para despegar  ·  X para caer" else "Espacio para despegar  ·  F para caer" end
-            return (if pad then "X" else "F").."  ·  "..action
+            if a.power==2 and a.ground then return if touch then "Despega y toca Poder para caer" elseif pad then "A para despegar  ·  X para caer" else "Espacio para despegar  ·  F para caer" end
+            return (if touch then "Poder" elseif pad then "X" else "F").."  ·  "..action
         end
         if now<untilTime then return arrival end
         if a.history+a.points<100 and learned.move and not zone and a.z>125 and a.points<5 then
@@ -42,8 +42,8 @@ return function(sim,bugs,aim)
             if goal then return goal end
         elseif a.points>=5 or a.history>0 then learned.nest=true end
         if not zone and a.z>126 then
-            if not learned.move then return tip("move",if pad then "Palanca izquierda  ·  Explora" else "WASD  ·  Explora",now) end
-            if a.ground and not learned.run then return tip("run",if pad then "Mantén RB para correr" else "Mantén Shift para correr",now) end
+            if not learned.move then return tip("move",if touch then "Mueve la palanca para explorar" elseif pad then "Palanca izquierda  ·  Explora" else "WASD  ·  Explora",now) end
+            if a.ground and not learned.run then return tip("run",if touch then "Lleva la palanca al borde para correr" elseif pad then "Mantén RB para correr" else "Mantén Shift para correr",now) end
         end
         local near=false
         if not zone then
@@ -57,24 +57,24 @@ return function(sim,bugs,aim)
         elseif a.bugs>0 then learned.bug=true end
         if near or zone then
             if aim.point and not a.ground and not learned.dive then
-                return tip("dive",if pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
+                return tip("dive",if touch then "Toca Picada para caer sobre la mira" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
             end
         end
         if not learned.flap and a.z<130 then
-            return tip("flap",if pad then "A  ·  Aletea para despegar" else "Espacio  ·  Aletea para despegar",now)
+            return tip("flap",if touch then "Toca Aletear para despegar" elseif pad then "A  ·  Aletea para despegar" else "Espacio  ·  Aletea para despegar",now)
         end
         if not zone and a.z<111 and a.z>36 and a.y<5 and math.abs(a.x)<24 then
-            local text=tip("climb",if pad then "Pulsa A varias veces para subir" else "Pulsa Espacio varias veces para subir",now)
+            local text=tip("climb",if touch then "Toca Aletear varias veces para subir" elseif pad then "Pulsa A varias veces para subir" else "Pulsa Espacio varias veces para subir",now)
             if text then return text end
         elseif a.y>6 then learned.climb=true end
         if not zone and not looked and a.z<108 and a.z>30 and a.ground then
-            local text=tip("camera",if pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
+            local text=tip("camera",if touch then "Arrastra para girar la cámara" elseif pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
             if text then return text end
         end
-        if a.primed then return tip("gold",if pad then "X  ·  Poder dorado listo" else "F  ·  Poder dorado listo",now) end
+        if a.primed then return tip("gold",if touch then "Poder dorado listo" elseif pad then "X  ·  Poder dorado listo" else "F  ·  Poder dorado listo",now) end
         if a.bugs>0 or a.reward>0 or zone then
             if not learned.power then
-                return tip("power",if pad then "X  ·  Usa tu poder" else "F  ·  Usa tu poder",now)
+                return tip("power",if touch then "Toca Poder para usarlo" elseif pad then "X  ·  Usa tu poder" else "F  ·  Usa tu poder",now)
             end
         end
         return nil

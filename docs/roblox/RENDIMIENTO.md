@@ -1,5 +1,9 @@
 # Auditoría de rendimiento de Eggbound · 17 dic 2026
 
+## 18 dic · Interfaz táctil e identidad
+
+Simulador de Studio en PC con sondas temporales en intervalos de 10 s. El perfil iPhone XR dio 60.0 FPS en jardín y arena con p95 de 18.7–19.3 ms. Tras ajustar el anclaje de las etiquetas, el perfil iPad Pro 4:3 con tres rivales cercanos dio 59.6 y 60.0 FPS con p95 de 18.6 y 18.7 ms. En PC se midieron 60.0 FPS y 19.0 ms. Las primeras ventanas con carga dieron 43–44 FPS. Se comprobó movimiento, cámara, aleteo, poder, cambio de volumen, interfaz de huevo y teclado. El último ajuste de colores y la captura directa del centro de la palanca se validaron por compilación. Pendientes multitáctil físico, cambio con mando, nombres entre cuentas y rendimiento móvil real.
+
 ## 18 dic · Alimentación y cuatro clientes
 
 Studio 0.751.0.7511598 con RTX 5060 Laptop. Siete tramos de 10 s, descartando los primeros 2 s de cada tramo. Con batería se midieron 5 FPS incluso al ocultar la isla. Tras conectar la corriente y abrir otra sesión en la misma GPU, el jardín dio 56.4 FPS al inicio y 60.0 al volver. La arena dio 60.1 FPS y Flight volvió a 20 entregas/s. La alimentación es una pista, no se aisló el efecto del reinicio de Studio. Conservar el arte y comprobar alimentación y foco al repetir.

@@ -1,5 +1,13 @@
 # Eggbound · Primer lugar local
 
+## Prueba familiar · RBX-287 a 293
+
+La ruta prevista es [Invite early testers](https://create.roblox.com/docs/production/publishing/publish-games-and-places#invite-early-testers) en Studio. Puede haber diez invitaciones y solo cuatro plazas simultáneas en este juego. Para un creador de 18 años o más, una cuenta menor de 16 requiere amistad de confianza y por debajo de 9 también requiere aprobación parental. Aplican las restricciones familiares de contenido. Revisar la elegibilidad con el titular y comprobar que el acceso de prueba no tenga coste antes de invitar. No se ha publicado ni comprobado la elegibilidad de cuentas concretas. Validar que entren al mismo servidor en RBX-294.
+
+Touch.luau usa el área segura de la interfaz en horizontal. Arrastrar la palanca para andar, llevarla al borde para correr y deslizar fuera de controles para girar. Aletear permite pulsaciones y vuelo sostenido. En huevo solo queda Brincar y se requieren pulsaciones sucesivas. Picada usa la ayuda de descenso. Poder pasa a Nido al poder construir. La nota musical cambia el volumen. Play conserva la misma predicción y los mismos mensajes de entrada para los tres dispositivos.
+
+Identity.luau asigna por plaza ★ Alba, ♥ Brasa, ◆ Chispa y ▲ Brisa. La identidad dura esa ocupación de plaza. El indicador propio aparece en el marcador. Las demás etiquetas muestran nombre visible o bot, se ocultan por geometría o a más de 52 studs y siguen al huevo. Se destruyen con la sombra de la plaza. No se guardan nombres ni se crean servicios de grupo.
+
 ## Flujo
 
 Desde games/roblox, Rojo 7.8.0 genera Eggbound.rbxlx con [el proyecto](../../games/roblox/default.project.json). Para desarrollar en vivo, inicia `rojo serve` y conecta el plugin desde Studio en un lugar de pruebas. Reinicia Studio si ya estaba abierto al instalar el plugin. El archivo generado abre sin el plugin. Los scripts de este repo son la fuente de los cambios.

@@ -154,7 +154,8 @@ function Scene.sight(eye,pos,egg,dt)
     end
 end
 
-function Scene.rider(i,localSlot)
+local Identity=require(script.Parent:WaitForChild("Identity"))
+function Scene.rider(i,localSlot,id)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
     local gold=Instance.new("Highlight")
@@ -163,11 +164,12 @@ function Scene.rider(i,localSlot)
     gold.FillColor=gold.OutlineColor
     gold.FillTransparency,gold.OutlineTransparency=.83,.05
     gold.Enabled,gold.Parent=false,bird
-    local groups=RiderMesh.create(1+(i-localSlot)%4,bird,model,part)
+    local groups=RiderMesh.create(i,bird,model,part)
     local shell=Shell.new(root,model,part,Sim)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
     shadow.Transparency=.55
     shadow.CastShadow=false
+    local tag=if hero then nil else Identity.tag(shadow,i,id)
     local fx=Effects.new(root,part,Sim)
     local downward,compression=0,0
     local prevEgg,prevBeat,beatTime=nil,0,-1
@@ -204,6 +206,7 @@ function Scene.rider(i,localSlot)
                 fx.sleep()
                 bird.Parent=nil
                 shadow.Transparency=1
+                if tag then tag(a,target,now) end
                 prevEgg,pos,yaw=nil,nil,nil
                 missing=true
             end
@@ -232,6 +235,7 @@ function Scene.rider(i,localSlot)
         escapes=a.escaped
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
         shadow.Position=V(pos.X,y+.14,pos.Z)
+        if tag then tag(a,pos,now) end
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
         compression*=math.exp(-dt*17)
         if level==0 and not a.egg and a.ground and downward>10 and a.lockout==0 then

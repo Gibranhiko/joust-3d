@@ -1,13 +1,13 @@
 -- One persistent model per occupied human slot. Only the added layer animates.
 local Players=game:GetService("Players")
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
-local colors={"FF5250","22B6A7","9766ED","FF982F"}
+local Identity=require(script.Parent.Identity)
 return function(root,sim,model,part,disc)
     local slots={}
     local function create(a)
         local n=sim.nests[a.i]
         local home=model(root,"Nido "..a.i)
-        local color=colors[a.i]
+        local color=Identity.colors[a.i]
         local function box(parent,x,y,z,w,h,d,tint,angle,roll)
             return part(parent,"Block",V(w,h,d),C(n.x+x,y,n.z+z)*R(0,angle or 0,roll or 0),tint)
         end
@@ -112,7 +112,7 @@ return function(root,sim,model,part,disc)
             if viewer~=a and not s.named then
                 local owner=Players:GetPlayerByUserId(a.id)
                 if owner then
-                    s.tag.Text=owner.DisplayName
+                    s.tag.Text=Identity.marks[i].."  "..owner.DisplayName
                     s.tag.Visible=true
                     s.named=true
                 end
@@ -120,9 +120,9 @@ return function(root,sim,model,part,disc)
             if viewer==a and close and (s.score~=a.history+a.points or s.stage~=a.nest) then
                 s.score,s.stage=a.history+a.points,a.nest
                 local goal=sim.threshold[a.nest]
-                s.tag.Text=if not goal then "Mi casita"
+                s.tag.Text=Identity.marks[i].."  "..(if not goal then "Mi casita"
                     elseif sim.unlocked(a) then "¡Mejora disponible!"
-                    else "Mi nido  ·  "..s.score.."/"..goal
+                    else "Mi nido  ·  "..s.score.."/"..goal)
                 s.tag.Visible=true
             end
             s.glow.Enabled=close and viewer==a and sim.unlocked(a)

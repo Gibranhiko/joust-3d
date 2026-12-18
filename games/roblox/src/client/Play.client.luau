@@ -193,7 +193,7 @@ local function trackEgg(a,list,camera)
     local p,seen=camera:WorldToScreenPoint(V(closest.x,closest.y+3.6,closest.z))
     if not seen or p.Y<96 then return end
     eggTip.Visible=true
-    eggTip.Position=UDim2.fromOffset(p.X,p.Y)
+    eggTip.Position=UDim2.fromOffset(p.X,p.Y-18)
     local ready=closest.age>=1.5
     eggTip.TextColor3=if ready then gold else blue
     eggTip.Text=if ready then string.format("¡Atrápalo!  %.1f",5-closest.age) else "Síguelo…"
@@ -206,17 +206,21 @@ local function notice(text,seconds,weight)
     msg,untilTime=text,os.clock()+seconds
 end
 local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
+local touch=User.PreferredInput==Enum.PreferredInput.Touch
+local Identity=require(script.Parent.Identity)
+local resetTouch,updateTouch
 local guide,looked
 local buildKey,sentBuild=nil,false
 local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
     local goal=Sim.threshold[a.nest]
-    score.Text=string.format("#%d    •    %d pts",rank,a.points)
+    score.Text=string.format("%s  Tú  #%d  ·  %d pts",Identity.marks[a.i],rank,a.points)
+    updateTouch(a,touch,Sim.canBuild(a),a.mana<Sim.cost)
     if goal and Sim.garden(a.x,a.z) then
         score.TextSize=13
         score.Text..="\nNido  "..math.min(goal,a.history+a.points).."/"..goal
-    else score.TextSize=17 end
+    else score.TextSize=15 end
     power.Visible=not a.egg and a.defeat==0
     score.Visible=a.defeat==0
     if a.defeat>0 then hint.Visible=false;return end
@@ -226,7 +230,7 @@ local function hud(a,list)
     for i,segment in segments do
         segment.BackgroundColor3=if i>n then empty elseif a.primed then gold else blue
     end
-    local button=if pad then "X" else "F"
+    local button=if touch then (if Sim.canBuild(a) then "Nido" else "Poder") elseif pad then "X" else "F"
     for id,icon in icons do icon.Visible=id==a.power end
     title.Text=names[a.power].."   ·   "..button
     title.TextColor3=if a.primed then gold else tones[a.power]
@@ -239,7 +243,7 @@ local function hud(a,list)
         if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
     end
     local busy=os.clock()<untilTime
-    local tip=guide(a,pad,busy,looked,actions[a.power])
+    local tip=guide(a,pad,busy,looked,actions[a.power],touch)
     if Sim.atHome(a) then
         if Sim.canBuild(a) and (a.building>0 or not busy) then
             local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
@@ -250,7 +254,7 @@ local function hud(a,list)
         end
     end
     if a.egg then
-        hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",pad and "Palanca + A" or "WASD + Espacio",math.max(0,5-a.age))
+        hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",if touch then "Mueve y pulsa Brincar" elseif pad then "Palanca + A" else "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
         hint.Visible=true
     else
@@ -336,6 +340,7 @@ local function rotate(dx,dy)
     manual=os.clock()+1.5
 end
 local function clear()
+    if resetTouch then resetTouch() end
     aim.clear()
     buildKey=nil
     diveTap=false
@@ -350,11 +355,9 @@ User.WindowFocusReleased:Connect(function() focused=false;clear() end)
 User.WindowFocused:Connect(function() focused=true end)
 User.GamepadDisconnected:Connect(function()
     clear()
-    pad=#User:GetConnectedGamepads()>0
 end)
 User.GamepadConnected:Connect(function()
-    pad=true
-    notice("Mando conectado  ·  A o RT para aletear",3)
+    notice("Mando conectado",2)
 end)
 User.TextBoxFocused:Connect(clear)
 gui.MenuOpened:Connect(clear)
@@ -440,9 +443,13 @@ User.InputChanged:Connect(function(input)
         rotate(-delta.X*.004,delta.Y*.004)
     end
 end)
-User.LastInputTypeChanged:Connect(function(t)
-    if t==Enum.UserInputType.Keyboard then pad=false
-    elseif t.Name:find("Gamepad") then pad=true end
+resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,score,hint,press,release,
+    function(v) stick=v end,rotate,
+    function() return focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
+User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+    clear()
+    pad=User.PreferredInput==Enum.PreferredInput.Gamepad
+    touch=User.PreferredInput==Enum.PreferredInput.Touch
 end)
 remote.OnClientEvent:Connect(function(list,tick,mask)
     unpackState(list)
@@ -566,7 +573,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         x=move.X,z=move.Z,tap=tap,use=use,
         hold=not own.egg and (down[key.Space] or down[key.ButtonA] or down[key.ButtonR2])==true,
         dive=diving,
-        run=(down[key.ButtonR1] or shift)==true,
+        run=(touch and own.ground and stick.Magnitude>=.88) or (down[key.ButtonR1] or shift)==true,
     }
     if out then input={x=0,z=0} end
     local view,seq,stepped=predict(own,input,dt)
@@ -583,7 +590,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     for i,a in latest do
         if not models[i] or models[i].id~=a.id then
             if models[i] then models[i].destroy() end
-            models[i]=Scene.rider(i,own.i)
+            models[i]=Scene.rider(i,own.i,a.id)
             models[i].id=a.id
         end
         local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot,offset)

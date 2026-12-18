@@ -291,19 +291,19 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ### A · Viabilidad del grupo
 
-- TODO RBX-287 · Revisar con el titular la [prueba anticipada de Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places#invite-early-testers). Verificar edad, amistad de confianza cuando corresponda, controles familiares y permiso para unirse. Confirmar acceso sin gasto antes de convocar. Sin pedirles datos personales, ampliar privacidad ni dar permisos de edición. Solicitar autorización antes de subir el lugar o invitar.
+- ACTIVE RBX-287 · Reglas documentadas en MVP.md. Falta verificar con el titular la [prueba anticipada de Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places#invite-early-testers). Verificar edad, amistad de confianza cuando corresponda, controles familiares y permiso para unirse. Confirmar acceso sin gasto antes de convocar. Sin pedirles datos personales, ampliar privacidad ni dar permisos de edición. Solicitar autorización antes de subir el lugar o invitar.
 
 ### B · Dos pulgares
 
-- TODO RBX-288 · Adaptar el HUD a horizontal en teléfono pequeño y tablet 4:3. Respetar recortes y barra de Roblox. Mantener visible el aterrizaje con ambos pulgares en pantalla.
-- TODO RBX-289 · Palanca izquierda con carrera al llegar al borde en tierra. Arrastre en espacio libre para cámara, seguimiento suave al soltar. Un toque de botón nunca gira la vista.
-- TODO RBX-290 · Aletear con cada toque, mantener para vuelo y pulsar para brincar como huevo. Picada al alcance del pulgar derecho. Poder instantáneo cambia a mantener para construir solo en un nido elegible. Al soltar, cancelar o cambiar de aplicación no quedan acciones presionadas.
-- TODO RBX-291 · Adaptar pistas, energía, sonido y disponibilidad de poder al último dispositivo usado. Cambiar de táctil a mando y volver sin activar acciones. Verificar teclado y mando en PC.
+- IMPL RBX-288 · Adaptar el HUD a horizontal en teléfono pequeño y tablet 4:3. Respetar recortes y barra de Roblox. Mantener visible el aterrizaje con ambos pulgares en pantalla.
+- IMPL RBX-289 · Palanca izquierda con carrera al llegar al borde en tierra. Arrastre en espacio libre para cámara, seguimiento suave al soltar. Un toque de botón nunca gira la vista.
+- IMPL RBX-290 · Aletear con cada toque, mantener para vuelo y pulsar para brincar como huevo. Picada al alcance del pulgar derecho. Poder instantáneo cambia a mantener para construir solo en un nido elegible. Al soltar, cancelar o cambiar de aplicación no quedan acciones presionadas.
+- IMPL RBX-291 · Adaptar pistas, energía, sonido y disponibilidad de poder al último dispositivo usado. Cambiar de táctil a mando y volver sin activar acciones. Verificar teclado y mando en PC.
 
 ### C · Reconocerse
 
-- TODO RBX-292 · Asignar el mismo modelo, color y símbolo por plaza en todas las pantallas durante la partida. Conservar el símbolo en huevo y nido. Distinguir al personaje propio con una marca local y a los bots sin depender del color.
-- TODO RBX-293 · Mostrar el nombre visible de Roblox cerca de cada amiga, con distancia y oclusión. Evitar cubrir la trayectoria. Dos nombres iguales se distinguen por símbolo. Limpiar etiquetas al salir y reutilizar la plaza con un bot.
+- IMPL RBX-292 · Asignar el mismo modelo, color y símbolo por plaza en todas las pantallas durante la partida. Conservar el símbolo en huevo y nido. Distinguir al personaje propio con una marca local y a los bots sin depender del color.
+- IMPL RBX-293 · Mostrar el nombre visible de Roblox cerca de cada amiga, con distancia y oclusión. Evitar cubrir la trayectoria. Dos nombres iguales se distinguen por símbolo. Limpiar etiquetas al salir y reutilizar la plaza con un bot.
 
 ### D · Prueba cerrada con permiso
 

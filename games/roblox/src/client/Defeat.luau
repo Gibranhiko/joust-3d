@@ -1,5 +1,6 @@
 -- Only the captured player's camera and interface pause. The server owns the clock.
 local Players=game:GetService("Players")
+local Identity=require(script.Parent.Identity)
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
 local function smooth(u)
     u=math.clamp(u,0,1)
@@ -43,7 +44,7 @@ return function(ui,sim,panel,sound)
         local rival=list[a.captor]
         local owner=if a.captorId~=0 then Players:GetPlayerByUserId(a.captorId) else nil
         local name=if owner then owner.DisplayName elseif rival and a.captorId==0 then
-            ({"Brisa","Brasa","Chispa","Brisa"})[1+(a.captor-a.i)%4] else "Un rival"
+            Identity.names[a.captor] else "Un rival"
         detail.Text=name.." te capturó  ·  Reapareciendo…"
         played,returned=false,false
         bite:Play()
