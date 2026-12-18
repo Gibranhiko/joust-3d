@@ -7,4 +7,4 @@ Un lugar, una isla, doce plataformas, cuatro jinetes con bots que cubren las pla
 - Rutas, recursos y catarinas en shared/Meadow.luau y client/Wildlife.luau.
 - Simulación en shared/Simulation.luau. Servidor y validación en server/Match.server.luau.
 - Herramientas y límites en [MVP](docs/roblox/MVP.md). Prioridades en [backlog](docs/BACKLOG.md).
-- Web congelada en games/web. Referencia original en la etiqueta local web-mvp-v1. Para abrirla usa npm run dev desde games/web. Sin dependencia de Node para Roblox.
+- Web congelada en games/web. Referencia original en la etiqueta local web-mvp-v1. Para jugar abre `../outputs/Eggbound-Web.html`. Para desarrollar desde games/web instala dependencias con `npm ci` y usa `npm run dev`. Sin dependencia de Node para Roblox.
