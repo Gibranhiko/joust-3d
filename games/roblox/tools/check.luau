@@ -256,14 +256,28 @@ print("Shared pickups, single stomp and sixth reward OK")
 -- Diamond shockwaves move riders inside the radius without awarding a stomp.
 local function push(power,range,primed)
     local source,target=Sim.new(1,1),Sim.new(2,2)
-    source.x,source.z,source.power,source.primed=0,0,power,primed
+    source.x,source.z,source.power,source.primed,source.safe=0,0,power,primed,0
     target.x,target.z,target.safe=range,0,0
     if power==2 then source.y,source.ground=.6,false end
     Sim.step({source,target},{{x=0,z=0,use=true},{x=0,z=0}},1)
     assert(not target.egg and source.kills==0)
     return target.vx>0
 end
-assert(not push(1,9,true) and not push(1,11,true) and not push(1,9,false))
+assert(push(1,8,true) and not push(1,11,true) and not push(1,8,false))
+assert(push(0,3,false) and not push(0,6,false) and push(0,6,true))
+assert(push(2,5,false))
+do
+    for _,shell in {false,true} do
+        local dash,victim=Sim.new(1,1),Sim.new(2,2)
+        dash.x,dash.z,dash.safe,dash.power=0,0,0,3
+        victim.x,victim.z,victim.safe,victim.egg,victim.age,victim.power=5,0,0,shell,2,1
+        local cmds={{x=1,z=0,use=true},{x=0,z=0}}
+        for tick=1,6 do Sim.step({dash,victim},cmds,tick) end
+        assert(dash.boost==0 and dash.kills==0)
+        if shell then assert(dash.reward==1 and dash.power==1 and victim.defeat>0)
+        else assert(dash.vy>0 and victim.vx>10 and victim.grace>0 and not victim.egg) end
+    end
+end
 assert(push(2,11,true) and not push(2,13,true) and not push(2,11,false))
 assert(not push(3,3,true) and not push(3,6,true))
 local grounded=Sim.new(1,1)

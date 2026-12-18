@@ -208,13 +208,13 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### C · Poderes
 
-- ACTIVE RBX-225 · Reglas de impacto y protección.
-- ACTIVE RBX-226 · Dash ofensivo y captura en carrera.
-- ACTIVE RBX-227 · Tornado desestabiliza.
-- ACTIVE RBX-228 · Meteorito con onda.
-- ACTIVE RBX-229 · Viento defensivo.
-- ACTIVE RBX-230 · Balance dorado y consumo.
-- ACTIVE RBX-231 · IA y contrajuego.
+- DONE RBX-225 · Reglas de impacto y protección.
+- DONE RBX-226 · Dash ofensivo y captura en carrera.
+- DONE RBX-227 · Tornado desestabiliza.
+- DONE RBX-228 · Meteorito con onda.
+- DONE RBX-229 · Viento defensivo.
+- DONE RBX-230 · Balance dorado y consumo.
+- DONE RBX-231 · IA y contrajuego.
 
 ### D · Recompensas
 

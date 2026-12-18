@@ -168,8 +168,8 @@ function Bots.new(sim)
         cmd.tap=gap<ceiling and a.vy<2 and a.y<27 and d<28
         cmd.dive=gap>10 and a.vy> -9
         local opportunity=(a.power==1 and gap< -2 and d<13)
-            or (a.power==3 and d>17 and d<31)
-            or (a.power==0 and d>12 and gap<3)
+            or (a.power==3 and math.abs(gap)<1.8 and d>5 and d<13)
+            or (a.power==0 and d<4 and gap<2)
         if easy then cmd.run=false;return cmd end
         if opportunity and tick>=math.max(s.ready,s.nextCast or 0) and a.boost==0
             and a.mana>=sim.cost and not a.meteor then

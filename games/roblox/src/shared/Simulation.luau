@@ -282,6 +282,7 @@ local function move(a,input,preview)
         a.strong,a.primed=a.primed,false
         a.mana-=Sim.cost
         a.casts+=1
+        a.pulse=a.power==0 or a.power==1
         a.recovery=.18
         if a.power==2 then a.meteor=true
         elseif a.power==3 then a.boost=if a.strong then .37 else .27
@@ -324,7 +325,7 @@ local function move(a,input,preview)
     integrate(a)
     if a.ground then
         a.energy=math.min(100,a.energy+dt*(if input.run then 32 else 85))
-        if a.meteor and a.strong then a.pulse=true end
+        if a.meteor then a.pulse=true end
         a.meteor,a.dive=false,false
     end
 end
@@ -343,12 +344,33 @@ function Sim.contact(top:Rider,low:Rider):string
     end
     return if length(dx,dz)<=2.2 then 'bounce' else 'none'
 end
+local function shove(b,vx,vz,vy)
+    b.vx,b.vz,b.vy,b.ground,b.grace=vx,vz,vy,false,.28
+    b.boost,b.meteor,b.dive=0,false,false
+end
+
+local function ram(a,b)
+    if a.power~=3 or a.boost<=0 or math.abs(a.y-b.y)>2 then return false end
+    local nx,nz=-math.sin(a.yaw),-math.cos(a.yaw)
+    if (b.x-a.x)*nx+(b.z-a.z)*nz<0 then return false end
+    local speed=if a.strong then 29 else 20
+    shove(b,nx*speed,nz*speed,4)
+    shove(a,nx*8,nz*8,14)
+    return true
+end
+
 local function duel(a,b)
     if not Sim.opponents(a,b) or a.safe+b.safe+a.grace+b.grace>0 or a.egg or b.egg then return end
     if a.y<b.y then a,b=b,a end
     local result=Sim.contact(a,b)
     if result=='none' then return end
     if result=='bounce' then
+        if a.pulse or b.pulse then return end
+        if a.boost==0 or b.boost==0 then
+            if ram(a,b) or ram(b,a) then return end
+        else
+            a.boost,b.boost=0,0
+        end
         local theta=math.atan2(a.x-b.x,a.z-b.z)
         local nx,nz=math.sin(theta),math.cos(theta)
         local va,vb=a.vx*nx+a.vz*nz,b.vx*nx+b.vz*nz
@@ -363,7 +385,7 @@ local function duel(a,b)
     a.combo+=1
     a.kills+=1
     a.points+=math.min(30,10+5*(a.combo-1))
-    if a.meteor and a.strong then a.pulse=true end
+    if a.meteor then a.pulse=true end
     a.vy,a.meteor,a.dive=13,false,false
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
@@ -391,22 +413,27 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         for j=i+1,#list do duel(a,list[j]) end
     end
     for _,a in list do
-        if a.egg or not a.pulse then continue end
-        local radius=12
+        if a.egg or a.defeat>0 or not a.pulse or a.safe>0 or a.grace>0 then continue end
+        local fire,twist=a.power==2,a.power==1
+        local radius=if fire then (if a.strong then 12 else 6)
+            elseif twist then (if a.strong then 9 else 6) else (if a.strong then 7 else 4)
+        local speed=if fire then (if a.strong then 38 else 24) elseif twist then 8 else (if a.strong then 21 else 14)
         for _,b in list do
             local dx,dz=b.x-a.x,b.z-a.z
             local d=length(dx,dz)
             if a==b or not Sim.opponents(a,b) or b.egg or b.safe+b.grace>0 or d>radius or math.abs(a.y-b.y)>4 then continue end
             if Sim.floor(a.x,a.y,a.z)>b.y+.1 or Sim.floor(b.x,b.y,b.z)>a.y+.1 then continue end
-            local k=38/math.max(.1,d)
-            b.vx,b.vz,b.vy,b.grace=dx*k,dz*k,11,.28
+            local k=speed/math.max(.1,d)
+            shove(b,dx*k,dz*k,if twist then -5 elseif fire then 11 else 4)
+            if twist then b.nextBeat=math.max(b.nextBeat,if a.strong then .26 else .17) end
         end
     end
     if world then world:step(list,tick) end
     for _,b in list do
         if not b.egg or b.age<1.5 or b.age>=5 then continue end
         for _,a in list do
-            if not a.egg and Sim.opponents(a,b) and a.boost==0 and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
+            if not a.egg and Sim.opponents(a,b) and (a.boost==0 or a.power==3) and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
+                a.boost=0
                 a.power,a.strong=b.power,false
                 a.mana=math.min(100,a.mana+Sim.cost)
                 a.points+=5
