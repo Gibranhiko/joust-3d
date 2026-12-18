@@ -59,3 +59,16 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 ### D · Validación
 
 - ACTIVE RBX-120 · P0 · Reglas y carga verificadas. Studio registró 59.9 y 31.5 FPS en dos ventanas de 30 s de Eggbound-Explora. Falta aislar la caída, repetir con foco constante y validar con dos clientes y un dispositivo modesto. Objetivo local de 60 FPS.
+
+## Combate y fijación manual
+
+[Diseño](roblox/MVP.md#combate-y-fijación-manual). [Resultados locales](roblox/RENDIMIENTO.md#bots-y-fijación-manual). Pendiente confirmar LB y palanca derecha con mando físico.
+
+- DONE RBX-132 · Preparar, alinear, atacar y retirarse tras rebote o fallo. Reducir al menos 70 % los rebotes repetidos.
+- DONE RBX-133 · Anticipar movimiento sin corregir continuamente la trayectoria de una picada comprometida.
+- DONE RBX-134 · Elegir habilidades por situación, cargar en oportunidades claras y perseguir huevos.
+- DONE RBX-135 · Diferenciar tendencias, repartir objetivos y evitar concentrarse en el jugador.
+- DONE RBX-129 · LB o Tab fija y libera jinetes y catarinas. Cambio direccional de objetivo.
+- DONE RBX-130 · Encuadre suave y mira blanca, amarilla o verde. Respetar cámara manual.
+- DONE RBX-131 · Ayuda horizontal de hasta 30 % durante descenso, sin picada automática.
+- DONE RBX-136 · Repetir tres escenarios de dos minutos y medir fotogramas en Studio con la asistencia activa.

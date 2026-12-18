@@ -1,0 +1,151 @@
+-- Private to one match. No AI state travels in rider snapshots.
+local Bots={}
+local function distance(x,z) return math.sqrt(x*x+z*z) end
+local function steer(x,z)
+    local d=math.max(1,distance(x,z))
+    return {x=x/d,z=z/d,run=true}
+end
+
+local function retreat(s,a,tick)
+    local d=math.max(1,distance(a.vx,a.vz))
+    local side=if a.i%2==0 then 1 else -1
+    s.cmd=steer((a.vx-side*a.vz*.45)/d,(a.vz+side*a.vx*.45)/d)
+    s.untilTick=tick+48
+    s.mode="retreat"
+    s.failures+=1
+    if s.failures>=2 then
+        s.avoid,s.avoidUntil=s.target,tick+180
+        s.failures=0
+    end
+    s.target=nil
+    s.charging=false
+end
+
+function Bots.new(sim)
+    local states={}
+    local respite={}
+    local function choose(a,s,list,tick)
+        local best,score=nil,math.huge
+        for _,b in list do
+            if b==a then continue end
+            if b.id~=0 and b.egg then respite[b.i]=tick+540 end
+            if b.safe>0 then continue end
+            local cost=distance(b.x-a.x,b.z-a.z)+.35*math.abs(b.y-a.y)
+            if not b.egg and b.id~=0 and (respite[b.i] or 0)>tick then continue end
+            if b.egg then
+                cost-=if a.i==3 then 19 else 11
+            else
+                -- Rotate scouting duty, favoring interception over chasing from behind.
+                if b.id~=0 and (tick//540)%3+1==(a.i-b.i)%4 and cost<55 then cost-=32 end
+                for slot,other in states do
+                    if slot~=a.i and list[slot] and list[slot].id==0 and other.target==b then
+                        cost+=if b.id~=0 then 1000 else 16
+                    end
+                end
+            end
+            if b==s.target then cost-=5 end
+            if b==s.avoid and tick<s.avoidUntil then cost+=40 end
+            if cost<score then best,score=b,cost end
+        end
+        return best
+    end
+
+    return function(a,list,tick,world)
+        local s=states[a.i]
+        if not s or s.actor~=a or s.egg~=a.egg then
+            s={actor=a,egg=a.egg,nextTick=0,mode="seek",failures=0,kills=a.kills,cmd={x=0,z=0}}
+            states[a.i]=s
+        end
+        if a.grace>0 and s.mode~="retreat" then retreat(s,a,tick) end
+        if s.mode=="retreat" and tick<s.untilTick then return s.cmd end
+        if tick<s.nextTick then return s.cmd end
+        s.nextTick=tick+6
+        if s.mode=="dive" then
+            if a.kills>s.kills then
+                s.failures=0
+            elseif tick<s.untilTick and not a.ground and a.y>s.target.y+1 then
+                return s.cmd
+            else
+                retreat(s,a,tick)
+                return s.cmd
+            end
+        end
+        local b=choose(a,s,list,tick)
+        if a.egg then
+            s.cmd=if b then steer(a.x-b.x,a.z-b.z) else {x=0,z=0}
+            s.cmd.tap=a.ground and a.hop==0
+            return s.cmd
+        end
+        local loot=world and world:target(a,tick)
+        if loot and not (b and b.egg and distance(b.x-a.x,b.z-a.z)<20) then
+            s.mode,s.target,s.charging="seek",nil,false
+            s.cmd=steer(loot.x-a.x,loot.z-a.z)
+            s.cmd.tap=a.y<loot.y-2 and a.vy<2
+            s.cmd.dive=a.y>loot.y+2
+            return s.cmd
+        end
+        if not b then
+            s.target,s.mode,s.charging=nil,"seek",false
+            s.cmd=steer(-a.x,-a.z)
+            return s.cmd
+        end
+        if b~=s.target or s.mode=="retreat" then
+            s.ready=tick+21+(a.i*5+tick)%13
+            s.charging=false
+        end
+        s.target=b
+        local dx,dz=b.x-a.x,b.z-a.z
+        local d=distance(dx,dz)
+        local gap=a.y-b.y
+        if b.egg then
+            s.mode,s.charging="chase",false
+            s.cmd=steer(dx+.17*b.vx,dz+.17*b.vz)
+            s.cmd.dive=gap>1.6
+            s.cmd.tap=gap< -2 and a.vy<1
+            return s.cmd
+        end
+
+        -- Allow for inertia, then commit to one line so opponents can dodge.
+        local lead=if d>7 then math.min(1.4,d/14) else math.clamp(.18+gap*.025,.2,.4)
+        local tx=dx+b.vx*lead-a.vx*.13
+        local tz=dz+b.vz*lead-a.vz*.13
+        local cmd=steer(tx,tz)
+        s.cmd=cmd
+        local clear=sim.floor(a.x,a.y,a.z)<=b.y+.01
+        local aligned=distance(tx,tz)<2.7 and d<4.6
+        if aligned and clear and gap>3.5 and gap<9 and tick>=s.ready then
+            s.mode,s.untilTick,s.kills="dive",tick+29,a.kills
+            cmd.dive=true
+            cmd.use=a.power==2 and a.mana>=15
+            s.charging=false
+            return cmd
+        end
+        s.mode=if gap<4 then "climb" else "align"
+        if gap<3.4 and d<5 then
+            local side=if a.i%2==0 then -1 else 1
+            cmd=steer(-dx*.65-side*dz,-dz*.65+side*dx)
+            s.cmd=cmd
+        end
+        local ceiling=if a.i==2 then 6 else 5
+        cmd.tap=gap<ceiling and a.vy<2 and a.y<27 and d<28
+        cmd.dive=gap>10 and a.vy> -9
+        local opportunity=(a.power==1 and gap< -2 and d<13)
+            or (a.power==3 and d>17 and d<31)
+            or (a.power==0 and d>12 and gap<3)
+        if tick>=s.ready and a.boost==0 and a.mana>=15 and not a.meteor then
+            if s.charging and s.charging==a.power and a.mana>=35 then
+                cmd.charging=a.charge<1
+                cmd.use=not cmd.charging
+                if cmd.use then s.charging=false end
+            elseif opportunity and tick>=(s.nextCast or 0) then
+                s.nextCast=tick+135
+                if a.mana>=35 and (tick//6+a.i)%4==0 then
+                    s.charging=a.power
+                    cmd.charging=true
+                else cmd.use=true end
+            end
+        end
+        return cmd
+    end
+end
+return Bots

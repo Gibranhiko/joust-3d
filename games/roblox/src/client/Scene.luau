@@ -1,7 +1,7 @@
 local shared=game:GetService("ReplicatedStorage"):WaitForChild("Eggbound")
 local RiderMesh=require(script.Parent:WaitForChild("RiderMesh"))
 local Sim=require(shared:WaitForChild("Simulation"))
-local Scene={}
+local Scene={bugs={}}
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
 local root=Instance.new("Folder")
 root.Name="Isla Corona"
@@ -36,7 +36,7 @@ local buildEnvironment=require(script.Parent.Environment)
 local Effects=require(script.Parent.Effects)
 function Scene.build()
     RiderMesh.prepare()
-    Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model)
+    Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
     cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
 end
 function Scene.sight(eye,focus)

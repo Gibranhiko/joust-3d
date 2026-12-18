@@ -203,12 +203,15 @@ ring.CastShadow=false
 ring.Material=Enum.Material.Neon
 ring.Parent=workspace
 
+local lock=require(script.Parent.Targeting).new(ui,Sim.pads,Scene.bugs)
 local latest,own
 local models={}
 local yaw,pitch,manual=0,.38,0
 local anchoredYaw,center,focus
 local tap,use,shiftRun,drag=false,false,false,false
 local casting=false
+local flick=false
+local extraDistance=0
 local lastPointer
 local tilt=0
 local function stopDrag()
@@ -232,6 +235,8 @@ local function rotate(dx,dy)
     manual=os.clock()+1.5
 end
 local function clear()
+    lock.clear()
+    flick=false
     stopDrag()
     casting=false
     table.clear(down)
@@ -252,9 +257,16 @@ User.GamepadConnected:Connect(function()
 end)
 User.TextBoxFocused:Connect(clear)
 gui.MenuOpened:Connect(clear)
+local function selectTarget(side)
+    if not own or own.egg then return end
+    if lock.select(own,latest,side) then
+        manual,center=0,nil
+    elseif side==0 then notice("Mira hacia un rival o una catarina",1.1) end
+end
 local function press(k)
     if down[k] then return end
     down[k]=true
+    if k==key.ButtonL1 then selectTarget(0) end
     if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
     if k==key.F or k==key.ButtonX then
         casting=own~=nil and not own.egg
@@ -286,7 +298,16 @@ local function gamepad(_,state,input)
     if k==key.Thumbstick1 or k==key.Thumbstick2 then
         local v=if released then Vector2.zero else Vector2.new(input.Position.X,-input.Position.Y)
         if v.Magnitude<.16 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.16)/.84) end
-        if k==key.Thumbstick1 then stick=v else look=v end
+        if k==key.Thumbstick1 then
+            stick=v
+        else
+            if lock.point and not flick and math.abs(v.X)>.72 and math.abs(v.Y)<.5 then
+                flick=true
+                selectTarget(math.sign(v.X))
+            end
+            if math.abs(v.X)<.33 then flick=false end
+            look=if flick and lock.point then Vector2.zero else v
+        end
     elseif released then
         release(k)
     elseif k==key.ButtonR2 or k==key.ButtonL2 then
@@ -300,7 +321,16 @@ local function gamepad(_,state,input)
 end
 game:GetService("ContextActionService"):BindActionAtPriority("EggboundControls",gamepad,false,
     Enum.ContextActionPriority.High.Value,key.ButtonA,key.ButtonX,key.ButtonB,key.ButtonR1,
-    key.ButtonR2,key.ButtonL2,key.ButtonR3,key.Thumbstick1,key.Thumbstick2)
+    key.ButtonL1,key.ButtonR2,key.ButtonL2,key.ButtonR3,key.Thumbstick1,key.Thumbstick2)
+
+game:GetService("ContextActionService"):BindActionAtPriority("EggboundLock",function(_,state)
+    if not focused or gui.MenuIsOpen or gui.SelectedObject or User:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+    if state==Enum.UserInputState.Begin then
+        local side=(down[key.D] and 1 or 0)-(down[key.A] and 1 or 0)
+        selectTarget(if lock.point then side else 0)
+    end
+    return Enum.ContextActionResult.Sink
+end,false,Enum.ContextActionPriority.High.Value,key.Tab)
 
 User.InputBegan:Connect(function(input,processed)
     if processed then return end
@@ -334,7 +364,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
-            notice(if pad then "A · Aletea    B · Picada    Mantén X y suelta" else "Espacio · Aletea    Shift · Picada    Mantén F y suelta",6)
+            notice(if pad then "A · Aletea    LB · Fija    B · Picada    X · Poder" else "Espacio · Aletea    Tab · Fija    Shift · Picada    F · Poder",6)
         elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,casting=false,false,false end
         if own and a.casts~=own.casts then cast.TimePosition=0;cast:Play() end
         if own and a.loot~=own.loot then
@@ -348,6 +378,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3)
         elseif own and own.egg and not a.egg then notice("¡Otra vez al vuelo!",1.2) end
         Scene.sync(tick,mask,a)
+        lock.sync(a,list)
         own=a
         latest=list
         hud(a,list)
@@ -367,6 +398,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local turn=axis(key.E,key.Q)+look.X
     if turn~=0 or look.Y~=0 then rotate(-turn*dt*2.6,look.Y*dt*1.65) end
     local move=rot(0,anchoredYaw or yaw,0):VectorToWorldSpace(V(dir.X,0,dir.Y))
+    move=lock.assist(own,move)
     local shift=down[key.LeftShift] or down[key.RightShift]
     local input={
         x=move.X,z=move.Z,tap=tap,use=use,
@@ -391,7 +423,18 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         local p,h=models[i].update(if a==own then view else a,dt,now)
         if a==own then pos,heading=p,h end
     end
-    if center then
+    local tracking=lock.point and not center and now>manual and not drag and look.Magnitude==0
+    local range=0
+    if tracking then
+        local delta=lock.point-pos
+        range=delta.Magnitude
+        if delta.X^2+delta.Z^2>3^2 then
+            local desired=math.atan2(-delta.X,-delta.Z)
+            yaw+=math.clamp(angle(desired-yaw)*dt*4,-dt*2.6,dt*2.6)
+        end
+        local incline=math.atan2(-delta.Y,math.max(range,6))
+        pitch+=(math.clamp(.38+incline*.44,.13,.69)-pitch)*(1-math.exp(-dt*4))
+    elseif center then
         local u=math.min(1,(now-center.at)/center.length)
         local blend=u*u*(3-2*u)
         yaw=center.from+center.turn*blend
@@ -404,6 +447,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local floor=Sim.floor(pos.X,pos.Y,pos.Z)
     local height=pos.Y-floor
     local target=pos+V(0,if own.egg then 1.4 else 2.25,0)
+    if tracking then target=target:Lerp(lock.point,.22) end
     if not focus or (focus-target).Magnitude>14 then focus=target end
     focus=focus:Lerp(target,1-math.exp(-dt*31))
     local steep=if own.egg then .12 elseif view.dive then .37 else math.clamp(height*.012,0,.22)
@@ -411,7 +455,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
     camera.FieldOfView=64
-    local dist=if own.egg then 14 else 17
+    extraDistance+=(math.min(6,range*.26)-extraDistance)*(1-math.exp(-dt*5))
+    local dist=if own.egg then 14 else 17+extraDistance
     tilt+=(steep-tilt)*(1-math.exp(-dt*9))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
     Scene.sight(eye,focus)
@@ -420,4 +465,5 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
     ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=green
+    lock.draw(pos,view.dive)
 end)

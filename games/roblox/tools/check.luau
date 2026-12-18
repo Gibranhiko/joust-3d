@@ -1,5 +1,7 @@
 -- Run locally with the standalone Luau CLI.
 local Sim=require('../src/shared/Simulation')
+local Bots=require("../src/server/Bots")
+local drive=Bots.new(Sim)
 local function verdict(d,dive)
     local a,b=Sim.new(1,1),Sim.new(2,2)
     a.py,a.y,b.py,b.y=2.55,2,0,0
@@ -26,7 +28,7 @@ local f=Sim.new(1,1)
 for i=1,180 do controls[1].hold=true;Sim.step({f},controls,i) end
 assert(f.y>12 and f.energy<100)
 local list={Sim.new(1),Sim.new(2),Sim.new(3),Sim.new(4)}
-for i=1,7200 do Sim.step(list,{},i) end
+for i=1,7200 do Sim.step(list,{},i,nil,drive) end
 local count=0
 for _,r in list do
     assert(r.y>=0 and r.y<200 and r.energy>=0 and r.energy<=100)
@@ -199,7 +201,7 @@ for i,p in meadow.items do
     end
 end
 local bots={Sim.new(1),Sim.new(2),Sim.new(3),Sim.new(4)}
-for t=1,7200 do Sim.step(bots,{},t,meadow) end
+for t=1,7200 do Sim.step(bots,{},t,meadow,drive) end
 local loot,kills=0,0
 for _,bot in bots do loot+=bot.loot;kills+=bot.kills end
 assert(loot>0 and kills>0)

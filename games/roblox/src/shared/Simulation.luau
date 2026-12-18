@@ -45,33 +45,6 @@ function Sim.new(i:number,id:number?)
 end
 export type Rider=typeof(Sim.new(1,0))
 export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,charging:boolean?}
-local function ai(a:Rider,list:{Rider},tick:number,world):Input
-    local cost,b=math.huge,nil
-    for _,other in list do
-        if other~=a and other.safe<=0 then
-            local d=length(other.x-a.x,other.z-a.z)+.3*math.abs(other.y-a.y)
-            if d<cost then cost,b=d,other end
-        end
-    end
-    if world and not a.egg and not (b and b.egg and cost<18) then
-        local target=world:target(a,tick)
-        if target then
-            local dx,dz=target.x-a.x,target.z-a.z
-            local d=math.max(1,length(dx,dz))
-            return {x=dx/d,z=dz/d,run=true,tap=a.y<target.y-2 and tick%31==0,
-                dive=d<5 and a.y>target.y+2,use=false}
-        end
-    end
-    if not b then return {x=0,z=0} end
-    local dx,dz=b.x-a.x,b.z-a.z
-    local dist=length(dx,dz)
-    local factor=(a.egg and -1 or 1)/math.max(1,dist)
-    local gap=a.y-b.y
-    local attack=not b.egg and dist<4 and gap>2.6
-    local tap=(tick+a.i*17)%(41+a.i*3)==0
-    return {x=dx*factor,z=dz*factor,tap=tap and (a.egg or (not b.egg and gap<3 and a.y<24)),
-        dive=attack,use=(tick+a.i*23)%95==0 and not b.egg and (if a.power==2 then attack else dist>10)}
-end
 local function integrate(a)
     local old=a.y
     a.x+=a.vx*dt
@@ -158,7 +131,7 @@ local function move(a,input,preview)
         end
         a.charge=0
     end
-    local speed=if a.id==0 then 8 elseif a.ground then (if input.run then 13 else 5) else 15
+    local speed=if a.id==0 then (if input.run then 11.5 else 8) elseif a.ground then (if input.run then 13 else 5) else 15
     local steering=length(x,z)>.1
     local rate=if a.ground then 11 elseif steering then 5 else 2.1
     if a.id~=0 then
@@ -236,9 +209,9 @@ local function duel(a,b)
     local angle=if length(b.x,b.z)>Sim.radius-18 then math.atan2(-b.x,-b.z) else a.yaw+math.pi
     b.vx,b.vy,b.vz=21*math.sin(angle),11.5,21*math.cos(angle)
 end
-function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?)
+function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bot:any?)
     for _,a in list do
-        local input=inputs[a.id] or ai(a,list,tick,world)
+        local input=inputs[a.id] or bot(a,list,tick,world)
         move(a,input,false)
         input.tap,input.use=false,false
     end

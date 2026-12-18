@@ -1,6 +1,6 @@
 local Meadow=require(game:GetService("ReplicatedStorage"):WaitForChild("Eggbound"):WaitForChild("Meadow"))
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
-return function(root,sim,part,model)
+return function(root,sim,part,model,bugs)
     local items=Meadow.new(sim).items
     local models,visible={},{}
     local lastMask,nextCull=nil,0
@@ -56,7 +56,11 @@ return function(root,sim,part,model)
                 local p=items[i]
                 local d2=(p.x-rider.x)^2+(p.z-rider.z)^2
                 local on=mask:byte(i)==49 and (p.kind=="gem" or d2<(if p.kind=="bug" then 72^2 else 98^2))
-                if on~=visible[i] then m.Parent=if on then root else nil;visible[i]=on end
+                if on~=visible[i] then
+                    m.Parent=if on then root else nil
+                    visible[i]=on
+                    if not on then bugs[i]=nil end
+                end
             end
             lastMask=mask
         end
@@ -67,6 +71,7 @@ return function(root,sim,part,model)
             local m=models[i]
             if p.kind=="bug" then
                 local x,z=Meadow.position(p,i,tick)
+                bugs[i]=V(x,p.y,z)
                 local t=tick/60+i*2
                 local yaw=math.atan2(-1.68*math.cos(t*.84),1.45*math.sin(t))
                 m:PivotTo(C(x,.08+.045*math.abs(math.sin(t*9)),z)*R(0,yaw,.06*math.sin(t*9)))

@@ -83,3 +83,19 @@ Mantener todas las mallas intermedias editables agotó el presupuesto durante la
 | 60–90 s | 60.0 | 17.9 ms |
 
 Los promedios coinciden con los de RBX-114 a RBX-117. La prueba local no incluye el tiempo de arranque, dispositivos móviles ni una experiencia publicada.
+
+## Bots y fijación manual
+
+RBX-129 a RBX-136. Comparación con 43fc2e9 en Luau, 7200 pasos por escenario. Se cuenta como repetición otro rebote de la misma pareja en un segundo. Las picadas preparadas cuentan entradas al estado de ataque y derribos registrados durante ese estado.
+
+| Escenario | Rebotes repetidos antes | Ahora | Picadas acertadas |
+| --- | ---: | ---: | ---: |
+| Cuatro bots | 194 | 0 | 12 de 29 |
+| Jugador quieto | 215 | 4 | 15 de 31 |
+| Jugador con ruta programada | 137 | 0 | 8 de 18 |
+
+Los rebotes repetidos bajaron 99.3 %. La IA acertó 35 de 78 picadas (44.9 %). Son escenarios sintéticos. En el segundo, el jugador recibió seis derribos en dos minutos y en el tercero recibió tres. Conviene probar la dificultad con jugadores principiantes.
+
+Studio local con un cliente y tres bots, después del arranque. En cinco ventanas consecutivas de 30 s se registraron 59.9, 60.0, 60.0, 60.0 y 60.0 FPS, con p95 de 18.2 a 18.4 ms. La sesión incluyó vuelo, fijación y cambio con teclado, además de periodos sin objetivo. El seguimiento se calcula en el cliente y conserva el formato y frecuencia de entrada. Falta probar LB y el cambio lateral en mando físico. Las pruebas multicliente y en equipo modesto siguen en RBX-120.
+
+La sexta ventana registró 39.7 FPS y p95 de 67.2 ms. Studio registró dos pérdidas de foco y activó el límite de renderizado durante 10.35 s en total. La siguiente ventana volvió a 59.9 FPS y p95 de 18.2 ms. Revisar RenderSchedulerState al comparar corridas.

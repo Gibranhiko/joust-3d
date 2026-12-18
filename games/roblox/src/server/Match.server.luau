@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Sim = require(ReplicatedStorage.Eggbound.Simulation)
+local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
 Players.CharacterAutoLoads = false
 
@@ -70,7 +71,7 @@ RunService.Heartbeat:Connect(function(dt)
     while carry>=Sim.dt do
         carry-=Sim.dt
         tick+=1
-        Sim.step(actors,controls,tick,world)
+        Sim.step(actors,controls,tick,world,bot)
         if tick%3==0 then send=true end
     end
     if send then

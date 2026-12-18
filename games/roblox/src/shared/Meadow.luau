@@ -36,9 +36,9 @@ function Meadow.position(p,i,tick)
 end
 
 function Meadow:target(a,tick)
-    local seek=a.mana<36
-    if not seek and (tick+a.i*260)%1080>340 then return nil end
-    if not self.goals[a.i] or (tick+a.i)%30==0 then
+    local seek=a.mana<26 and (tick+a.i*83)%480<265
+    if not seek and (tick+a.i*260)%1080>(if a.i==4 then 320 elseif a.i==2 then 120 else 210) then return nil end
+    if not self.goals[a.i] or self.untilTick[self.goals[a.i]] or tick%30<6 then
         local best,score=nil,math.huge
         for i,p in self.items do
             if self.untilTick[i] or p.kind=="bug" or (not seek and i%8~=a.i) then continue end

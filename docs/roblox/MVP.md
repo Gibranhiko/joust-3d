@@ -65,6 +65,12 @@ En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba co
 
 Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persistencia, vestidor, sincronización web, salas por código, música y publicación.
 
+## Combate y fijación manual
+
+El servidor toma decisiones de IA a 10 Hz y simula el movimiento a 60 Hz. Los bots se reparten rivales, buscan altura y anticipan el movimiento. Una vez iniciada la picada mantienen la dirección para permitir una esquiva. Tras fallar o rebotar se separan durante 0.8 s. Alternan combate, recargas y persecución de huevos.
+
+LB o Tab selecciona un jinete o catarina visible. Otra pulsación suelta el objetivo. Para cambiarlo, mueve la palanca derecha con decisión hacia un lado y vuelve al centro, o mantén A o D y pulsa Tab. Se adquiere a 34 studs y se pierde a más de 40, al interponerse una plataforma, desaparecer el objetivo o entrar en modo huevo. La cámara sigue suavemente al objetivo y cede al ajuste manual. La mira indica selección en blanco, ventaja de altura en amarillo y alineación en verde. La ayuda de descenso corrige la dirección horizontal hasta un 30 % y deja al jugador la decisión de caer. Solo interviene al bajar a menos de 7 studs horizontales y hasta 14 verticales, sin dash. La asistencia disminuye al mover la palanca y se anula al alejarse o dar dirección completa. No cambia los radios de contacto ni envía el objetivo al servidor.
+
 ## Mando
 
 Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X o F carga al mantener y dispara al soltar. La ventana de la partida debe tener el foco.
@@ -83,7 +89,7 @@ En la prueba Luau a 60 pasos por segundo, con dirección constante desde reposo,
 | Inversión en vuelo al alcanzar el 90 % | 133 ms | 67 ms |
 | Aceleración en tierra | 217 ms | 133 ms |
 
-Las velocidades máximas siguen en 5, 13 y 15 studs/s al caminar, correr y volar. Los bots conservan sus parámetros. La prueba anterior mide física, no latencia de pantalla.
+Las velocidades máximas siguen en 5, 13 y 15 studs/s al caminar, correr y volar. Esa medición precede al ajuste de los bots de RBX-132. La prueba anterior mide física, no latencia de pantalla.
 
 ## Medición en Studio · 17 dic 2026
 
