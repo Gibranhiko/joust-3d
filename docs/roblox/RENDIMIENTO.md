@@ -162,3 +162,9 @@ Con dos clientes y dos bots se forzó una captura cada 12 s. Solo la víctima vi
 | Cambio de foco, captor | 19.1 | 69.9 ms |
 
 El promedio en primer plano se acerca al objetivo de 60 FPS. Hay cuadros que superan 16.7 ms y el rendimiento cae en segundo plano. Falta medir en el cliente publicado.
+
+## RBX-210 · Persecución · 17 dic 2026
+
+Studio local, intervalos de 30 s en primer plano. La partida individual en el jardín con tres bots dio 59.9 FPS medios y 18.5 ms de p95. Con dos clientes y dos bots, el cliente activo durante capturas repetidas dio 59.7 FPS y 20.2 ms de p95. No todos los cuadros entran en 16.7 ms.
+
+En una copia temporal se colocaron ambos participantes dentro de duelo, se inició el pisotón en z=31 y se acercó al captor al huevo tras el vuelo. Los dos clientes recibieron la misma captura en z=53.75, una recompensa y el regreso en z=21. La persecución autónoma y el regreso del bot se verificaron por separado en Luau. La prueba local no mide latencias de internet.

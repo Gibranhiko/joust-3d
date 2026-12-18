@@ -36,10 +36,33 @@ end
 function Sim.home(i)
     return if i==2 then Sim.duel else Sim.arena
 end
+-- Only an entrant carries combat past the painted line. Numeric IDs survive replication.
+local zones={Sim.duel,Sim.arena}
+Sim.margin=15
+function Sim.near(zone,x,z,extra)
+    return (x-zone.x)^2+(z-zone.z)^2<=(zone.r+extra)^2
+end
+function Sim.territory(a)
+    return zones[a.fight]
+end
+local function track(a)
+    local current=Sim.zone(a.x,a.z)
+    if current and (a.id~=0 or current==Sim.home(a.i)) then
+        if zones[a.fight]~=current then a.chase=0 end
+        a.fight=if current==Sim.duel then 1 else 2
+    elseif a.fight~=0 then
+        -- A launch alone can carry an egg 23 studs. Allow its attacker to follow.
+        local extra=if a.egg or a.chase>0 then 30 else Sim.margin
+        if current or not Sim.near(zones[a.fight],a.x,a.z,extra) then
+            a.fight,a.chase=0,0
+        end
+    end
+end
 function Sim.opponents(a,b)
-    if a.defeat>0 or b.defeat>0 then return false end
-    local zone=Sim.zone(a.x,a.z)
-    return zone~=nil and Sim.inside(zone,b.x,b.z)
+    if a.defeat>0 or b.defeat>0 or a.fight==0 or a.fight~=b.fight then return false end
+    if a.egg or b.egg then return true end
+    local zone=zones[a.fight]
+    return Sim.near(zone,a.x,a.z,Sim.margin) and Sim.near(zone,b.x,b.z,Sim.margin)
 end
 Sim.defeatSteps=150
 Sim.revealSteps=21
@@ -97,7 +120,7 @@ end
 function Sim.new(i:number,id:number?)
     local x,z,theta=spawnPoint(i,id)
     return {
-        i=i,ack=0,id=id or 0,x=x,y=0,z=z,
+        i=i,fight=0,chase=0,ack=0,id=id or 0,x=x,y=0,z=z,
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
@@ -167,18 +190,7 @@ local function integrate(a)
         for _,p in Sim.rocks do collide(a,p,old,ht,p.y+1) end
     end
     collide(a,mill,old,ht,mill.y+1)
-    -- Eggs stay in the fight that launched them. Free riders can leave at will.
-    local zone=if a.id==0 then Sim.home(a.i) elseif a.egg then Sim.zone(a.px,a.pz) else nil
-    if zone then
-        local x,z=a.x-zone.x,a.z-zone.z
-        local d=length(x,z)
-        if d>zone.r-.5 then
-            local k=(zone.r-.5)/d
-            a.x,a.z=zone.x+x*k,zone.z+z*k
-            local outward=math.max(0,(x*a.vx+z*a.vz)/(d*d))
-            a.vx,a.vz=a.vx-x*outward,a.vz-z*outward
-        end
-    elseif not a.egg and a.lockout==0 then
+    if a.id~=0 and not a.egg and a.lockout==0 then
         local gate=if a.z>90 then Sim.portal else Sim.returnGate
         if a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
             local destination=if gate==Sim.portal then Sim.arena else nil
@@ -192,6 +204,7 @@ local function integrate(a)
     local scale=math.max(1,length(a.x,a.z)/(Sim.radius-1.5))
     a.x/=scale
     a.z/=scale
+    track(a)
     local floor=Sim.floor(a.x,old,a.z)
     a.ground=a.y<=floor and a.vy<=0
     if a.ground then
@@ -207,10 +220,11 @@ local function hatch(a,caught)
     end
     a.vx,a.vy,a.vz=0,0,0
     a.mana,a.strong=math.max(Sim.cost,a.mana),false
+    a.chase=0
     a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
 end
 function Sim.returnPoint(a)
-    return spawnPoint(a.i,a.id,Sim.zone(a.x,a.z))
+    return spawnPoint(a.i,a.id,Sim.territory(a) or Sim.zone(a.x,a.z))
 end
 local function move(a,input,preview)
     if a.defeat>0 then
@@ -227,7 +241,7 @@ local function move(a,input,preview)
         return
     end
     a.px,a.py,a.pz=a.x,a.y,a.z
-    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout'} do
+    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase'} do
         a[key]=math.max(0,a[key]-dt)
     end
     local norm=math.max(1,length(input.x,input.z))
@@ -242,7 +256,7 @@ local function move(a,input,preview)
         a.vy-=21*dt
         integrate(a)
         if a.ground then a.vx,a.vz=0,0 end
-        if a.age>=5.5 and not preview then hatch(a,false) end
+        if a.age>=5.5 and not preview then hatch(a,false);track(a) end
         return
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
@@ -329,6 +343,7 @@ local function duel(a,b)
     a.vy,a.meteor,a.dive=13,false,false
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
+    a.chase,b.chase=5,0
     b.hit+=1
     b.pulse,b.strong=false,false
     b.buffer,b.recovery,b.boost,b.meteor,b.combo=0,0,0,false,0
@@ -371,6 +386,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
                 a.power,a.strong=b.power,false
                 a.mana=math.min(100,a.mana+Sim.cost)
                 a.points+=5
+                a.chase=0
                 a.reward+=1
                 b.egg,b.defeat,b.captor,b.captorId=false,Sim.defeatSteps,a.i,a.id
                 b.vx,b.vy,b.vz,b.buffer,b.hop,b.bump=0,0,0,0,0,0

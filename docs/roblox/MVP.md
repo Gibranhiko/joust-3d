@@ -38,7 +38,15 @@ Isla Corona tiene radio 165, 18 plataformas, 94 pares de alas azules, 11 diamant
 - En el centro, la zona de duelo tiene radio 29. El bot de la segunda plaza espera más, anticipa menos y evita los poderes. Deja pasar el primer huevo del jugador y en los siguientes comienza a perseguirlo a los 3 s. Tras verlo como huevo espera 14 s antes de volver a elegirlo como jinete.
 - En el este, la arena tiene radio 37. En solitario las plazas tres y cuatro se enfrentan entre sí. Cada jugador adicional sustituye a un bot, por lo que puede quedar una zona sin contrincante automático.
 
-Simulation comparte las zonas con la predicción. Solo hay pisotones entre jinetes, rebotes, capturas y empujes si ambos están dentro del mismo círculo. Los bots y los huevos se mantienen en su zona. Tras una captura el jinete regresa al borde interior de su zona. Las catarinas se pueden pisar en toda la isla. Wildlife alterna dos trípodes de patas solo a menos de 35 studs del jugador.
+### Persecuciones
+
+El círculo indica dónde se entra al combate. Simulation registra el territorio de cada participante en `fight`. La predicción, la mira y el servidor usan las mismas reglas. El aviso «Persecución» señala que salir del círculo aún permite contactos. Un explorador que nunca entró queda al margen.
+
+- El combate normal continúa hasta 15 studs fuera del círculo. Un lanzamiento puede recorrer unos 23. El huevo y quien lo lanzó tienen hasta 30 studs de margen para la captura, con un máximo de 5 s para el perseguidor. Los pisotones y empujes siguen limitados a 15. La protección inicial del huevo, la eclosión a los 5.5 s y los portales mantienen sus reglas.
+- Superar el margen borra la participación. Hay que volver a entrar para recuperarla. Entrar en el otro círculo cambia el territorio del jugador. El jardín queda lejos de ambos márgenes. Tras una captura exterior el jugador reaparece dentro de su zona.
+- Los bots patrullan su zona, siguen a participantes y regresan por movimiento normal al perderlos. Pueden buscar recursos hasta 8 studs fuera de la arena. Cada 0.6 s (0.8 en huevo) comprueban si una orden de avance produjo desplazamiento. Si están atascados, giran lateralmente e intentan subir o brincar. El desvío es local y puede requerir varios intentos.
+
+Las catarinas se pueden pisar en toda la isla. Wildlife alterna dos trípodes de patas solo a menos de 35 studs del jugador.
 
 | Recurso | Recompensa | Reaparición |
 | --- | --- | --- |

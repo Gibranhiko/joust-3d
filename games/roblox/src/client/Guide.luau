@@ -10,10 +10,11 @@ return function(sim,bugs,aim)
     end
     return function(a,pad,busy,looked)
         local now=os.clock()
-        local current=sim.zone(a.x,a.z)
+        local current=sim.zone(a.x,a.z) or (sim.territory(a) and "chase")
         if current~=zone then
             zone=current
             arrival=if not zone then "Exploración"
+                elseif zone=="chase" then "Persecución  ·  Aléjate para salir"
                 elseif zone==sim.duel then "Duelo  ·  Pisa al rival y atrapa el huevo"
                 else "Arena  ·  Combate libre"
             untilTime=now+2

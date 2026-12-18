@@ -278,6 +278,7 @@ assert(not Sim.zone(visitor.x,visitor.z))
 local visitors={visitor,rival}
 local stillInputs={{x=0,z=0},{x=0,z=0}}
 for _,z in {118,29.4,28.6} do
+    visitor.fight,rival.fight=0,0
     visitor.x,visitor.y,visitor.z,visitor.safe=0,2.6,z,0
     visitor.vy,visitor.ground=-12,false
     rival.x,rival.z,rival.safe=0,if z==118 then z else 58-z,0
@@ -288,6 +289,54 @@ visitor.y,visitor.z,visitor.power,visitor.primed=.6,28.6,2,true
 stillInputs[1].use=true
 Sim.step(visitors,stillInputs,2)
 assert(rival.grace==0)
+-- Start together, leave together, capture outside and respawn in the original zone.
+do
+    local pursuer,shell=Sim.new(1,1),Sim.new(2,2)
+    pursuer.x,pursuer.z,pursuer.safe=0,24,0
+    shell.x,shell.z,shell.safe=0,28,0
+    Sim.step({pursuer,shell},stillInputs,1)
+    pursuer.z,shell.z,pursuer.y,pursuer.vy,pursuer.ground=31,31,2.6,-12,false
+    pursuer.yaw=math.pi
+    Sim.step({pursuer,shell},stillInputs,2)
+    assert(shell.egg)
+    for t=3,99 do Sim.step({pursuer,shell},stillInputs,t) end
+    assert(shell.z>44 and Sim.opponents(pursuer,shell))
+    pursuer.x,pursuer.z=shell.x,shell.z
+    Sim.step({pursuer,shell},stillInputs,100)
+    assert(pursuer.reward==1 and shell.defeat==150)
+    local x,z=Sim.returnPoint(shell)
+    assert(Sim.zone(x,z)==Sim.duel)
+    pursuer.z=28
+    Sim.step({pursuer},stillInputs,101)
+    pursuer.z=45
+    Sim.step({pursuer},stillInputs,102)
+    assert(pursuer.fight==0)
+    pursuer.z=32
+    Sim.step({pursuer},stillInputs,103)
+    assert(pursuer.fight==0)
+end
+do
+    local ai=Bots.new(Sim)
+    local robot,player=Sim.new(2),Sim.new(1,1)
+    local chasePair={player,robot}
+    player.x,player.z,player.safe=0,28,0
+    robot.x,robot.z,robot.safe=0,24,0
+    Sim.step(chasePair,stillInputs,1,nil,ai)
+    player.z=40
+    for t=2,90 do Sim.step(chasePair,stillInputs,t,nil,ai) end
+    assert(robot.z>29)
+    player.z=70
+    for t=91,230 do Sim.step(chasePair,stillInputs,t,nil,ai) end
+    assert(Sim.zone(robot.x,robot.z)==Sim.duel and player.hit==0)
+    robot.egg,robot.z,robot.vz,robot.vy=true,28,21,11.5
+    for t=231,260 do Sim.step(chasePair,stillInputs,t,nil,ai) end
+    assert(robot.z>35)
+    local stuck=Sim.new(2)
+    local turn=Bots.new(Sim)
+    local start=turn(stuck,{player,stuck},1)
+    local finish=turn(stuck,{player,stuck},37)
+    assert(start.x*finish.x+start.z*finish.z<0)
+end
 local gate=Sim.new(1,1)
 gate.x,gate.z=Sim.portal.x,Sim.portal.z
 local gateView=table.clone(gate)
@@ -301,7 +350,7 @@ for t=1,3600 do
     Sim.step(practice,{stillInputs[1]},t,meadow2,active)
     for i=2,4 do
         local bot=practice[i]
-        assert(Sim.zone(bot.x,bot.z)==Sim.home(i))
+        assert(not Sim.garden(bot.x,bot.z) and bot.warps==0)
     end
 end
 assert(practice[1].hit==0 and practice[3].kills+practice[4].kills>0)

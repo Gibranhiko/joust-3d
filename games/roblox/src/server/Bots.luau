@@ -26,7 +26,7 @@ function Bots.new(sim)
     local function choose(a,s,list,tick)
         local best,score=nil,math.huge
         for _,b in list do
-            if b==a or b.defeat>0 or not sim.inside(sim.home(a.i),b.x,b.z) then continue end
+            if b==a or not sim.opponents(a,b) or (a.egg and b.egg) then continue end
             if b.id~=0 and b.egg then
                 local training=sim.home(a.i)==sim.duel
                 respite[b.i]=tick+(if training then 840 else 540)
@@ -62,13 +62,33 @@ function Bots.new(sim)
         end
         local home=sim.home(a.i)
         local easy=home==sim.duel
-        if s.target and (s.target.defeat>0 or not sim.inside(home,s.target.x,s.target.z)) then
+        if s.target and (list[s.target.i]~=s.target or not sim.opponents(a,s.target)) then
             s.mode,s.target,s.nextTick="seek",nil,0
         end
-        if a.grace>0 and s.mode~="retreat" then retreat(s,a,tick) end
+        if not a.egg and s.mode=="retreat" and not sim.inside(home,a.x,a.z) then
+            s.mode,s.nextTick="seek",0
+        end
+        if a.grace>0 and sim.inside(home,a.x,a.z) and s.mode~="retreat" then retreat(s,a,tick) end
         if s.mode=="retreat" and tick<s.untilTick then return s.cmd end
         if tick<s.nextTick then return s.cmd end
         s.nextTick=tick+6
+        -- Check real displacement at low frequency, including repeated blocked hops.
+        if not s.check or tick>=s.check then
+            local cmd=s.cmd
+            if s.check and cmd.x^2+cmd.z^2>.4 and distance(a.x-s.x,a.z-s.z)<.65 then
+                local side=if a.i%2==0 then 1 else -1
+                s.mode,s.target,s.turn="turn",nil,tick+(if a.egg then 48 else 30)
+                s.cmd=steer(-side*cmd.z-.35*cmd.x,side*cmd.x-.35*cmd.z)
+            end
+            s.x,s.z,s.check=a.x,a.z,tick+(if a.egg then 48 else 36)
+        end
+        if s.mode=="turn" then
+            if tick<s.turn then
+                s.cmd.tap=if a.egg then a.ground and a.hop==0 else a.vy<1 and a.y<12
+                return s.cmd
+            end
+            s.mode="seek"
+        end
         if s.mode=="dive" then
             if a.kills>s.kills then
                 s.failures=0
@@ -81,13 +101,20 @@ function Bots.new(sim)
         end
         local b=choose(a,s,list,tick)
         if a.egg then
-            s.cmd=if b then steer(a.x-b.x,a.z-b.z) else {x=0,z=0}
+            s.cmd=if b then steer(a.x-b.x,a.z-b.z) else steer(home.x-a.x,home.z-a.z)
             s.cmd.tap=a.ground and a.hop==0
             return s.cmd
         end
-        local loot=not easy and world and world:target(a,tick)
+        local outside=not sim.inside(home,a.x,a.z)
+        local loot=not easy and world and (not outside or (not b and s.mode=="loot")) and world:target(a,tick)
+        if outside and not b and (not loot or not sim.near(home,a.x,a.z,10)) then
+            s.mode,s.target="return",nil
+            s.cmd=steer(home.x-a.x,home.z-a.z)
+            s.cmd.tap=a.y<6 and a.vy<1
+            return s.cmd
+        end
         if loot and not (b and b.egg and distance(b.x-a.x,b.z-a.z)<20) then
-            s.mode,s.target="seek",nil
+            s.mode,s.target="loot",nil
             s.cmd=steer(loot.x-a.x,loot.z-a.z)
             s.cmd.tap=a.y<loot.y-2 and a.vy<2
             s.cmd.dive=a.y>loot.y+2
@@ -95,7 +122,8 @@ function Bots.new(sim)
         end
         if not b then
             s.target,s.mode=nil,"seek"
-            s.cmd=steer(home.x+5*math.sin(tick/180)-a.x,home.z-5-a.z)
+            local angle=tick/190+a.i*2.4
+            s.cmd=steer(home.x+home.r*.48*math.sin(angle)-a.x,home.z+home.r*.36*math.cos(angle)-a.z)
             s.cmd.run=false
             return s.cmd
         end
@@ -108,7 +136,8 @@ function Bots.new(sim)
         local gap=a.y-b.y
         if b.egg then
             s.mode="seek"
-            s.cmd=steer(dx+.17*b.vx,dz+.17*b.vz)
+            local lead=if easy then .1 else math.clamp(d/24,.1,.44)
+            s.cmd=steer(dx+lead*b.vx,dz+lead*b.vz)
             s.cmd.dive=gap>1.6
             s.cmd.tap=gap< -2 and a.vy<1
             return s.cmd

@@ -173,3 +173,13 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 - DONE RBX-201 · Animar la vuelta en la zona y dar dos segundos de protección al retomar el control.
 - DONE RBX-202 · Diferenciar impacto, captura, escape y reaparición.
 - DONE RBX-203 · Pruebas de contactos, cámara, replicación y rendimiento en Studio.
+
+## Persecuciones fuera de la arena
+
+- DONE RBX-204 · Sustituir el límite físico por un territorio flexible para los bots.
+- DONE RBX-205 · Dejar salir a los huevos de jugadores y bots sin habilitar portales.
+- DONE RBX-206 · Continuar combates y capturas entre participantes fuera de la línea.
+- DONE RBX-207 · Regresar al territorio y mantener seguro el jardín.
+- DONE RBX-208 · Detectar falta de avance y probar un desvío lateral.
+- DONE RBX-209 · Variar patrullas, recoger recursos cercanos y anticipar brincos.
+- DONE RBX-210 · Validar límites, persecución, replicación y FPS en Studio.
