@@ -320,7 +320,7 @@ local function gamepad(_,state,input)
     local released=state==Enum.UserInputState.End
     if k==key.Thumbstick1 or k==key.Thumbstick2 then
         local v=if released then Vector2.zero else Vector2.new(input.Position.X,-input.Position.Y)
-        if v.Magnitude<.16 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.16)/.84) end
+        if v.Magnitude<.13 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.13)/.87) end
         if k==key.Thumbstick1 then
             stick=v
         else
@@ -330,8 +330,8 @@ local function gamepad(_,state,input)
         release(k)
     elseif k==key.ButtonR2 or k==key.ButtonL2 then
         -- Hysteresis keeps a partially pressed trigger from repeating taps.
-        if input.Position.Z>=.25 then press(k)
-        elseif input.Position.Z<=.12 then down[k]=nil end
+        if input.Position.Z>=.2 then press(k)
+        elseif input.Position.Z<=.09 then down[k]=nil end
     elseif state==Enum.UserInputState.Begin then
         press(k)
     end
@@ -532,7 +532,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
     local dist=if own.egg then 14 else 17+extraDistance
-    tilt+=(steep-tilt)*(1-math.exp(-dt*9))
+    tilt+=(steep-tilt)*(1-math.exp(-dt*13))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
     Scene.sight(eye,pos,own.egg,dt)
     camera.CFrame=CF(eye,focus)

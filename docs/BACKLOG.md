@@ -188,14 +188,14 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### A · Movimiento y controles
 
-- ACTIVE RBX-211 · Parámetros compartidos y medición base.
-- ACTIVE RBX-212 · Carrera y aceleración en tierra.
-- ACTIVE RBX-213 · Giros y frenado en vuelo.
-- ACTIVE RBX-214 · Gravedad y velocidad terminal.
-- ACTIVE RBX-215 · Ventana de aleteo y pulsaciones rápidas.
-- ACTIVE RBX-216 · Inicio y cancelación de picada.
-- ACTIVE RBX-217 · Entradas de teclado, palancas y gatillos.
-- ACTIVE RBX-218 · Mira, cámara y predicción.
+- DONE RBX-211 · Parámetros compartidos y medición base.
+- DONE RBX-212 · Carrera y aceleración en tierra.
+- DONE RBX-213 · Giros y frenado en vuelo.
+- DONE RBX-214 · Gravedad y velocidad terminal.
+- DONE RBX-215 · Ventana de aleteo y pulsaciones rápidas.
+- DONE RBX-216 · Inicio y cancelación de picada.
+- DONE RBX-217 · Entradas de teclado, palancas y gatillos.
+- DONE RBX-218 · Mira, cámara y predicción.
 
 ### B · Colisiones
 

@@ -149,7 +149,7 @@ local fly=Sim.new(1,1)
 fly.y,fly.ground=20,false
 local right={x=1,z=0}
 for t=1,12 do Sim.step({fly},{right},t) end
-assert(fly.vx>=13.5 and fly.vx<=15)
+assert(fly.vx>=.95*Sim.motion.air and fly.vx<=Sim.motion.air)
 for t=1,4 do Sim.step({fly},{{x=-1,z=0}},t) end
 assert(fly.vx<0)
 print("Local preview, replay, egg authority, 200 ms flight and reversal OK")
@@ -328,7 +328,8 @@ do
     player.z=70
     for t=91,230 do Sim.step(chasePair,stillInputs,t,nil,ai) end
     assert(Sim.zone(robot.x,robot.z)==Sim.duel and player.hit==0)
-    robot.egg,robot.z,robot.vz,robot.vy=true,28,21,11.5
+    robot.ground,robot.x,robot.y,robot.z=false,0,0,28
+    robot.egg,robot.vx,robot.vz,robot.vy=true,0,21,11.5
     for t=231,260 do Sim.step(chasePair,stillInputs,t,nil,ai) end
     assert(robot.z>35)
     local stuck=Sim.new(2)

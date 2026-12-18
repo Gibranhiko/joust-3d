@@ -3,6 +3,22 @@
 local Sim = {}
 local dt = 1/60
 Sim.dt = dt
+local motion=table.freeze({
+    walk=7,run=16,air=19,groundRate=21,turn=19,brake=11,
+    gravity=36,terminal=25,dive=46,diveRate=12,flap=9.4,tap=.16,hold=.30,
+})
+Sim.motion=motion
+function Sim.diveVelocity(v)
+    return -motion.dive+(math.min(0,v)+motion.dive)*math.exp(-motion.diveRate*dt)
+end
+function Sim.diveTime(gap,v)
+    for step=1,40 do
+        v=Sim.diveVelocity(v)
+        gap+=v*dt
+        if gap<=0 then return step*dt end
+    end
+    return 40*dt
+end
 Sim.radius = 165
 Sim.duel={x=0,z=0,r=29}
 Sim.arena={x=70,z=0,r=37}
@@ -246,7 +262,7 @@ local function move(a,input,preview)
     end
     local norm=math.max(1,length(input.x,input.z))
     local x,z=input.x/norm,input.z/norm
-    if input.tap then a.buffer=.145 end
+    if input.tap then a.buffer=if a.egg then .145 else .24 end
     if a.egg then
         a.age+=dt
         if a.ground and a.buffer>0 and a.hop==0 then
@@ -272,11 +288,11 @@ local function move(a,input,preview)
         elseif a.power==1 then a.boost=if a.strong then .62 else .5
         else a.boost=if a.strong then .28 else .18 end
     end
-    local speed=if a.id==0 then (if input.run then 11.5 else 8) elseif a.ground then (if input.run then 13 else 5) else 15
+    local speed=if a.id==0 then (if input.run then 11.5 else 8) elseif a.ground then (if input.run then motion.run else motion.walk) else motion.air
     local steering=length(x,z)>.1
     local rate=if a.ground then 11 elseif steering then 5 else 2.1
     if a.id~=0 then
-        rate=if a.ground then 18 elseif steering then 12 else 5
+        rate=if a.ground then motion.groundRate elseif steering then motion.turn else motion.brake
     end
     a.vx=damp(a.vx,x*speed,rate)
     a.vz=damp(a.vz,z*speed,rate)
@@ -291,15 +307,17 @@ local function move(a,input,preview)
         a.vx,a.vz,a.vy=-math.sin(a.yaw)*gust,-math.cos(a.yaw)*gust,if a.strong then 20 else 12
     elseif a.boost>0 then a.vy=if a.strong then 42 else 33
     elseif a.meteor then a.vy=if a.strong then -65 else -49
-    elseif a.dive then a.vy=damp(a.vy,-34,6)
+    elseif a.dive then a.vy=Sim.diveVelocity(a.vy)
     elseif a.energy>0 and a.nextBeat==0 and (a.buffer>0 or input.hold) then
-        a.vy=math.min(18,math.max(0,a.vy)+9.4)
+        a.vy=math.min(18,math.max(0,a.vy)+motion.flap)
         a.energy=math.max(0,a.energy-3.45*cost)
-        a.nextBeat=if a.buffer>0 then .195 else .33
+        a.nextBeat=if a.buffer>0 then motion.tap else motion.hold
         a.buffer=0
         a.beat+=1
     else
-        a.vy=damp(a.vy,-8,if a.vy>0 then 1.55 else 2.6)
+        if a.vy>0 then a.vy=damp(a.vy,-8,1.55)
+        elseif a.vy< -motion.terminal then a.vy=damp(a.vy,-motion.terminal,8)
+        else a.vy=math.max(-motion.terminal,a.vy-motion.gravity*dt) end
         a.energy=math.max(0,a.energy-dt*3*(cost-1))
     end
     integrate(a)

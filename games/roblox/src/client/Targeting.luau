@@ -60,13 +60,13 @@ function Target.new(ui,sim,bugs)
         local function consider(p,i,id,vx,vz)
             local gap=a.y-p.Y
             if gap<.2 or gap>17 or (a.x-p.X)^2+(a.z-p.Z)^2>9^2 then return end
-            local time=math.clamp(gap/34+(34+math.clamp(a.vy,-34,18))*.0036,.05,.65)
+            local time=sim.diveTime(gap,a.vy)
             local lead=math.min(.24,time)
             local point=p+V(vx*lead,0,vz*lead)
             local offset=V(point.X-a.x,0,point.Z-a.z)
             local d=offset.Magnitude
             local reach=if id then 2.15 else 1.85
-            if d>math.min(7,reach+time*12) or move:Dot(offset)<-.25*d then return end
+            if d>math.min(7,reach+time*sim.motion.air*.78) or move:Dot(offset)<-.25*d then return end
             local _,seen=cam:WorldToViewportPoint(point)
             if not seen or blocked(from,point,sim) or blocked(cam.CFrame.Position,p,sim) then return end
             local score=d+.12*gap-2*move:Dot(offset)/math.max(.5,d)
@@ -96,7 +96,7 @@ function Target.new(ui,sim,bugs)
             scan(a,list,move,now)
             nextScan=now+.05
         end
-        if pressed then untilTime=now+.56 end
+        if pressed then untilTime=now+.44 end
         local diving=now<untilTime or (down and untilTime>0)
         if not aim.point then return move,diving end
         local p=aim.point
@@ -110,7 +110,7 @@ function Target.new(ui,sim,bugs)
         end
         if not diving then return move,false end
         local time=math.max(.07,deadline-now)
-        local desired=(offset-V(a.vx,0,a.vz)*math.min(.07,time*.55))/(15*math.max(.05,time-.06))
+        local desired=(offset-V(a.vx,0,a.vz)*math.min(.045,time*.55))/(sim.motion.air*math.max(.05,time-.045))
         if desired.Magnitude>1 then desired=desired.Unit end
         return move:Lerp(desired,.78),true
     end
