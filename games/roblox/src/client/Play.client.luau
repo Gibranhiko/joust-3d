@@ -151,16 +151,24 @@ local function clear()
     tap,use,drag,shiftRun=false,false,false,false
     stick,look=Vector2.zero,Vector2.zero
 end
-User.WindowFocusReleased:Connect(clear)
-User.GamepadDisconnected:Connect(clear)
+local gui=game:GetService("GuiService")
+local focused=true
+User.WindowFocusReleased:Connect(function() focused=false;clear() end)
+User.WindowFocused:Connect(function() focused=true end)
+User.GamepadDisconnected:Connect(function()
+    clear()
+    pad=#User:GetConnectedGamepads()>0
+end)
+User.GamepadConnected:Connect(function()
+    pad=true
+    notice("Mando conectado  ·  A o RT para aletear",3)
+end)
 User.TextBoxFocused:Connect(clear)
-game:GetService("GuiService").MenuOpened:Connect(clear)
-User.InputBegan:Connect(function(input,processed)
-    if processed then return end
-    local k=input.KeyCode
-    if input.UserInputType==Enum.UserInputType.MouseButton2 then drag=true;lastPointer=User:GetMouseLocation();User.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition end
+gui.MenuOpened:Connect(clear)
+local function press(k)
+    if down[k] then return end
     down[k]=true
-    if k==key.Space or k==key.ButtonA then tap=true end
+    if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
     if k==key.F or k==key.ButtonX then
         use=true
         if own and not own.egg then
@@ -171,19 +179,53 @@ User.InputBegan:Connect(function(input,processed)
     end
     if k==key.LeftShift or k==key.RightShift then shiftRun=own and own.ground end
     if k==key.C or k==key.ButtonR3 then recenter() end
+end
+
+-- Claim only flight controls, ahead of Roblox's default character actions.
+local function gamepad(_,state,input)
+    local result=Enum.ContextActionResult
+    if not focused or gui.MenuIsOpen or gui.SelectedObject or User:GetFocusedTextBox() then
+        clear()
+        return result.Pass
+    end
+    local k=input.KeyCode
+    if state==Enum.UserInputState.Cancel then clear();return result.Pass end
+    local released=state==Enum.UserInputState.End
+    if k==key.Thumbstick1 or k==key.Thumbstick2 then
+        local v=if released then Vector2.zero else Vector2.new(input.Position.X,-input.Position.Y)
+        if v.Magnitude<.16 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.16)/.84) end
+        if k==key.Thumbstick1 then stick=v else look=v end
+    elseif released then
+        down[k]=nil
+    elseif k==key.ButtonR2 or k==key.ButtonL2 then
+        -- Hysteresis keeps a partially pressed trigger from repeating taps.
+        if input.Position.Z>=.25 then press(k)
+        elseif input.Position.Z<=.12 then down[k]=nil end
+    elseif state==Enum.UserInputState.Begin then
+        press(k)
+    end
+    return result.Sink
+end
+game:GetService("ContextActionService"):BindActionAtPriority("EggboundControls",gamepad,false,
+    Enum.ContextActionPriority.High.Value,key.ButtonA,key.ButtonX,key.ButtonB,key.ButtonR1,
+    key.ButtonR2,key.ButtonL2,key.ButtonR3,key.Thumbstick1,key.Thumbstick2)
+
+User.InputBegan:Connect(function(input,processed)
+    if processed then return end
+    if input.UserInputType==Enum.UserInputType.MouseButton2 then
+        drag=true
+        lastPointer=User:GetMouseLocation()
+        User.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition
+    elseif input.UserInputType==Enum.UserInputType.Keyboard then
+        press(input.KeyCode)
+    end
 end)
 User.InputEnded:Connect(function(input)
-    down[input.KeyCode]=nil
+    if input.UserInputType==Enum.UserInputType.Keyboard then down[input.KeyCode]=nil end
     if input.UserInputType==Enum.UserInputType.MouseButton2 then stopDrag() end
-    if input.KeyCode==key.Thumbstick1 then stick=Vector2.zero end
-    if input.KeyCode==key.Thumbstick2 then look=Vector2.zero end
 end)
 User.InputChanged:Connect(function(input)
-    if input.KeyCode==key.Thumbstick1 or input.KeyCode==key.Thumbstick2 then
-        local v=Vector2.new(input.Position.X,-input.Position.Y)
-        if v.Magnitude<.16 then v=Vector2.zero else v=v.Unit*math.min(1,(v.Magnitude-.16)/.84) end
-        if input.KeyCode==key.Thumbstick1 then stick=v else look=v end
-    elseif drag and input.UserInputType==Enum.UserInputType.MouseMovement then
+    if drag and input.UserInputType==Enum.UserInputType.MouseMovement then
         local point=User:GetMouseLocation()
         local delta=point-(lastPointer or point)
         lastPointer=point
@@ -200,7 +242,7 @@ remote.OnClientEvent:Connect(function(list)
         if a.id~=player.UserId then continue end
         if not own then
             yaw=a.yaw
-            notice(if pad then "A · Aletea     B · Picada     R3 · Centra" else "Espacio · Aletea     Shift · Corre o cae en picada",6)
+            notice(if pad then "A/RT · Aletea    B/LT · Picada    RB · Corre    X · Poder" else "Espacio · Aletea     Shift · Corre o cae en picada",6)
         elseif a.egg~=own.egg then tap,use=false,false end
         if own and a.reward>own.reward then notice("¡Poder robado!  "..(names[a.power] or ""),1.6)
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)

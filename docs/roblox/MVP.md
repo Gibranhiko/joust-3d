@@ -38,6 +38,12 @@ En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba co
 
 Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persistencia, vestidor, sincronización web, salas por código, música y publicación.
 
+## Mando
+
+Palanca izquierda para moverse, derecha para mirar y R3 para centrar. A o RT aletean y permiten saltar en modo huevo. Mantener A o RT en vuelo permite aleteos automáticos. B o LT hacen picada, RB corre en tierra y X usa el poder. La ventana de la partida debe tener el foco.
+
+Studio detectó el mando como Gamepad1. En la versión previa, las pulsaciones de A llegaban a InputBegan con gameProcessedEvent activo y el filtro las descartaba. Play reserva los controles del juego mediante ContextActionService con prioridad alta. Los menús y campos de texto conservan la entrada. Los gatillos se activan al 25 % y se liberan al 12 % para evitar repeticiones cerca del umbral. Al desconectar, cancelar o perder foco se limpian las acciones.
+
 ## Respuesta de los controles
 
 Play envía dirección y botones hasta 30 veces por segundo y transmite los toques de aleteo y poder de inmediato. Prediction usa el movimiento de Simulation a 60 pasos por segundo para mostrar la respuesta local. Cada estado incluye el último número de entrada aplicado. El cliente reproduce solo los pasos posteriores, hasta 72, suaviza correcciones menores de tres studs y descarta el historial al entrar o salir del huevo. El servidor resuelve impactos, capturas, poderes obtenidos y puntos. El HUD usa esos resultados.
