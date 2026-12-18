@@ -5,7 +5,7 @@ local templates={}
 local RiderMesh={}
 local alba={["19D9B0"]="FFF6DC",["166491"]="243764",FF5860="FF394C",["324264"]="253566"}
 
-local function build(shape)
+function RiderMesh.build(shape)
     local mesh=assert(assets:CreateEditableMesh(),"mesh budget exhausted")
     local ids={}
     local v=shape.vertices
@@ -38,7 +38,7 @@ end
 function RiderMesh.prepare()
     if not game:IsLoaded() then game.Loaded:Wait() end
     for i,shape in data.shapes do
-        local ok,p=pcall(build,shape)
+        local ok,p=pcall(RiderMesh.build,shape)
         if not ok then
             for _,template in templates do template:Destroy() end
             table.clear(templates)

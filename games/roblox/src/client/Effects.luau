@@ -89,7 +89,7 @@ function Effects.new(root,part)
     glow.SpreadAngle=Vector2.zero
     glow.EmissionDirection=Enum.NormalId.Front
     glow.LockedToPart=true
-    local loot,stage
+    local loot,stage,escapes
     local prev,beat,reward,egg,meteor,active,run,glide,origin
     local function burst(color,n)
         spark.Color=ColorSequence.new(white,color)
@@ -133,7 +133,7 @@ function Effects.new(root,part)
             if a.egg then impact(base,now,white) end
             cloud:Emit(if a.egg then 14 else 6)
             feather:Emit(12)
-            burst(tint,14)
+            burst(if not a.egg and a.escaped~=escapes then colors[3] else white,14)
         end
         if reward and a.reward~=reward then
             burst(colors[3],24)
@@ -160,7 +160,7 @@ function Effects.new(root,part)
             if a.boost>0 or a.meteor then burst(tint,if a.strong then 24 else 12) end
             flame.Rate=if a.meteor then 68 elseif power==2 and not a.egg then 5 else 0
             tail.Color=ColorSequence.new(white,tint)
-            tail.Enabled=a.egg or a.meteor or (power==3 and a.boost>0)
+            tail.Enabled=not a.egg and (a.meteor or (power==3 and a.boost>0))
             for _,t in wings do
                 t.Color=ColorSequence.new(if a.boost>0 or a.meteor then tint else white)
                 t.Enabled=fast
@@ -188,6 +188,7 @@ function Effects.new(root,part)
                 end
             end
         end
+        escapes=a.escaped
         prev,beat,reward,egg,meteor=power,a.beat,a.reward,a.egg,a.meteor
         active,run,glide,origin=action,running,fast,base.Position
     end

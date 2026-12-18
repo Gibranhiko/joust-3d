@@ -99,3 +99,9 @@ Los rebotes repetidos bajaron 99.3 %. La IA acertó 35 de 78 picadas (44.9 %). S
 Studio local con un cliente y tres bots, después del arranque. En cinco ventanas consecutivas de 30 s se registraron 59.9, 60.0, 60.0, 60.0 y 60.0 FPS, con p95 de 18.2 a 18.4 ms. La sesión incluyó vuelo, fijación y cambio con teclado, además de periodos sin objetivo. El seguimiento se calcula en el cliente y conserva el formato y frecuencia de entrada. Falta probar LB y el cambio lateral en mando físico. Las pruebas multicliente y en equipo modesto siguen en RBX-120.
 
 La sexta ventana registró 39.7 FPS y p95 de 67.2 ms. Studio registró dos pérdidas de foco y activó el límite de renderizado durante 10.35 s en total. La siguiente ventana volvió a 59.9 FPS y p95 de 18.2 ms. Revisar RenderSchedulerState al comparar corridas.
+
+## Modo huevo · RBX-137 a RBX-141
+
+Studio local, un cliente y tres bots en una copia temporal. Se forzó la transformación de los cuatro jinetes cada 7.5 s y se alternaron capturas y escapes. Dos ventanas seguidas de 30 s dieron 60.0 FPS y p95 de 18.3 ms en ambas. Se observaron la gota, la grieta y el brillo, y se registraron ambas salidas. Quedó pendiente revisar en detalle el instante de dispersión de los fragmentos y escuchar el sonido. La versión jugable no contiene la secuencia forzada.
+
+La malla del huevo y la gota se generan una vez y se clonan por jinete. El cliente reutiliza segmentos de grieta, fragmentos y emisores. Se usan los datos de edad y escapes existentes sin modificar la frecuencia de red.

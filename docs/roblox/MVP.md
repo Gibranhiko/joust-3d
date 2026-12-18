@@ -65,6 +65,10 @@ En Servidor y clientes, selecciona 2 antes de iniciar. Cada cliente ve a Alba co
 
 Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, persistencia, vestidor, sincronización web, salas por código, música y publicación.
 
+## Cascarón y renacimiento
+
+La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. La captura deja un efecto breve en el lugar del huevo y devuelve al jinete a su punto de aparición.
+
 ## Combate y fijación manual
 
 El servidor toma decisiones de IA a 10 Hz y simula el movimiento a 60 Hz. Los bots se reparten rivales, buscan altura y anticipan el movimiento. Una vez iniciada la picada mantienen la dirección para permitir una esquiva. Tras fallar o rebotar se separan durante 0.8 s. Alternan combate, recargas y persecución de huevos.

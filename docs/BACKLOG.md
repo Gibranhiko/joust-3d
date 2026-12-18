@@ -72,3 +72,13 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-130 · Encuadre suave y mira blanca, amarilla o verde. Respetar cámara manual.
 - DONE RBX-131 · Ayuda horizontal de hasta 30 % durante descenso, sin picada automática.
 - DONE RBX-136 · Repetir tres escenarios de dos minutos y medir fotogramas en Studio con la asistencia activa.
+
+## Modo huevo · presentación
+
+[Diseño y tiempos](roblox/MVP.md#cascarón-y-renacimiento)
+
+- DONE RBX-137 · Cascarón crema ovoide sin banda ni ojos y con parpadeo de protección.
+- DONE RBX-138 · Gota visible desde la cámara, reacción al peligro, balanceo, salto y aterrizaje.
+- DONE RBX-139 · Grieta progresiva desde el segundo 4, temblor y brillo al cerrar la captura.
+- DONE RBX-140 · Distinguir escape y captura con sonido, fragmentos, humo y rebote del jinete.
+- DONE RBX-141 · Reutilizar efectos locales y medir la secuencia en Studio con objetivo de 60 FPS.

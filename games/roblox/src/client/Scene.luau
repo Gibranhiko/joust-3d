@@ -33,9 +33,11 @@ local floating,trees={},{}
 local cliffs={}
 local faded=false
 local buildEnvironment=require(script.Parent.Environment)
+local Shell=require(script.Parent.Shell)
 local Effects=require(script.Parent.Effects)
 function Scene.build()
     RiderMesh.prepare()
+    Shell.prepare(RiderMesh.build)
     Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
     cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
 end
@@ -74,21 +76,18 @@ function Scene.rider(i,localSlot)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
     local groups=RiderMesh.create(1+(i-localSlot)%4,bird,model,part)
-    local shell=model(root,"Huevo")
-    part(shell,"Ball",V(1.68,2.25,1.68),CF(0,1.12,0),"FFF4C9")
-    local band=disc(shell,0,1.02,0,.86,.19,"FFA838")
-    part(shell,"Ball",V(.24,.47,.2),CF(.52,1.75,-.55)*rot(0,0,.3),"4BDBFF",Enum.Material.Neon)
-    shell.WorldPivot=CFrame.identity
+    local shell=Shell.new(root,model,part)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
     shadow.Transparency=.55
     shadow.CastShadow=false
     local fx=Effects.new(root,part)
     local prevEgg,prevBeat,beatTime=nil,0,-1
-    local pos,yaw
-    local function update(a,dt,now)
+    local pos,yaw,escapes
+    local scale=1
+    local function update(a,dt,now,list)
         local target=V(a.x,a.y,a.z)
         local blend=1-math.exp(-dt*32)
-        if not pos or (target-pos).Magnitude>9 then pos=target end
+        if (prevEgg and not a.egg) or not pos or (target-pos).Magnitude>9 then pos=target end
         pos=if hero then target else pos:Lerp(target,blend)
         yaw=yaw or a.yaw
         yaw+=math.atan2(math.sin(a.yaw-yaw),math.cos(a.yaw-yaw))*blend
@@ -96,20 +95,23 @@ function Scene.rider(i,localSlot)
         if a.beat~=prevBeat then prevBeat,beatTime=a.beat,now end
         if a.egg~=prevEgg then
             bird.Parent=if a.egg then nil else root
-            shell.Parent=if a.egg then root else nil
+            if prevEgg then shell.release(now,a.escaped~=escapes) end
             prevEgg=a.egg
         end
+        escapes=a.escaped
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
         shadow.Position=V(pos.X,y+.14,pos.Z)
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
         fx.update(a,base,now,dt)
         if a.egg then
-            band.Color=Effects.colors[a.power] or Effects.colors[3]
-            shell:PivotTo(base*rot(0,if hero then math.pi else 0,math.sin(now*14)*math.min(.5,.09+math.abs(a.vy)*.06)))
-            for _,p in shell:GetChildren() do
-                p.Transparency=if a.age<1.5 then .22+.18*math.sin(now*22) else 0
-            end
+            shell.animate(a,pos,now,list)
         else
+            local size,lift=shell.scatter(now)
+            if scale~=size then
+                for _,group in groups do group:ScaleTo(size) end
+                scale=size
+            end
+            if lift>0 then base*=CF(0,lift,0) end
             local speed=math.sqrt(a.vx^2+a.vz^2)
             local walk=if a.ground then math.min(1,speed/4) else 0
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
@@ -119,7 +121,7 @@ function Scene.rider(i,localSlot)
             local flap=if now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)
             for _,side in {-1,1} do
                 local suffix=if side==1 then "R" else "L"
-                groups["Wing"..suffix]:PivotTo(body*CF(side*.9,1.38,0)*rot(0,0,side*flap)*CF(-side*.9,-1.38,0))
+                groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap)*CF(-side*.9*scale,-1.38*scale,0))
                 groups["Foot"..suffix]:PivotTo(base*CF(0,.29*math.max(0,side*stride),side*.3*stride))
             end
         end
@@ -127,7 +129,7 @@ function Scene.rider(i,localSlot)
     end
     return {update=update,destroy=function()
         bird:Destroy()
-        shell:Destroy()
+        shell.destroy()
         shadow:Destroy()
         fx.destroy()
     end}
