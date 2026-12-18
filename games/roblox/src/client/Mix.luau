@@ -7,9 +7,12 @@ return function(sound)
     group.Name="EggboundMusic"
     group.Parent=game:GetService("SoundService")
     local backing=script:GetAttribute("FloatingFeathers")
+    if not backing and game:GetService("RunService"):IsStudio() then
+        backing="rbxasset://sounds/Eggbound-FloatingFeathers.mp3"
+    end
     local song
     if backing and backing~="" then
-        song=sound(bell,1,.36)
+        song=sound(bell,1,.62)
         song.SoundId=backing
         song.SoundGroup=group
         song.Looped=true
@@ -31,8 +34,12 @@ return function(sound)
     local water=loop("action_swim.mp3",.68)
     local steps=loop("action_footsteps_plastic.mp3",1)
     local flap,land,knock=sound(air,1.67,.11),sound(thud,1,.24),sound(thud,.8,.26)
+    local spring=sound(air,1.05,.34)
     local powers={[0]=sound(air,1.62,.22),sound("action_get_up.mp3",1.53,.24),
         sound("impact_explosion_03.mp3",2.1,.19),sound(air,.69,.32)}
+    local hit=sound(thud,1,.42)
+    local accent=sound(bell,1,.19)
+    local pitches={[0]=1.65,1.27,.65,.95}
     local reward={sound(bell,1,.23),sound(bell,1,.22),sound(bell,1,.24)}
     local gain,duck,phase,timer,tempo=.85,0,0,0,1
     local function cycle()
@@ -40,7 +47,19 @@ return function(sound)
         return if gain==0 then "Sin música" elseif gain<.5 then "Música baja" else "Música normal"
     end
     local function events(a,old)
-        if a.grace>old.grace then knock:Play() end
+        if a.bugs>old.bugs then
+            spring.PlaybackSpeed=1.05
+            spring:Play()
+            task.delay(.07,function() spring.PlaybackSpeed=1.9 end)
+        end
+        if a.strike>old.strike then
+            hit.PlaybackSpeed=pitches[a.power]
+            hit.Volume=if a.strong then .6 else .44
+            hit:Play()
+            accent.PlaybackSpeed=if a.strong then 2.35 else 1.86
+            accent:Play()
+            duck=.17
+        elseif a.grace>old.grace then knock:Play() end
         if a.casts~=old.casts then powers[a.power]:Play() end
         if a.reward>old.reward then
             duck=.62
@@ -68,11 +87,11 @@ return function(sound)
         wind.Volume=if active then math.clamp(down*.004,0,.19) else 0
         water.Volume=if active then .13*math.max(0,1-math.sqrt(a.x^2+(a.z+100)^2)/34) else 0
         duck=math.max(0,duck-dt)
-        local mix=if not active then .1 elseif duck>0 then .24 else 1
+        local mix=if not active then .32 elseif duck>0 then .24 else 1
         group.Volume+=(gain*mix-group.Volume)*math.min(1,dt*12)
         local target=if a.egg then (if a.age>=3 then 1.55 else 1.4) elseif a.fight~=0 then 1.09 else 1
         tempo+=(target-tempo)*math.min(1,dt*6)
-        if song and song.IsLoaded then
+        if song and song.IsLoaded and song.Playing then
             song.PlaybackSpeed=tempo
             return
         end
@@ -85,7 +104,7 @@ return function(sound)
         local i=pattern[step]
         if i>0 then
             notes[i].PlaybackSpeed=.51*2^(chord[i]/12)
-            notes[i].Volume=if i==1 then .10 else .057
+            notes[i].Volume=if i==1 then .21 else .14
             notes[i]:Play()
         end
         if step==1 or step==5 or (a.fight~=0 and step%2==1) then

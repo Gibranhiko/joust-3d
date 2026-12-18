@@ -57,7 +57,7 @@ function Bots.new(sim)
     return function(a,list,tick,world)
         local s=states[a.i]
         if not s or s.actor~=a or s.egg~=a.egg then
-            s={actor=a,egg=a.egg,nextTick=0,mode="seek",failures=0,kills=a.kills,cmd={x=0,z=0}}
+            s={actor=a,strikeBase=a.strike,egg=a.egg,nextTick=0,mode="seek",failures=0,kills=a.kills,cmd={x=0,z=0}}
             states[a.i]=s
         end
         local home=sim.home(a.i)
@@ -68,7 +68,14 @@ function Bots.new(sim)
         if not a.egg and s.mode=="retreat" and not sim.inside(home,a.x,a.z) then
             s.mode,s.nextTick="seek",0
         end
-        if a.grace>0 and sim.inside(home,a.x,a.z) and s.mode~="retreat" then retreat(s,a,tick) end
+        if a.strike>s.strikeBase and a.power==3 then
+            s.strikeBase=a.strike
+            s.mode,s.nextTick,s.ready="seek",tick+15,tick+18
+            s.cmd=if s.target then steer(s.target.x-a.x,s.target.z-a.z) else steer(a.vx,a.vz)
+            return s.cmd
+        end
+        s.strikeBase=a.strike
+        if a.grace>0 and a.knock==0 and a.spring==0 and a.power~=3 and sim.inside(home,a.x,a.z) and s.mode~="retreat" then retreat(s,a,tick) end
         if s.mode=="retreat" and tick<s.untilTick then return s.cmd end
         if tick<s.nextTick then return s.cmd end
         s.nextTick=tick+6
@@ -155,7 +162,7 @@ function Bots.new(sim)
         if aligned and clear and gap>3.5 and gap<9 and tick>=s.ready then
             s.mode,s.untilTick,s.kills="dive",tick+29,a.kills
             cmd.dive=true
-            cmd.use=not easy and a.power==2 and a.mana>=sim.cost
+            cmd.use=not easy and not sim.protected(a) and a.power==2 and a.mana>=sim.cost
             return cmd
         end
         s.mode="seek"
@@ -167,11 +174,11 @@ function Bots.new(sim)
         local ceiling=if a.i==2 then 6 else 5
         cmd.tap=gap<ceiling and a.vy<2 and a.y<27 and d<28
         cmd.dive=gap>10 and a.vy> -9
-        local opportunity=(a.power==1 and gap< -2 and d<13)
+        local opportunity=(a.power==1 and gap<2 and gap> -8 and d<6)
             or (a.power==3 and math.abs(gap)<1.8 and d>5 and d<13)
             or (a.power==0 and d<4 and gap<2)
         if easy then cmd.run=false;return cmd end
-        if opportunity and tick>=math.max(s.ready,s.nextCast or 0) and a.boost==0
+        if opportunity and not sim.protected(a) and tick>=math.max(s.ready,s.nextCast or 0) and a.boost==0
             and a.mana>=sim.cost and not a.meteor then
             s.nextCast=tick+135
             cmd.use=true

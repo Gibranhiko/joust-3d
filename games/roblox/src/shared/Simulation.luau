@@ -83,6 +83,16 @@ end
 Sim.defeatSteps=150
 Sim.revealSteps=21
 Sim.cost=20
+local force={[0]=25,22,39,33}
+local goldForce={[0]=33,29,49,40}
+local range={[0]=4,6,9}
+local goldRange={[0]=7,9,12}
+function Sim.powerRange(id,strong)
+    return (if strong then goldRange else range)[id]
+end
+function Sim.protected(a)
+    return a.grace>0 or (a.safe>0 and (a.fight~=0 or Sim.zone(a.x,a.z)~=nil))
+end
 Sim.pads = {
     {x=-17,z=2,y=8,r=8},
     {x=15,z=-6,y=12,r=8.5},
@@ -140,7 +150,7 @@ function Sim.new(i:number,id:number?)
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
-        nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
+        impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
         recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,defeat=0,captor=0,captorId=0,
     }
@@ -257,11 +267,12 @@ local function move(a,input,preview)
         return
     end
     a.px,a.py,a.pz=a.x,a.y,a.z
-    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase'} do
+    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock'} do
         a[key]=math.max(0,a[key]-dt)
     end
     local norm=math.max(1,length(input.x,input.z))
     local x,z=input.x/norm,input.z/norm
+    if not input.dive then a.releaseDive=false end
     if input.tap then a.buffer=if a.egg then .145 else .24 end
     if a.egg then
         a.age+=dt
@@ -277,7 +288,7 @@ local function move(a,input,preview)
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
     a.pulse=false
-    if input.use and not input.build and not Sim.canBuild(a) and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.cost
+    if input.use and not Sim.protected(a) and not input.build and not Sim.canBuild(a) and a.recovery==0 and a.boost==0 and not a.meteor and a.mana>=Sim.cost
         and not (a.power==2 and a.ground) then
         a.strong,a.primed=a.primed,false
         a.mana-=Sim.cost
@@ -286,7 +297,9 @@ local function move(a,input,preview)
         a.recovery=.18
         if a.power==2 then a.meteor=true
         elseif a.power==3 then a.boost=if a.strong then .37 else .27
-        elseif a.power==1 then a.boost=if a.strong then .62 else .5
+        elseif a.power==1 then
+            a.windY=a.y
+            a.boost=if a.strong then .62 else .5
         else a.boost=if a.strong then .28 else .18 end
     end
     local speed=if a.id==0 then (if input.run then 11.5 else 8) elseif a.ground then (if input.run then motion.run else motion.walk) else motion.air
@@ -296,19 +309,22 @@ local function move(a,input,preview)
         rate=if a.ground then motion.groundRate elseif steering then motion.turn else motion.brake
     end
     if a.grace>.15 or a.bump>1.1 then rate=math.min(rate,3.2) end
+    if a.knock>0 then rate=math.min(rate,1.55) end
     a.vx=damp(a.vx,x*speed,rate)
     a.vz=damp(a.vz,z*speed,rate)
     local thin=math.max(0,(a.y-15)/15)
     local cost=1+.27*thin^2+.16*thin^3
-    a.dive=a.meteor or (not a.ground and a.grace<=.15 and input.dive==true and a.boost==0)
+    a.dive=a.meteor or (not a.ground and a.grace<=.15 and a.spring==0 and not a.releaseDive and input.dive==true and a.boost==0)
     if a.boost>0 and a.power==3 then
         local rush=if a.strong then 68 else 52
         a.vx,a.vz,a.vy=-math.sin(a.yaw)*rush,-math.cos(a.yaw)*rush,0
     elseif a.boost>0 and a.power==0 then
         local gust=if a.strong then 36 else 24
         a.vx,a.vz,a.vy=-math.sin(a.yaw)*gust,-math.cos(a.yaw)*gust,if a.strong then 20 else 12
-    elseif a.boost>0 then a.vy=if a.strong then 42 else 33
-    elseif a.meteor then a.vy=if a.strong then -65 else -49
+    elseif a.boost>0 then
+        a.pulse=a.boost>(if a.strong then .22 else .10)
+        a.vy=if a.strong then 42 else 33
+    elseif a.meteor then a.vy=if a.strong then -86 else -72
     elseif a.dive then a.vy=Sim.diveVelocity(a.vy)
     elseif a.energy>0 and a.nextBeat==0 and (a.buffer>0 or input.hold) then
         a.vy=math.min(18,math.max(0,a.vy)+motion.flap)
@@ -349,13 +365,25 @@ local function shove(b,vx,vz,vy)
     b.boost,b.meteor,b.dive=0,false,false
 end
 
+local function connect(a,b,nx,nz,vy)
+    local speed=(if a.strong then goldForce else force)[a.power]
+    shove(b,nx*speed,nz*speed,vy)
+    b.knock=.21
+    if a.power==1 then
+        b.grace=.42
+        b.nextBeat=math.max(b.nextBeat,if a.strong then .32 else .24)
+    end
+    -- One persistent confirmation per victim, even when a snapshot skips the hit.
+    a.strike+=1
+    b.impactId+=1
+end
 local function ram(a,b)
     if a.power~=3 or a.boost<=0 or math.abs(a.y-b.y)>2 then return false end
     local nx,nz=-math.sin(a.yaw),-math.cos(a.yaw)
     if (b.x-a.x)*nx+(b.z-a.z)*nz<0 then return false end
-    local speed=if a.strong then 29 else 20
-    shove(b,nx*speed,nz*speed,4)
-    shove(a,nx*8,nz*8,14)
+    connect(a,b,nx,nz,5)
+    shove(a,nx*16,nz*16,16)
+    a.spring,a.releaseDive=.2,true
     return true
 end
 
@@ -385,7 +413,7 @@ local function duel(a,b)
     a.combo+=1
     a.kills+=1
     a.points+=math.min(30,10+5*(a.combo-1))
-    if a.meteor then a.pulse=true end
+    if a.meteor then a.pulse=true;a.strike+=1 end
     a.vy,a.meteor,a.dive=13,false,false
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
@@ -415,17 +443,15 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
     for _,a in list do
         if a.egg or a.defeat>0 or not a.pulse or a.safe>0 or a.grace>0 then continue end
         local fire,twist=a.power==2,a.power==1
-        local radius=if fire then (if a.strong then 12 else 6)
-            elseif twist then (if a.strong then 9 else 6) else (if a.strong then 7 else 4)
-        local speed=if fire then (if a.strong then 38 else 24) elseif twist then 8 else (if a.strong then 21 else 14)
+        local radius=Sim.powerRange(a.power,a.strong)
+        local baseY=if twist then math.min(a.windY,a.y) else a.y
         for _,b in list do
             local dx,dz=b.x-a.x,b.z-a.z
             local d=length(dx,dz)
-            if a==b or not Sim.opponents(a,b) or b.egg or b.safe+b.grace>0 or d>radius or math.abs(a.y-b.y)>4 then continue end
+            if a==b or not Sim.opponents(a,b) or b.egg or b.safe+b.grace>0 or d>radius or b.y<baseY-4 or b.y>a.y+4 then continue end
             if Sim.floor(a.x,a.y,a.z)>b.y+.1 or Sim.floor(b.x,b.y,b.z)>a.y+.1 then continue end
-            local k=speed/math.max(.1,d)
-            shove(b,dx*k,dz*k,if twist then -5 elseif fire then 11 else 4)
-            if twist then b.nextBeat=math.max(b.nextBeat,if a.strong then .26 else .17) end
+            if d<.01 then dx,dz,d=-math.sin(a.yaw),-math.cos(a.yaw),1 end
+            connect(a,b,dx/d,dz/d,if twist then -7 elseif fire then 11 else 5)
         end
     end
     if world then world:step(list,tick) end

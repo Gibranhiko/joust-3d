@@ -249,3 +249,31 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 - DONE RBX-251 · Rendimiento y estabilidad.
 - DONE RBX-252 · Replicación y combates.
 - DONE RBX-253 · Balance y documentación.
+
+### H · Música local y catarinas
+
+- DONE RBX-254 · Diagnóstico de volumen y reproducción.
+- DONE RBX-255 · Integración local del MP3 original en Studio.
+- DONE RBX-256 · Mezcla y prueba de escucha con M.
+- DONE RBX-257 · Proteger el rebote de la picada anterior.
+- DONE RBX-258 · Impulso, compresión, sonido y partículas.
+- DONE RBX-259 · Pruebas de rebotes consecutivos.
+
+### I · Poderes
+
+- DONE RBX-260 · Separar frenado e impulso.
+- DONE RBX-261 · Viento defensivo.
+- DONE RBX-262 · Columna sostenida de Tornado.
+- DONE RBX-263 · Meteorito rápido y onda de 9 studs.
+- DONE RBX-264 · Embestida y rebote de Dash.
+- DONE RBX-265 · Conservar recursos bajo protección de combate.
+- DONE RBX-266 · Balance normal y dorado con oposición.
+
+### J · Impactos
+
+- DONE RBX-267 · Destello en impactos confirmados.
+- DONE RBX-268 · Acentos diferentes al lanzar y conectar.
+- DONE RBX-269 · Reacción del rival.
+- DONE RBX-270 · Cámara y vibración compatible.
+- DONE RBX-271 · Ajustar uso de poderes de los bots.
+- DONE RBX-272 · Validar replicación y rendimiento local.

@@ -195,3 +195,20 @@ En Studio, copia temporal con dos clientes y dos bots. Se forzaron las posicione
 | Individual en el jardín, compilación final | 60.0 | 18.7 ms |
 
 Hay cuadros por encima de 16.7 ms. Quedan por comprobar el mando físico, la mezcla de oído, la pista original autorizada y la latencia en internet.
+
+## RBX-272 · Rebote y poderes · 17 dic 2026
+
+En Luau se mantuvo la picada 0, 1, 3 y 60 pasos después del pisotón. En las cuatro pruebas la altura ganada fue 4.52 studs. Se verificó otro rebote tras soltar y volver a iniciar la picada. También se comprobó la entrada tardía en Tornado, el impacto único y la conservación del diamante y la carga bajo protección.
+
+Desplazamiento máximo en studs. Rival humano simulado a 3 studs, suelo plano y 27 pasos. En las columnas con oposición el rival corre hacia el atacante al recibir el impacto.
+
+| Poder | Normal con oposición | Dorado con oposición | Normal sin oposición |
+|---|---:|---:|---:|
+| Viento | 3.74 | 5.19 | 5.65 |
+| Tornado | 3.80 | 5.33 | 5.18 |
+| Meteorito | 6.31 | 8.16 | 8.81 |
+| Dash | 5.19 | 6.49 | 7.45 |
+
+Studio local, muestras de 30 s con foco. Dos clientes y dos bots en una copia temporal registraron el mismo impacto de Dash, derribo, captura y retorno. La ventana activa dio 59.7 FPS de media y 19.8 ms de p95. Un cliente registró errores internos de CoreGui y CreatorType al arrancar. El jardín en la compilación limpia dio 60.0 FPS y 18.7 ms de p95. Hay cuadros por encima de 16.7 ms.
+
+Ambos clientes cargaron el MP3 local de 167.04 s. Se escuchó la salida del sistema en combate y jardín, incluidos los cambios de volumen y silencio con M. Falta validar la vibración en un mando físico. No se publicó la experiencia ni el audio.

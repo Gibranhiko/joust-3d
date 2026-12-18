@@ -365,6 +365,7 @@ local function press(k)
     local a=shown or own
     if (k==key.F or k==key.ButtonX) and a and not a.egg then
         if Sim.canBuild(a) then buildKey=k
+        elseif Sim.protected(a) then notice("Espera a que termine la protección",.65)
         elseif a.power==2 and a.ground then notice("Despega para usar Meteorito",1)
         elseif a.mana<Sim.cost then notice("Recoge un par de alas azules",1)
         else use=true end
@@ -482,7 +483,13 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             warpTone:Play()
         end
         nearGate=close
-        if own and a.grace>own.grace then
+        if own and a.strike>own.strike then
+            impact,impactScale=synced,if a.strong then 5.2 else 3.6
+            buzz(if a.strong then .78 else .57)
+        elseif own and (a.bugs>own.bugs or a.impactId>own.impactId) then
+            impact,impactScale=synced,if a.bugs>own.bugs then 2.3 else 3
+            buzz(.4)
+        elseif own and a.grace>own.grace then
             impact,impactScale=synced,1.6
             buzz(.32)
         end
@@ -611,7 +618,9 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
     local warp=math.max(0,1-(now-arrived)/.35)
-    local kick=impactScale*math.sin(math.pi*math.clamp((now-impact)/.19,0,1))
+    local elapsed=now-impact
+    -- Hold just the camera accent, never the simulation or the controls.
+    local kick=impactScale*math.sin(math.pi*.5*math.clamp(math.min(elapsed/.045,(.22-elapsed)/.135),0,1))
     local speed=math.sqrt(view.vx^2+view.vz^2+math.min(0,view.vy)^2)
     speedZoom+=((if own.egg then 0 else math.clamp((speed-13)*.16,0,5))-speedZoom)*(1-math.exp(-dt*9))
     camera.FieldOfView=64+speedZoom+warp*9-kick

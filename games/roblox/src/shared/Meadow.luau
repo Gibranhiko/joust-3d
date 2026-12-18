@@ -108,7 +108,9 @@ function Meadow:step(list,tick)
                     end
                     continue
                 end
-                a.vy,a.y,a.ground,a.dive,a.meteor=12,p.y,false,false,false
+                -- An in-flight dive command can outlive the stomp on the server.
+                a.spring,a.releaseDive=.2,a.dive
+                a.vy,a.y,a.ground,a.dive,a.meteor=16,p.y,false,false,false
                 a.bugs+=1
                 a.points+=2
                 grant(a,a.bugs%6==0,self.sim.cost)

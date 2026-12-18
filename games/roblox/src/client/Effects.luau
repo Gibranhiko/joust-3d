@@ -39,7 +39,7 @@ local function ribbon(a,b)
     t.Parent=a
     return t
 end
-function Effects.new(root,part)
+function Effects.new(root,part,sim)
     local hub=part(root,"Block",V(.1,.1,.1),C(),"FFFFFF")
     hub.Name="Viento"
     hub.Transparency=1
@@ -77,8 +77,10 @@ function Effects.new(root,part)
     local wave=part(root,"Cylinder",V(.04,1,1),C(),"FFFFFF",Enum.Material.Neon)
     wave.CastShadow=false
     wave.Transparency=1
-    local since,phase=nil,0
-    local function impact(base,now,color)
+    local since,phase,span=nil,0,6
+    local impacts,strikes,casts
+    local function impact(base,now,color,radius)
+        span=if radius then radius*2-1 else 6
         since=now
         wave.CFrame=base*C(0,.26,0)*R(0,0,math.pi/2)
         wave.Color=color
@@ -89,7 +91,7 @@ function Effects.new(root,part)
     glow.SpreadAngle=Vector2.zero
     glow.EmissionDirection=Enum.NormalId.Front
     glow.LockedToPart=true
-    local loot,stage,escapes
+    local loot,stage,escapes,bugs
     local prev,beat,reward,egg,meteor,active,run,glide,origin
     local reduced=false
     local function sleep()
@@ -97,6 +99,7 @@ function Effects.new(root,part)
         for _,t in {tail,wings[1],wings[2],spirals[1],spirals[2]} do t.Enabled=false;t:Clear() end
         for _,m in marks do m.Transparency=1 end
         wave.Transparency=1
+        impacts,strikes,casts,bugs=nil,nil,nil,nil
         since,prev,beat,reward,egg,meteor=nil,nil,nil,nil,nil,nil
         active,run,glide,origin,loot,stage=nil,nil,nil,nil,nil,nil
     end
@@ -114,6 +117,11 @@ function Effects.new(root,part)
         if reduced~=middle then sleep();reduced=middle end
         local power=a.power
         local tint=colors[power] or hex("72FFC9")
+        if bugs and a.bugs>bugs then
+            impact(base,now,hex("82FFD9"))
+            feather:Emit(8)
+        end
+        bugs=a.bugs
         if loot and loot~=a.loot then burst(if a.prize==2 then colors[3] else hex("50DFFF"),if a.prize==2 then 21 else 8) end
         loot=a.loot
         local level=if not a.egg and a.primed then 1 else 0
@@ -145,6 +153,19 @@ function Effects.new(root,part)
                 m.Size=if power==2 then V(.26,.58,.27) else V(.16,.57,.2)
             end
         end
+        if impacts and a.impactId>impacts then
+            burst(white,26)
+            feather:Emit(8)
+            impact(base,now,white,2.4)
+        end
+        if strikes and a.strike>strikes then
+            burst(tint,if a.strong then 31 else 18)
+            if power==3 then impact(base,now,tint,3.2) end
+        end
+        if casts and a.casts>casts and power<2 then
+            impact(base,now,tint,sim.powerRange(power,a.strong))
+        end
+        impacts,strikes,casts=a.impactId,a.strike,a.casts
         if egg~=nil and egg~=a.egg then
             if a.egg then impact(base,now,white) end
             cloud:Emit(if a.egg then 18 else 6)
@@ -156,14 +177,14 @@ function Effects.new(root,part)
             feather:Emit(6)
         end
         if not reduced and beat and beat~=a.beat and not a.egg then feather:Emit(4) end
-        if meteor and not a.meteor and not a.egg then
-            impact(base,now,colors[2])
+        if meteor and not a.meteor and not a.egg and a.knock==0 then
+            impact(base,now,colors[2],sim.powerRange(2,a.strong))
             dust:Emit(14)
             burst(colors[2],26)
         end
         if since then
             local u=math.min(1,(now-since)/.22)
-            local diameter=1+(if a.strong and power==2 then 22 else 6)*u*(2-u)
+            local diameter=1+span*u*(2-u)
             wave.Size=V(.04,diameter,diameter)
             wave.Transparency=.58+.42*u
             if u>=1 then since=nil end
@@ -188,7 +209,8 @@ function Effects.new(root,part)
                 phase=(phase+dt*(if a.boost>0 then 22 else 9))%(2*math.pi)
                 for i,t in spirals do
                     local angle=phase+i*math.pi
-                    local p=V(math.cos(angle)*r,1.6+.6*math.sin(angle),math.sin(angle)*r)
+                    local drop=if a.pulse then math.max(0,a.y-a.windY)*(if i==1 then .8 else .32) else 0
+                    local p=V(math.cos(angle)*r,1.6+.6*math.sin(angle)-drop,math.sin(angle)*r)
                     t.Attachment0.Position=p
                     t.Attachment1.Position=p+V(0,.26,0)
                 end

@@ -69,7 +69,7 @@ for id=1,3 do
     Sim.step({rider},{input},13)
     assert(rider.mana==80)
     if id==1 then assert(rider.vy==33)
-    elseif id==2 then assert(rider.meteor and rider.vy==-49)
+    elseif id==2 then assert(rider.meteor and rider.vy==-72)
     else assert(rider.vx>51) end
     local previous=rider.mana
     input.use=true
@@ -524,4 +524,81 @@ do
     for n=1,14 do Sim.preview(probe,{x=0,z=0}) end
     assert(probe.vx<1.9)
     print("Fall, dive estimate, two taps 50 ms apart and air brake OK")
+end
+
+do
+    for _,heldSteps in {0,1,3,60} do
+        local springField,r=Meadow.new(Sim),Sim.new(1,1)
+        local function lineUp(t)
+            r.x,r.z=Meadow.position(springField.items[#springField.items],#springField.items,t)
+            r.y,r.vy,r.ground=1.2,-31,false
+        end
+        lineUp(1)
+        local cmd={x=0,z=0,dive=true}
+        Sim.step({r},{cmd},1,springField)
+        local peak=r.y
+        for t=2,60 do
+            cmd.dive=t<=heldSteps+1
+            Sim.step({r},{cmd},t,springField)
+            peak=math.max(peak,r.y)
+        end
+        assert(r.bugs==1 and peak-.97>=4 and peak-.97<=5)
+        cmd.dive=false
+        Sim.step({r},{cmd},61,springField)
+        cmd.dive=true
+        Sim.step({r},{cmd},62,springField)
+        assert(r.dive)
+        springField=Meadow.new(Sim)
+        lineUp(63)
+        Sim.step({r},{cmd},63,springField)
+        assert(r.bugs==2 and r.vy==16)
+        print("Ladybug held steps, lift",heldSteps,peak-.97)
+    end
+end
+
+do
+    local function measure(id,gold,resist)
+        local caster,mark=Sim.new(1,1),Sim.new(2,2)
+        caster.x,caster.z,caster.safe,caster.power,caster.primed=0,0,0,id,gold
+        mark.x,mark.z,mark.safe=3,0,0
+        if id==2 then caster.y,caster.ground=.6,false end
+        local cmds={{x=1,z=0,use=true},{x=0,z=0}}
+        local peak=0
+        for t=1,27 do
+            Sim.step({caster,mark},cmds,t)
+            if mark.impactId>0 then
+                cmds[1].x=0
+                cmds[2].x,cmds[2].run=resist and -1 or 0,true
+            end
+            peak=math.max(peak,mark.x-3)
+        end
+        assert(caster.strike==1 and mark.impactId==1 and not mark.egg)
+        return peak
+    end
+    for id=0,3 do
+        local normal,gold,neutral=measure(id,false,true),measure(id,true,true),measure(id,false,false)
+        local minPush=({[0]=3,3,5,4})[id]
+        assert(normal>=minPush and normal<=minPush+2 and gold>normal and neutral>=normal)
+        print("Push, resisted / gold / neutral",id,normal,gold,neutral)
+    end
+end
+
+do
+    -- Start out of range and enter halfway through the rising column.
+    local source,mark=Sim.new(1,1),Sim.new(2,2)
+    source.x,source.z,source.power,source.primed=0,0,1,true
+    mark.x,mark.z,mark.safe=11,0,0
+    local cmds={{x=0,z=0,use=true},{x=0,z=0}}
+    Sim.step({source,mark},cmds,1)
+    assert(source.casts==0 and source.primed and source.mana==100)
+    source.safe,source.grace,cmds[1].use=0,.1,true
+    Sim.step({source,mark},cmds,2)
+    assert(source.casts==0 and source.primed and source.mana==100)
+    source.grace,cmds[1].use=0,true
+    for t=3,14 do Sim.step({source,mark},cmds,t) end
+    assert(source.strike==0 and source.y>6)
+    mark.x=5
+    for t=15,32 do Sim.step({source,mark},cmds,t) end
+    assert(source.strike==1 and mark.impactId==1)
+    print("Protection, gold preservation and sustained tornado OK")
 end

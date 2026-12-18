@@ -16,18 +16,18 @@ El contacto compara la posición al cruzar 2.55 studs de altura con velocidad ve
 
 Se empieza con Viento y cinco usos. X o F ejecuta al presionar. Cada uso consume un segmento de 20. Una alita o una captura recupera uno. La captura también sustituye la habilidad. Al renacer se garantiza al menos un uso. Sin regeneración pasiva.
 
-Las catarinas son blancos de práctica. Cruzar la parte superior en descenso da rebote y recompensa. Los roces, ondas de choque y ataques horizontales no las eliminan. Cada recurso y cada catarina se comparte entre jugadores y reaparece. El servidor decide los contactos.
+Las catarinas son blancos de práctica. El pisotón lanza al jinete a 16 studs/s hacia arriba. Se protege el impulso durante 200 ms y se descarta la orden de picada anterior hasta soltarla. La compresión, el sonido y las partículas avisan del rebote. Los roces, ondas de choque y ataques horizontales no las eliminan. Cada recurso y cada catarina se comparte entre jugadores y reaparece. El servidor decide los contactos.
 
 Un diamante rellena vuelo y poder. El contorno y los segmentos dorados anuncian una mejora para el próximo uso válido. No se acumula. Intentar Meteorito desde tierra conserva la mejora. Mantener pulsado no repite el disparo. Se respetan la animación en curso y 180 ms de recuperación.
 
 | Poder | Uso | Con diamante |
 | --- | --- | --- |
 | Viento | Salto y empuje a 4 studs | Mayor salto y empuje a 7 |
-| Tornado | Sube y retrasa el aleteo rival hasta 0.17 s a 6 studs | Hasta 0.26 s a 9 studs |
-| Meteorito | Caída y onda de 6 studs | Caída más veloz y onda de 12 studs |
+| Tornado | Columna de 0.4 s y radio 6, retrasa el aleteo 0.24 s | Radio 9 y retraso 0.32 s |
+| Meteorito | Caída a 72 studs/s y onda de 9 studs | 86 studs/s y onda de 12 studs |
 | Dash | Embiste, rebota hacia arriba o atrapa un huevo | Más distancia y empuje |
 
-La protección evita cadenas de golpes. Tras una embestida se puede preparar una picada. Capturar termina el impulso para impedir mezclar poderes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
+Mientras dure la protección de reaparición en combate o la inmunidad tras un choque, no se consume poder ni diamante. Fuera de combate se conserva la movilidad inicial. El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el jinete y cada rival recibe como máximo un golpe por columna. El servidor confirma impactos y el cliente reproduce los acentos visuales y sonoros sin pausar el control. Tras una embestida se puede preparar una picada. Capturar termina el impulso para impedir mezclar poderes. Para convertirlos en huevo sigue haciendo falta pisarlos. Se mantiene un solo poder equipado.
 
 ## Primer vuelo
 
@@ -100,9 +100,9 @@ Guía de aprendizaje por sesión. El jardín indica el progreso acumulado del ni
 
 ## Audio local
 
-Mix.luau reproduce una base provisional de 92 BPM con sonidos incluidos en Studio. M alterna música normal, baja y apagada. La mezcla sube a 1.09× en combate, 1.4× en huevo y 1.55× desde los tres segundos. Se atenúa al recibir impactos, capturar o perder el foco. El viento sigue la caída y el agua la distancia a las cascadas.
+Studio reproduce Floating Feathers desde una copia local. Si falta, Mix.luau utiliza una base de 92 BPM con sonidos incluidos. M alterna música normal, baja y apagada. La mezcla sube a 1.09× en combate, 1.4× en huevo y 1.55× desde los tres segundos. Se atenúa al recibir impactos, capturar o perder el foco. El viento sigue la caída y el agua la distancia a las cascadas.
 
-La grabación original está en games/web/src/feathers.mp3. Tras autorizar su subida y acceso a la experiencia, configurar el atributo de cadena FloatingFeathers del módulo Mix con el URI rbxassetid:// correspondiente y conservarlo en Rojo. Mientras no cargue, se usa el acompañamiento local. PlaybackSpeed también cambia la afinación de una grabación. Validar el resultado antes de publicar.
+La pista original está en `games/web/src/feathers.mp3`. Para la prueba local se copió sin sustituir recursos a `content/sounds/Eggbound-FloatingFeathers.mp3` junto a la instalación activa de RobloxStudioBeta.exe. Tras una actualización de Studio o en otro equipo puede hacer falta repetir esa copia. El archivo del lugar no contiene la grabación. No se ha subido audio a Roblox. Una futura integración autorizada puede usar el atributo FloatingFeathers del módulo Mix con el URI del audio. PlaybackSpeed cambia también la afinación.
 
 ## Picada asistida
 

@@ -168,7 +168,7 @@ function Scene.rider(i,localSlot)
     local shadow=disc(root,0,0,0,1.05,.04,"234C43")
     shadow.Transparency=.55
     shadow.CastShadow=false
-    local fx=Effects.new(root,part)
+    local fx=Effects.new(root,part,Sim)
     local downward,compression=0,0
     local prevEgg,prevBeat,beatTime=nil,0,-1
     local pos,yaw,escapes
@@ -261,7 +261,8 @@ function Scene.rider(i,localSlot)
             local speed=math.sqrt(a.vx^2+a.vz^2)
             local walk=if a.ground then math.min(1,speed/4) else 0
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
-            local flinch=math.clamp((a.bump-.94)/.26,0,1)
+            local flinch=math.clamp(math.max((a.bump-.94)/.26,a.knock/.21),0,1)
+            compression=math.max(compression,(a.spring*5)^2)
             sit+=((if a.ground and speed<1 and a.rest>10 then 1 else 0)-sit)*(1-math.exp(-dt*9))
             local body=base*CF(0,-sit*.16-compression*.3,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
             groups.Body:PivotTo(body)
