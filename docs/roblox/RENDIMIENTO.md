@@ -69,3 +69,17 @@ Compilación local Eggbound-Isla.rbxlx, SHA-256 62EC1848E4471FF78C0D89BCC31884D1
 | 60–90 s | 60.0 | 18.0 ms |
 
 En una copia previa de prueba, cada vista alternó Tornado, Meteorito y Dash cada 3 s, con ráfagas de recompensa cada 2 s y cuatro aleteos por segundo. Esa carga sintética dio 60.0 FPS y p95 de 18.1 ms en 30 s. Después se ajustaron el color, las estelas y la onda de impacto, se bajaron las rocas y se corrigió la visibilidad cerca de los árboles. La compilación final no incluye la secuencia sintética. Queda pendiente medir en móvil y con varios clientes.
+
+## Jinetes de Blender · RBX-118
+
+Eggbound-Alba.rbxlx, SHA-256 F36621291EEA28EDAB24D1CC02F87B09D89D0035BD298CD28649FA2EB29E2DE0. La segunda exportación con Blender 5.3.1 y compilación con Rojo reprodujo ese hash. Studio local con RTX 5060 Laptop, vista aproximada de 1094 × 550, un jugador y tres bots. Antes de medir se comprobó el mensaje de nueve plantillas de Blender y se observaron las formas de los cuatro jinetes en vuelo.
+
+Mantener todas las mallas intermedias editables agotó el presupuesto durante la primera prueba. Se corrigió pasando cada una a tamaño fijo y destruyendo la intermedia antes de crear la siguiente. La vista alternativa se activó en el primer intento y se excluyó de las mediciones.
+
+| Ventana | FPS medios | p95 del fotograma |
+| --- | ---: | ---: |
+| 0–30 s | 59.9 | 18.1 ms |
+| 30–60 s | 60.0 | 18.0 ms |
+| 60–90 s | 60.0 | 17.9 ms |
+
+Los promedios coinciden con los de RBX-114 a RBX-117. La prueba local no incluye el tiempo de arranque, dispositivos móviles ni una experiencia publicada.

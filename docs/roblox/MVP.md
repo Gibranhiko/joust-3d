@@ -14,7 +14,13 @@ El contacto compara la posición al cruzar 2.55 studs de altura con velocidad ve
 
 ## Arte
 
-El exportador reconstruye formas y articulaciones de Brisa para crear Alba con otra paleta. Los conos se aproximan con piezas redondeadas. Para regenerar desde games/roblox ejecuta `blender --background --disable-autoexec ../../assets/blender/Jinetes.blend --python-exit-code 1 --python tools/export_rider.py`. Isla.blend sirve de referencia visual. Isla Corona toma como referencia la pradera de la web y las islas de Blender. Mantener el contraste entre césped lima, piedra violeta y agua turquesa, con caminos cálidos que guíen hacia las cascadas. Evitar desenfoque y partículas persistentes sobre el punto de aterrizaje.
+El [exportador](../../games/roblox/tools/export_rider.py) lee las mallas de Brisa, Brasa y Chispa en Jinetes.blend. Alba usa Brisa con plumaje blanco. Se conservan las posiciones, rotaciones, dimensiones y colores de las piezas y se adaptan los materiales a SmoothPlastic. El exportador comparte una triangulación entre esferas UV con vértices idénticos. Los grupos rígidos de cuerpo, piloto, alas y patas mantienen la animación del cliente.
+
+[RiderMesh](../../games/roblox/src/client/RiderMesh.luau) genera nueve plantillas locales una vez por cliente y libera la malla dinámica después de cada copia de tamaño fijo. Los cuatro jinetes clonan esas plantillas. Las mallas están ancladas y sin colisión. Si el cliente carece de permisos o memoria para alguna, se usan primitivas con las mismas transformaciones y se registra un aviso. En Studio verificar en Salida `Eggbound | Blender templates 9` antes de medir.
+
+La prueba local no requiere subir archivos. Antes de publicar, revisar con el propietario la opción [Allow Mesh / Image APIs](https://create.roblox.com/docs/reference/engine/classes/EditableMesh) y sus condiciones. Para probar sin ese permiso en una experiencia publicada quedará activa la vista simplificada. No se ha habilitado ningún servicio en la cuenta.
+
+Para regenerar desde games/roblox ejecuta `blender --background --disable-autoexec ../../assets/blender/Jinetes.blend --python-exit-code 1 --python tools/export_rider.py`. Isla.blend sirve de referencia visual. Isla Corona toma como referencia la pradera de la web y las islas de Blender. Mantener el contraste entre césped lima, piedra violeta y agua turquesa, con caminos cálidos que guíen hacia las cascadas. Evitar desenfoque y partículas persistentes sobre el punto de aterrizaje.
 
 Scene construye la vista local a partir de los radios y alturas de Simulation. Environment genera decorado estático y luz. Effects reutiliza emisores y estelas por jinete. Los cambios de estado y contadores ya replicados disparan los efectos. Ningún efecto decide contactos, añade mensajes o requiere publicar assets. Tornado usa espirales turquesas, Meteorito brasas naranjas y Dash líneas doradas.
 

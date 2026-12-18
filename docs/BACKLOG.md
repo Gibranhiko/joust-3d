@@ -32,6 +32,6 @@ Después de validar el vuelo, decidir si entran la asistencia suave, el guardado
 - DONE RBX-115 · P0 · Pradera con caminos, plataformas de roca, arboleda y cascadas animadas. Mantener libre el área de caída.
 - DONE RBX-116 · P0 · Aleteo, carrera, vuelo, picada, derribo, huevo, captura y pérdida de poder con efectos locales.
 - DONE RBX-117 · P0 · Diferenciar Tornado, Meteorito y Dash por silueta y movimiento. Limpiar rastros al cambiar de estado.
-- TODO RBX-118 · P1 · Recuperar mallas de Blender. Revisar antes de subir assets.
+- DONE RBX-118 · P1 · Brisa, Brasa y Chispa desde Blender, Alba con paleta propia. Nueve mallas compartidas verificadas en Studio. Revisar permisos antes de publicar.
 - TODO RBX-119 · P1 · HUD e iconos de poderes.
 - TODO RBX-120 · P0 · Revalidar el conjunto tras el cambio de mallas y HUD en dos clientes y hardware modesto.

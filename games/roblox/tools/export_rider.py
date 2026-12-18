@@ -1,37 +1,69 @@
-"""Run with Blender in background on assets/blender/Jinetes.blend."""
-import bpy
+"""Export Jinetes.blend into shared geometry and six rigid animation groups per rider."""
 from pathlib import Path
 
-# Convert Blender XYZ into right-handed Roblox coordinates. +X stays right, -Z faces forward.
-rows = []
-for obj in sorted(bpy.data.objects['Brisa'].children, key=lambda part: part.name):
-    x,y,z = obj.location
-    r,s,t = obj.scale
-    color = obj.data.materials[0].name[:6]
-    part = "Body"
+import bpy
+from mathutils import Matrix, Vector
+
+# Swap Blender Y/Z to keep +X right, +Y up and -Z forward. Reverse winding too.
+basis = Matrix(((1, 0, 0), (0, 0, 1), (0, 1, 0)))
+shapes = {}
+sphere_faces = {}
+riders = []
+
+
+def numbers(values):
+    return ",".join(f"{v:.6f}".rstrip("0").rstrip(".") if abs(v) >= 0.0000005 else "0"
+                    for v in values)
+
+
+def group(position):
+    x, _, z = position
     if z < .21:
-        part = 'FootR' if x>0 else 'FootL'
-    elif abs(x)>1 and z<1.5:
-        part = 'WingR' if x>0 else 'WingL'
-    elif z>=2.25:
-        part = 'Pilot'
-    shape = 'Ball'
-    # Cones taper in Blender. Approximate them with rounded parts without uploading meshes.
-    if len(obj.data.vertices) <= 64:
-        if len(obj.data.vertices)==8:
-            shape='Block'
-        elif abs(z-3.59)<.01:
-            shape='Band'
-        r,s,t = [(max(v.co[i] for v in obj.data.vertices)-min(v.co[i] for v in obj.data.vertices))/2 for i in range(3)]
-    if shape=='Block': r,s,t=obj.scale
-    angle = -obj.rotation_euler.y
-    if y < -1.2 and abs(x)<.1:
-        r,s,t,angle=.21,.29,.16,0
-    if abs(x)>.8 and 2.21<z<2.25:
-        r,s,t,angle=.13,.13,.30,(-.62 if x>0 else .62)
-    values = ', '.join(str(round(n,4)) for n in (x,z,y,2*r,2*t,2*s,angle))
-    rows.append(f'    {{"{part}", "{shape}", "{color}", {values}}},')
-assert len(rows)>35
-out=Path(__file__).resolve().parents[1]/'src/shared/RiderData.luau'
-out.write_text('-- Generated from Jinetes.blend by tools/export_rider.py\nreturn {\n'+'\n'.join(rows)+'\n}\n',encoding='utf-8')
-print('Rider parts:',len(rows))
+        return "FootR" if x > 0 else "FootL"
+    if abs(x) > 1 and z < 1.5:
+        return "WingR" if x > 0 else "WingL"
+    return "Pilot" if z >= 2.25 else "Body"
+
+
+def export(obj):
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    assert not obj.modifiers and len(mesh.materials) == 1
+    points = [basis @ v.co for v in mesh.vertices]
+    lo = Vector(map(min, zip(*points)))
+    hi = Vector(map(max, zip(*points)))
+    extent, center = hi - lo, (lo + hi) / 2
+    assert min(extent) > 0 and min(obj.scale) > 0
+    verts = numbers((p[i] - center[i]) / extent[i] for p in points for i in range(3))
+    faces = ",".join(str(index + 1) for face in mesh.loop_triangles
+                     for index in reversed(face.vertices))
+    flat = not mesh.polygons[0].use_smooth
+    # Blender picks different diagonals on identical UV spheres. Reuse one tessellation.
+    if not flat and len(points) == 222 and len(mesh.loop_triangles) == 440:
+        faces = sphere_faces.setdefault(verts, faces)
+    kind = "Block" if len(points) == 8 else "Band" if abs(obj.location.z - 3.59) < .01 else "Ball"
+    key = (kind, flat, verts, faces)
+    shape_id = shapes.setdefault(key, len(shapes) + 1)
+    pos = basis @ (obj.matrix_local @ (basis @ center))
+    rotation = basis @ obj.matrix_local.to_quaternion().to_matrix() @ basis
+    size = extent * (basis @ obj.scale)
+    color = mesh.materials[0].name[:6]
+    int(color, 16)
+    transform = numbers([*size, *pos, *(v for row in rotation for v in row)])
+    return f'        {{"{group(obj.location)}",{shape_id},"{color}",{transform}}},'
+
+
+for name in ("Brisa", "Brasa", "Chispa"):
+    objects = sorted(bpy.data.objects[name].children, key=lambda obj: obj.name)
+    assert {group(obj.location) for obj in objects} == {"FootL","FootR","WingL","WingR","Body","Pilot"}
+    riders.append(f"    {name}={{")
+    riders.extend(export(obj) for obj in objects)
+    riders.append("    },")
+    print(name, len(objects), "pieces,", sum(len(obj.data.loop_triangles) for obj in objects), "triangles")
+
+lines = ["-- Generated from Jinetes.blend by tools/export_rider.py", "return {", "    shapes={"]
+for kind, flat, verts, faces in shapes:
+    lines.append(f'        {{kind="{kind}",flat={str(flat).lower()},vertices={{{verts}}},faces={{{faces}}}}},')
+out = Path(__file__).resolve().parents[1] / "src/shared/RiderData.luau"
+out.write_text("\n".join([*lines, "    },", *riders, "}", ""]), encoding="utf-8")
+print(len(shapes), "shared shapes")

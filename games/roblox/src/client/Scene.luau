@@ -1,5 +1,5 @@
 local shared=game:GetService("ReplicatedStorage"):WaitForChild("Eggbound")
-local data=require(shared:WaitForChild("RiderData"))
+local RiderMesh=require(script.Parent:WaitForChild("RiderMesh"))
 local Sim=require(shared:WaitForChild("Simulation"))
 local Scene={}
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
@@ -35,6 +35,7 @@ local faded=false
 local buildEnvironment=require(script.Parent.Environment)
 local Effects=require(script.Parent.Effects)
 function Scene.build()
+    RiderMesh.prepare()
     cliffs=buildEnvironment(root,Sim,part,disc,model,floating,trees)
 end
 function Scene.sight(eye,focus)
@@ -67,30 +68,10 @@ function Scene.sight(eye,focus)
     end
 end
 
-local palettes={
-    {["19D9B0"]="FFF6DC",["166491"]="243764",FF5860="FF394C",["324264"]="253566"},
-    {["19D9B0"]="FF704D",["166491"]="9B2F51",FF5860="FFCB22"},
-    {["19D9B0"]="AC83FF",["166491"]="6230AB",FF5860="4CFEDF"},
-    {},
-}
-
 function Scene.rider(i,localSlot)
     local hero=i==localSlot
     local bird=model(root,"Jinete "..i)
-    local groups={}
-    local palette=palettes[1+(i-localSlot)%#palettes]
-    for _,row in data do
-        local name,shape,hex,x,y,z,w,h,d,angle=table.unpack(row)
-        if not groups[name] then groups[name]=model(bird,name) end
-        local color=palette[hex] or hex
-        if name=="Pilot" and color=="FFF1C7" then color="1D3569" end
-        if shape=="Band" then
-            disc(groups[name],x,y,z,w/2,h,color)
-        else
-            part(groups[name],shape,V(w,h,d),CF(x,y,z)*rot(0,0,angle),color)
-        end
-    end
-    for _,group in groups do group.WorldPivot=CFrame.identity end
+    local groups=RiderMesh.create(1+(i-localSlot)%4,bird,model,part)
     local shell=model(root,"Huevo")
     part(shell,"Ball",V(1.68,2.25,1.68),CF(0,1.12,0),"FFF4C9")
     local band=disc(shell,0,1.02,0,.86,.19,"FFA838")
