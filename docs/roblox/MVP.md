@@ -52,7 +52,7 @@ Meadow genera las posiciones desde los datos compartidos. El servidor entrega la
 
 El contacto lateral con una catarina empuja y da 1.2 s de inmunidad frente a otros roces. En el jardín inicial (Z ≥ 85, |X| ≤ 52) y en modo huevo el rebote es suave. Fuera del jardín el jinete pierde 10 de vuelo. Se respeta la protección inicial y el impulso de poderes. El pisotón tiene prioridad sobre el roce con la misma catarina.
 
-La física usa cilindros para las plataformas de 3.35 studs de espesor, el núcleo del molino y los bloques de basalto. El resto de la vegetación y las cascadas conservan el paso libre. Scene y Targeting usan Sim.crosses para comprobar el segmento completo. La cámara prueba pies, cabeza y punto previsto de picada. La geometría que estorba se atenúa en unos 100 ms y vuelve en unos 160 ms. Los objetos coleccionables en primer plano se atenúan localmente.
+La física usa cilindros para las plataformas de 3.35 studs de espesor, el núcleo del molino y los bloques de basalto. El resto de la vegetación y las cascadas conservan el paso libre. Targeting conserva Sim.crosses para validar la trayectoria de la picada. La cámara decide la visibilidad por separado con pruebas de oclusión entre el jinete y el ojo. Los objetos coleccionables en primer plano se atenúan localmente.
 
 ## Arte
 
@@ -82,7 +82,7 @@ Esta prueba prioriza teclado y mando. Quedan fuera controles táctiles, vestidor
 
 ## Cascarón y renacimiento
 
-La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. La captura deja un efecto breve en el lugar del huevo y devuelve al jinete al punto de reaparición de su zona.
+La presentación es local. El servidor mantiene la protección hasta 1.5 s, la captura entre 1.5 y 5 s y la salida a los 5.5 s. La gota reacciona a rivales cercanos. La primera grieta a los 4 s avisa que aún se puede capturar. A los 5 s desaparece la gota y el cascarón tiembla y se ilumina. Solo el escape confirmado muestra fragmentos dorados y al jinete creciendo en el mismo punto. Una captura inicia la [secuencia de derrota](#captura-y-visibilidad) y devuelve al jinete a su zona.
 
 ## Picada asistida
 
@@ -161,3 +161,18 @@ El letrero local muestra el progreso hacia la siguiente mejora. Los visitantes v
 Match usa Profiles por UserId. En Studio el perfil vive en la memoria del servidor local, incluso al reconectar dentro del mismo servidor. Detener la prueba lo elimina. En servidores publicados el adaptador usa DataStoreService con la colección EggboundHome_v1. No se han realizado escrituras en línea.
 
 UpdateAsync combina puntos de sesión con el total histórico. Mantiene el nivel mayor y un registro de las 12 sesiones más recientes para descontar los puntos ya reconocidos al reintentar. El guardado ocurre al entrar, tras mejorar, cada 45 segundos con cambios y al salir o cerrar. Los errores mantienen la partida activa, señalizan el guardado pendiente en casa y permiten reintentos limitados. Una interrupción prolongada puede perder progreso pendiente. Antes de publicar, probar en una experiencia de prueba autorizada, con salida y regreso desde otro servidor. Comprobar que el total se conserva y la clasificación empieza en cero.
+
+## Captura y visibilidad
+
+Scene filtra obstáculos cercanos y prueba líneas desde el cuerpo y la cabeza hasta la cámara. Las mallas de Blender comparten la geometría renderizada para [RaycastLocal](https://create.roblox.com/docs/reference/engine/classes/EditableMesh#RaycastLocal). Las primitivas usan consultas locales limitadas al grupo visible. Una isla por debajo de ambos extremos permanece opaca. El contacto físico y la mira por sí solos nunca activan la transparencia. La transición tarda unos 120 ms en ocultar, espera 45 ms al despejarse y tarda unos 160 ms en restaurar.
+
+El pisotón inicia el modo huevo. La derrota comienza solo si otro jinete captura ese huevo. El servidor entrega la recompensa una vez al captor. Durante 150 pasos la víctima queda fuera de los contactos, los recursos y las decisiones de combate. Los demás siguen jugando. Escapar conserva la eclosión normal.
+
+| Tiempo desde la captura | Presentación |
+|---|---|
+| 0–0.15 s | Impacto local y sonido de mordida |
+| 0.15–0.65 s | El huevo se comprime y se absorbe |
+| 0.65–1.65 s | Plano del lugar de la captura con nombre del rival |
+| 1.65–2.15 s | Transición a la zona de reaparición |
+| 2.15–2.50 s | Vuelve el jinete y despliega las alas |
+| Desde 2.50 s | Control y dos segundos de protección |

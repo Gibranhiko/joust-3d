@@ -24,6 +24,28 @@ a.x,a.y,a.z,a.vx,a.vy,a.vz=b.x,b.y,b.z,b.vx,b.vy,b.vz
 b.age=1.6
 Sim.step({a,b},controls,83)
 assert(a.power==2 and a.points==15 and not b.egg)
+assert(b.defeat==Sim.defeatSteps and b.captor==a.i and b.captorId==a.id)
+local lastX,lastZ=b.x,b.z
+local used=b.casts
+local beforeEscape=b.escaped
+local action={x=1,z=0,tap=true,hold=true,use=true,dive=true}
+local independent=Sim.new(3,3)
+local loopInputs={controls[1],action,{x=1,z=0,run=true}}
+local startX=independent.x
+local watched=table.clone(b)
+for step=1,160 do Sim.preview(watched,action) end
+assert(watched.defeat==150 and watched.x==lastX)
+for step=1,150 do
+    action.tap,action.use=true,true
+    Sim.step({a,b,independent},loopInputs,83+step)
+    assert(b.defeat==150-step and b.casts==used and not b.egg)
+    assert(a.reward==1 and b.escaped==beforeEscape)
+    if step<129 then assert(b.x==lastX and b.z==lastZ) end
+    if step<150 then assert(not Sim.opponents(a,b) and b.safe==0) end
+end
+assert(independent.x>startX+5 and b.safe==2 and b.ground and b.energy==100)
+assert(Sim.zone(b.x,b.z)==Sim.duel and b.power==0 and b.buffer==0)
+print("Single capture, 150-step exclusion, uninterrupted neighbor and protected return OK")
 local f=Sim.new(1,1)
 for i=1,180 do controls[1].hold=true;Sim.step({f},controls,i) end
 assert(f.y>12 and f.energy<100)

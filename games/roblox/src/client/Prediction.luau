@@ -11,6 +11,7 @@ function Prediction.new(sim)
     local function confirm(a)
         if a==confirmed then return end
         local changed=not confirmed or confirmed.egg~=a.egg or confirmed.hit~=a.hit
+            or (confirmed.defeat>0)~=(a.defeat>0)
         confirmed=a
         local previous=rider
         rider=table.clone(a)

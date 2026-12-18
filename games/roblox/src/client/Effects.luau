@@ -104,6 +104,12 @@ function Effects.new(root,part)
         spark.Color=ColorSequence.new(white,color)
         spark:Emit(if reduced then math.ceil(n*.35) else n)
     end
+    local function rebirth(base)
+        hub.CFrame=base
+        cloud:Emit(7)
+        feather:Emit(14)
+        burst(hex("6EFFD3"),20)
+    end
     local function update(a,base,now,dt,middle)
         if reduced~=middle then sleep();reduced=middle end
         local power=a.power
@@ -202,7 +208,7 @@ function Effects.new(root,part)
         prev,beat,reward,egg,meteor=power,a.beat,a.reward,a.egg,a.meteor
         active,run,glide,origin=action,running,fast,base.Position
     end
-    return {sleep=sleep,update=update,destroy=function()
+    return {sleep=sleep,rebirth=rebirth,update=update,destroy=function()
         wave:Destroy()
         hub:Destroy()
         for _,m in marks do m:Destroy() end

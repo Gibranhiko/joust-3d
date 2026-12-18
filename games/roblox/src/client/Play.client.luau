@@ -162,7 +162,9 @@ local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
     score.Text=string.format("#%d    •    %d pts",rank,a.points)
-    power.Visible=not a.egg
+    power.Visible=not a.egg and a.defeat==0
+    score.Visible=a.defeat==0
+    if a.defeat>0 then hint.Visible=false;return end
     flight(a.energy)
     local n=math.floor(a.mana/Sim.cost)
     uses.Text=n.."/5"
@@ -221,12 +223,21 @@ local diveTap=false
 local shown
 local extraDistance=0
 local nearGate=false
+local cinema=Instance.new("ScreenGui")
+cinema.Name="Impacto"
+cinema.IgnoreGuiInset=true
+cinema.ResetOnSpawn=false
+cinema.DisplayOrder=2
+cinema.Parent=ui.Parent
 local flash=Instance.new("Frame")
 flash.Size=UDim2.fromScale(1,1)
 flash.BackgroundTransparency=1
 flash.BorderSizePixel=0
-flash.Parent=ui
+flash.Parent=cinema
 local arrived=-10
+local defeat=require(script.Parent.Defeat)(cinema,Sim,panel,sound)
+local synced,impact,impactScale=0,-10,0
+local stomp=sound("action_jump_land.mp3",1.8,.27)
 local lastPointer
 local tilt=0
 local function stopDrag()
@@ -244,6 +255,7 @@ local function recenter()
     manual=os.clock()+1.5
 end
 local function rotate(dx,dy)
+    if own and own.defeat>0 then return end
     if dx~=0 or dy~=0 then looked=true end
     yaw+=dx
     pitch=math.clamp(pitch+dy,.1,1.15)
@@ -274,6 +286,7 @@ end)
 User.TextBoxFocused:Connect(clear)
 gui.MenuOpened:Connect(clear)
 local function press(k)
+    if own and own.defeat>0 then return end
     if down[k] then return end
     down[k]=true
     if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
@@ -362,6 +375,17 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
         if not own then
             yaw=a.yaw
         elseif a.egg~=own.egg or a.reward~=own.reward then tap,use,diveTap=false,false,false;aim.clear() end
+        synced=os.clock()
+        if a.defeat>0 and (not own or own.defeat==0) then
+            clear()
+            untilTime,center,extraDistance=0,nil,0
+            defeat.start(a,list,yaw,pitch)
+        elseif own and own.defeat>0 and a.defeat==0 then
+            clear()
+            defeat.finish()
+            yaw,pitch,manual,tilt,focus=a.yaw,.38,0,0,nil
+            notice("¡Al vuelo!  ·  2 s de protección",1.4)
+        end
         if own and a.warps~=own.warps then
             aim.clear()
             manual,center,anchoredYaw,yaw,pitch,focus=0,nil,nil,0,.38,nil
@@ -373,7 +397,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             notice(if arena then "Arena  ·  2 s de protección" else "Jardín  ·  Zona segura",1.9)
         end
         local gate=if a.z>90 then Sim.portal else Sim.returnGate
-        local close=not a.egg and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
+        local close=a.defeat==0 and not a.egg and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
         if close and not nearGate and a.lockout==0 then
             warpTone.PlaybackSpeed=.94
             warpTone:Play()
@@ -392,10 +416,17 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             elseif a.bugs~=own.bugs then notice(if gained then "+3 pts   ·   +1 uso" else "+3 pts",.95)
             elseif gained then notice("Alas azules   ·   +1 uso",.7) end
         end
+        if own and (a.hit>own.hit or a.kills>own.kills or a.reward>own.reward) then
+            impact=synced
+            impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3 else 2
+            if a.reward>own.reward then
+                chime.PlaybackSpeed=1.85
+                chime:Play()
+            else stomp:Play() end
+        end
         if own and a.reward>own.reward then notice("¡Poder robado!  "..(names[a.power] or ""),1.6)
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4)
-        elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3)
-        elseif own and own.egg and not a.egg then notice("¡Otra vez al vuelo!",1.2) end
+        elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3) end
         if own and a.nest>own.nest and own.building>0 then
             notice(if a.nest==3 then "¡Tu casita está lista!" else "¡Nido mejorado!",1.8)
             for i=1,3 do
@@ -422,6 +453,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if not own then return end
     local now=os.clock()
     dt=math.min(.25,dt)
+    local out=own.defeat>0
+    local offset=math.clamp(now-synced,0,.05)
     local dir=stick+Vector2.new(axis(key.D,key.A),axis(key.S,key.W))
     if dir.Magnitude>1 then dir=dir.Unit end
     if dir.Magnitude<.03 then anchoredYaw=nil else anchoredYaw=anchoredYaw or yaw end
@@ -431,7 +464,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local shift=down[key.LeftShift] or down[key.RightShift]
     local diving=false
     local downDive=diveTap or down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun)
-    if focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() then
+    if not out and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() then
         move,diving=aim.step(shown or own,latest,move,downDive==true,tap,now)
     end
     diveTap=false
@@ -443,6 +476,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         dive=diving,
         run=(down[key.ButtonR1] or shift)==true,
     }
+    if out then input={x=0,z=0} end
     local view,seq,stepped=predict(own,input,dt)
     shown=view
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
@@ -459,8 +493,17 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
             models[i]=Scene.rider(i,own.i)
             models[i].id=a.id
         end
-        local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot)
+        local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot,offset)
         if a==own then pos,heading=p,h end
+    end
+    if out then
+        local camera=workspace.CurrentCamera
+        camera.CameraType=Enum.CameraType.Scriptable
+        local elapsed=(Sim.defeatSteps-own.defeat)*Sim.dt+offset
+        local eye,subject=defeat.render(camera,flash,elapsed)
+        Scene.sight(eye,subject,elapsed<2.15,dt)
+        ring.Transparency=1
+        return
     end
     local tracking=diving and aim.point and not center and now>manual and not drag and look.Magnitude==0
     if center then
@@ -484,13 +527,14 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
     local warp=math.max(0,1-(now-arrived)/.35)
-    camera.FieldOfView=64+warp*9
+    local kick=impactScale*math.sin(math.pi*math.clamp((now-impact)/.19,0,1))
+    camera.FieldOfView=64+warp*9-kick
     flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
     local dist=if own.egg then 14 else 17+extraDistance
     tilt+=(steep-tilt)*(1-math.exp(-dt*9))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
-    Scene.sight(eye,focus,pos,if diving then aim.point else nil,dt)
+    Scene.sight(eye,pos,own.egg,dt)
     camera.CFrame=CF(eye,focus)
     camera.Focus=CF(focus)
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5

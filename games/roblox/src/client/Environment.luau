@@ -22,7 +22,7 @@ end
 
 return function(root,Sim,part,disc,model,floating,trees)
     lighting()
-    local valley=require(script.Parent.Valley)(root,model,trees,floating,Sim)
+    local valley,geometry=require(script.Parent.Valley)(root,model,trees,floating,Sim)
     local rng=Random.new(619)
     local function box(parent,x,y,z,w,h,d,color,angle,lean)
         return part(parent,"Block",V(w,h,d),C(x,y,z)*R(0,angle or 0,lean or 0),color)
@@ -316,7 +316,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         spray.LightEmission=.7
         spray.Parent=lip
     end
-    return falls:GetChildren(),function(pos,now)
+    return falls:GetChildren(),geometry or {},function(pos,now)
         if pos.Z< -55 and math.abs(pos.X)<55 then
             for k,w in foam do
                 w.part.CFrame=w.base*C(0,.22*math.sin(k*3+now*5),.23*math.cos(now*4+k))

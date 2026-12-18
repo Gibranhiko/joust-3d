@@ -26,7 +26,7 @@ function Bots.new(sim)
     local function choose(a,s,list,tick)
         local best,score=nil,math.huge
         for _,b in list do
-            if b==a or not sim.inside(sim.home(a.i),b.x,b.z) then continue end
+            if b==a or b.defeat>0 or not sim.inside(sim.home(a.i),b.x,b.z) then continue end
             if b.id~=0 and b.egg then
                 local training=sim.home(a.i)==sim.duel
                 respite[b.i]=tick+(if training then 840 else 540)
@@ -62,7 +62,7 @@ function Bots.new(sim)
         end
         local home=sim.home(a.i)
         local easy=home==sim.duel
-        if s.target and not sim.inside(home,s.target.x,s.target.z) then
+        if s.target and (s.target.defeat>0 or not sim.inside(home,s.target.x,s.target.z)) then
             s.mode,s.target,s.nextTick="seek",nil,0
         end
         if a.grace>0 and s.mode~="retreat" then retreat(s,a,tick) end

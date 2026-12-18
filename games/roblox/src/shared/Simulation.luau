@@ -37,9 +37,12 @@ function Sim.home(i)
     return if i==2 then Sim.duel else Sim.arena
 end
 function Sim.opponents(a,b)
+    if a.defeat>0 or b.defeat>0 then return false end
     local zone=Sim.zone(a.x,a.z)
     return zone~=nil and Sim.inside(zone,b.x,b.z)
 end
+Sim.defeatSteps=150
+Sim.revealSteps=21
 Sim.cost=20
 Sim.pads = {
     {x=-17,z=2,y=8,r=8},
@@ -100,14 +103,14 @@ function Sim.new(i:number,id:number?)
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
-        recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,
+        recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,defeat=0,captor=0,captorId=0,
     }
 end
 export type Rider=typeof(Sim.new(1,0))
 export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,build:boolean?}
 function Sim.atHome(a:Rider):boolean
     local n=Sim.nests[a.i]
-    return a.id~=0 and not a.egg and a.ground and a.y<.1
+    return a.id~=0 and a.defeat==0 and not a.egg and a.ground and a.y<.1
         and (n.x-a.x)^2+(n.z-a.z)^2<=2.35^2
 end
 function Sim.unlocked(a:Rider):boolean
@@ -198,10 +201,7 @@ local function integrate(a)
     end
 end
 local function hatch(a,caught)
-    if caught then
-        a.x,a.z,a.yaw=spawnPoint(a.i,a.id,Sim.zone(a.x,a.z))
-        a.y=0
-    else
+    if not caught then
         a.points+=5
         a.escaped+=1
     end
@@ -209,7 +209,23 @@ local function hatch(a,caught)
     a.mana,a.strong=math.max(Sim.cost,a.mana),false
     a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
 end
+function Sim.returnPoint(a)
+    return spawnPoint(a.i,a.id,Sim.zone(a.x,a.z))
+end
 local function move(a,input,preview)
+    if a.defeat>0 then
+        if preview then return end
+        a.defeat-=1
+        if a.defeat==Sim.revealSteps then
+            a.x,a.z,a.yaw=Sim.returnPoint(a)
+            a.y,a.ground=0,true
+            a.px,a.py,a.pz=a.x,0,a.z
+        elseif a.defeat==0 then
+            hatch(a,true)
+            a.captor,a.captorId=0,0
+        end
+        return
+    end
     a.px,a.py,a.pz=a.x,a.y,a.z
     for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout'} do
         a[key]=math.max(0,a[key]-dt)
@@ -322,10 +338,15 @@ local function duel(a,b)
 end
 function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bot:any?)
     for _,a in list do
-        local input=inputs[a.id] or bot(a,list,tick,world)
-        move(a,input,false)
-        if a.id~=0 then restAtHome(a,input) end
-        input.tap,input.use=false,false
+        local input=inputs[a.id]
+        if a.defeat==0 then
+            input=input or bot(a,list,tick,world)
+            move(a,input,false)
+            if a.id~=0 then restAtHome(a,input) end
+        else
+            move(a,nil,false)
+        end
+        if input then input.tap,input.use=false,false end
     end
     for i,a in list do
         for j=i+1,#list do duel(a,list[j]) end
@@ -351,7 +372,8 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
                 a.mana=math.min(100,a.mana+Sim.cost)
                 a.points+=5
                 a.reward+=1
-                hatch(b,true)
+                b.egg,b.defeat,b.captor,b.captorId=false,Sim.defeatSteps,a.i,a.id
+                b.vx,b.vy,b.vz,b.buffer,b.hop,b.bump=0,0,0,0,0,0
                 break
             end
         end

@@ -40,7 +40,7 @@ function RiderMesh.build(shape)
     p.CanTouch=false
     p.CanQuery=false
     p.Material=Enum.Material.SmoothPlastic
-    return p
+    return p,fixed
 end
 
 function RiderMesh.prepare()

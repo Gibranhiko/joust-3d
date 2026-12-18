@@ -160,3 +160,16 @@ La asistencia de picada, las recompensas y los perfiles figuran en los increment
 - TODO RBX-195 · Con autorización para publicar en una experiencia de prueba, verificar DataStore entre servidores y medir en dispositivos separados.
 
 El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción libre, el coliseo monumental y las ruinas detalladas.
+
+## Captura y visibilidad
+
+[Diseño](roblox/MVP.md#captura-y-visibilidad)
+
+- DONE RBX-196 · Comprobar obstáculos entre cámara y jinete sin usar la mira.
+- DONE RBX-197 · Evitar parpadeos y recuperar opacidad tras el cruce.
+- DONE RBX-198 · Resolver la derrota una sola vez y bloquear interacciones durante 150 pasos.
+- DONE RBX-199 · Comprimir y absorber el huevo al capturarlo.
+- DONE RBX-200 · Comunicar la derrota local con cámara, mensaje y sonido.
+- DONE RBX-201 · Animar la vuelta en la zona y dar dos segundos de protección al retomar el control.
+- DONE RBX-202 · Diferenciar impacto, captura, escape y reaparición.
+- DONE RBX-203 · Pruebas de contactos, cámara, replicación y rendimiento en Studio.

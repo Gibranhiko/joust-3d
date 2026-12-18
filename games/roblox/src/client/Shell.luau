@@ -168,12 +168,35 @@ function Shell.new(root,model,part,sim)
         local grow=math.min(1,t*2)
         return .22+.78*grow*(2-grow)+.09*math.sin(t*math.pi),.45*math.sin(t*math.pi)
     end
+    local function swallow(a,pos,elapsed,list,now)
+        local u=math.clamp((elapsed-.15)/.5,0,1)
+        local rival=list[a.captor]
+        local mouth=pos+V(0,2,0)
+        if rival and rival.id==a.captorId then
+            local toward=V(rival.x,rival.y+1.7,rival.z)-pos
+            mouth=pos+toward*math.min(1,5/math.max(.01,toward.Magnitude))
+        end
+        if u<1 then
+            shell.Parent=root
+            for _,line in lines do line.Transparency=1 end
+            drop.Transparency,glint.Transparency=1,1
+            local squeeze=math.sin(math.min(1,u*3)*math.pi)
+            local size=math.max(.025,1-u*u)
+            body.Size=V(1.72+.6*squeeze,2.44-1.06*squeeze,1.72+.6*squeeze)*size
+            local point=(pos+V(0,1.22,0)):Lerp(mouth,u*u)+V(0,1.05*math.sin(u*math.pi),0)
+            body.CFrame=C(point)*R(u*4,0,u*5)
+            body.Transparency=math.max(0,(u-.8)*5)
+        elseif shell.Parent then
+            release(now,false)
+        end
+        scatter(now)
+    end
     local function hide()
         shell.Parent,debris.Parent=nil,nil
         start,ground,landed=nil,nil,nil
         crack:Stop()
     end
-    return {hide=hide,animate=animate,release=release,scatter=scatter,destroy=function()
+    return {hide=hide,swallow=swallow,animate=animate,release=release,scatter=scatter,destroy=function()
         shell:Destroy()
         debris:Destroy()
     end}

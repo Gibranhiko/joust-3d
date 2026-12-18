@@ -147,3 +147,18 @@ Se mantienen 94 pares de alas, 11 diamantes y 18 catarinas. Se trasladaron 16 pa
 En el lugar limpio con servidor y dos clientes locales se verificaron las posiciones, el nombre del vecino y el progreso personal en cero. En el jardín, cada ventana en primer plano midió 60.0 FPS durante 30 segundos, con p95 de 18.9 y 18.6 ms. La segunda ventana registró 16.2 FPS antes de recibir el foco. El intervalo de la primera que incluyó el cambio de foco dio 23.3 FPS. Las muestras dependen de qué ventana esté activa. No garantizan 60 FPS constantes ni predicen el rendimiento en otros dispositivos.
 
 Las pruebas Luau verifican umbrales, cancelación, recuperación, propiedad y guardado con almacén simulado, incluyendo reconexión en otra plaza y respuesta perdida. Queda pendiente validar el servicio real tras autorizar la publicación de prueba.
+
+## RBX-203 · Captura y visibilidad · 17 dic 2026
+
+Studio local con una copia temporal instrumentada. Al aterrizar y rozar el costado de la isla, la transparencia local quedó en 0. Con la isla entre cámara y jinete subió a 0.97 y volvió a 0 al despejarse.
+
+Con dos clientes y dos bots se forzó una captura cada 12 s. Solo la víctima vio la derrota durante unos 2.5 s. El primer estado recibido tras recuperar el control mostraba 1.98 s de protección. El captor siguió jugando y sumó 30 puntos en seis capturas.
+
+| Intervalo de 30 s | FPS medios | Tiempo de cuadro p95 |
+| --- | ---: | ---: |
+| Cliente activo, primera muestra | 59.8 | 20.3 ms |
+| Cliente activo, segunda muestra | 60.0 | 20.4 ms |
+| Cambio de foco, víctima | 54.4 | 21.2 ms |
+| Cambio de foco, captor | 19.1 | 69.9 ms |
+
+El promedio en primer plano se acerca al objetivo de 60 FPS. Hay cuadros que superan 16.7 ms y el rendimiento cae en segundo plano. Falta medir en el cliente publicado.

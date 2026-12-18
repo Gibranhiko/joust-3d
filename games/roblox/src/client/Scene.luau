@@ -30,7 +30,7 @@ local function model(parent,name)
     return m
 end
 local floating,trees={},{}
-local cliffs={}
+local geometry,cliffs={},{}
 local waterfall={parts=cliffs}
 local buildEnvironment=require(script.Parent.Environment)
 local Shell=require(script.Parent.Shell)
@@ -75,45 +75,81 @@ function Scene.build()
     RiderMesh.prepare()
     Shell.prepare(RiderMesh.build)
     Scene.sync=require(script.Parent.Wildlife)(root,Sim,part,model,Scene.bugs)
-    cliffs,Scene.portals=buildEnvironment(root,Sim,part,disc,model,floating,trees)
+    cliffs,geometry,Scene.portals=buildEnvironment(root,Sim,part,disc,model,floating,trees)
     waterfall.parts=cliffs
     Scene.nests=require(script.Parent.Nests)(root,Sim,model,part,disc)
     indexTrees()
 end
 local function fade(group,hide,dt)
     local old=group.alpha or 0
-    local alpha=if hide then math.min(.97,old+dt*10) else math.max(0,old-dt*6)
+    if hide then group.linger=.045
+    elseif (group.linger or 0)>0 then
+        group.linger-=dt
+        return
+    end
+    local alpha=if hide then math.min(.97,old+dt*8) else math.max(0,old-dt*6)
     if old==alpha then return end
     group.alpha=alpha
     for _,p in group.parts do p.LocalTransparencyModifier=alpha end
 end
 
-local function intersects(eye,target,pad)
-    local c=pad.center
-    return Sim.crosses(eye.X,eye.Y,eye.Z,target.X,target.Y,target.Z,
-        c.X,c.Y+2,c.Z,pad.radius+.85,4.9)
+-- Test the rendered mesh, not the physics box used by Roblox's MeshPart.
+local function meshHit(mesh,from,to)
+    local ray=to-from
+    local face,hit=mesh:RaycastLocal(from,ray)
+    return face~=nil and hit~=nil and (hit-from):Dot(ray)>=0
+        and (hit-from).Magnitude<=ray.Magnitude
+end
+local function blocks(group,eye,body,head)
+    local p=group.parts[1]
+    local mesh=geometry[p.Name]
+    if mesh then
+        local cf,scale=p.CFrame,p.MeshSize/p.Size
+        local origin=cf:PointToObjectSpace(eye)*scale
+        -- From the player outward also catches the entrance when the camera is inside.
+        return meshHit(mesh,cf:PointToObjectSpace(body)*scale,origin)
+            or meshHit(mesh,cf:PointToObjectSpace(head)*scale,origin)
+    end
+    if not group.params then
+        local params=RaycastParams.new()
+        params.FilterType=Enum.RaycastFilterType.Include
+        local solids={}
+        for _,piece in group.parts do
+            if piece.Transparency<1 then
+                piece.CanQuery=true
+                table.insert(solids,piece)
+            end
+        end
+        params.FilterDescendantsInstances=solids
+        group.params=params
+    end
+    -- Start at the rider, so an eye inside a wall still crosses its surface.
+    return workspace:Raycast(body,eye-body,group.params)~=nil
+        or workspace:Raycast(head,eye-head,group.params)~=nil
 end
 
-function Scene.sight(eye,focus,pos,aim,dt)
+function Scene.sight(eye,pos,egg,dt)
     Scene.portals(pos,os.clock())
-    local delta=eye-focus
+    local body=pos+V(0,if egg then .8 else 1.12,0)
+    local head=pos+V(0,if egg then 1.85 else 2.95,0)
+    local delta=eye-body
     local length2=math.max(.01,delta:Dot(delta))
-    refresh(focus)
+    refresh(pos)
     for _,tree in nearTrees do
-        local offset=tree.center-focus
-        if (tree.alpha or 0)==0 and offset:Dot(offset)>34^2 then continue end
+        local offset=tree.center-body
         local along=math.clamp(offset:Dot(delta)/length2,0,1)
-        fade(tree,(offset-delta*along).Magnitude<(tree.radius or 5.3),dt)
+        local near=(offset-delta*along).Magnitude<(tree.radius or 5.3)+2
+        fade(tree,near and blocks(tree,eye,body,head),dt)
     end
-    fade(waterfall,Sim.crosses(eye.X,eye.Y,eye.Z,focus.X,focus.Y,focus.Z,0,17,-106,16.5,17),dt)
-    local feet,head=pos+V(0,.25,0),pos+V(0,3.45,0)
+    local falls=math.abs(pos.Z+105)<31 and math.abs(pos.X)<39
+    fade(waterfall,falls and blocks(waterfall,eye,body,head),dt)
     for _,pad in floating do
         local c=pad.center
-        local hide=false
-        if (c.X-pos.X)^2+(c.Z-pos.Z)^2<42^2 then
-            hide=intersects(eye,feet,pad) or intersects(eye,head,pad)
-                or (aim~=nil and intersects(eye,aim,pad))
-        end
+        local near=(c.X-pos.X)^2+(c.Z-pos.Z)^2<36^2
+        -- A platform below both endpoints is a floor, even at the rim.
+        local top=c.Y+1.9
+        local between=near and math.min(body.Y,eye.Y)<top and math.max(head.Y,eye.Y)>top-4.5
+        local hide=between and blocks(pad,eye,body,head)
         fade(pad,hide,dt)
     end
 end
@@ -137,8 +173,9 @@ function Scene.rider(i,localSlot)
     local pos,yaw,escapes
     local scale,sit=1,0
     local level,last,posed=nil,0,false
-    local function update(a,dt,now,list,observer,targeted)
-        gold.Enabled=a.primed and not a.egg
+    local missing=false
+    local function update(a,dt,now,list,observer,targeted,offset)
+        gold.Enabled=a.primed and not a.egg and a.defeat==0
         local target=V(a.x,a.y,a.z)
         if not hero then
             local d=if targeted then 0 else (target-V(observer.x,observer.y,observer.z)).Magnitude
@@ -161,6 +198,24 @@ function Scene.rider(i,localSlot)
             last=now
             if not shadow.Parent then shadow.Parent=root end
         end
+        if a.defeat>Sim.revealSteps then
+            if not missing then
+                fx.sleep()
+                bird.Parent=nil
+                shadow.Transparency=1
+                prevEgg,pos,yaw=nil,nil,nil
+                missing=true
+            end
+            shell.swallow(a,target,(Sim.defeatSteps-a.defeat)*Sim.dt+offset,list,now)
+            return target,a.yaw
+        end
+        if missing then
+            missing=false
+            shell.hide()
+            fx.rebirth(CF(target))
+            posed=false
+        end
+        local revival=if a.defeat>0 then math.clamp((Sim.revealSteps-a.defeat+offset/Sim.dt)/Sim.revealSteps,0,1) else 1
         local blend=1-math.exp(-dt*32)
         if (prevEgg and not a.egg) or not pos or (target-pos).Magnitude>9 then pos=target end
         pos=if hero then target else pos:Lerp(target,blend)
@@ -182,6 +237,10 @@ function Scene.rider(i,localSlot)
             shell.animate(a,pos,now,list)
         else
             local size,lift=shell.scatter(now)
+            if revival<1 then
+                size=.22+.78*(1-(1-revival)^3)+.08*math.sin(revival*math.pi)
+                lift=.66*math.sin(revival*math.pi)
+            end
             if scale~=size then
                 for _,group in groups do group:ScaleTo(size) end
                 scale=size
@@ -200,7 +259,7 @@ function Scene.rider(i,localSlot)
             local body=base*CF(0,-sit*.16,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
             groups.Body:PivotTo(body)
             groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0))
-            local flap=if now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)
+            local flap=if revival<1 then 1.22*math.sin(revival*math.pi) elseif now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)
             for _,side in {-1,1} do
                 local suffix=if side==1 then "R" else "L"
                 groups["Wing"..suffix]:PivotTo(body*CF(side*.9*scale,1.38*scale,0)*rot(0,0,side*flap)*CF(-side*.9*scale,-1.38*scale,0))

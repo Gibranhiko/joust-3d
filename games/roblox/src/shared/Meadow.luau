@@ -85,6 +85,7 @@ function Meadow:step(list,tick)
         if not bug and tick%3~=0 then continue end
         local x,z=Meadow.position(p,i,tick)
         for _,a in list do
+            if a.defeat>0 then continue end
             local dx,dz=a.x-x,a.z-z
             if math.abs(dx)>3.4 or math.abs(dz)>3.4 then continue end
             if bug then

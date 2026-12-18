@@ -7,15 +7,15 @@ return function(root,model,trees,floating,sim)
         if p.x==-4 and p.z==99 and p.y==4 and p.r==8 then pad=p;break end
     end
     if not pad then return nil end
-    local templates={}
+    local templates,geometry={},{}
     for name,shape in data do
-        local ok,p=pcall(build,shape)
+        local ok,p,mesh=pcall(build,shape)
         if not ok then
             for _,item in templates do item:Destroy() end
             warn("Eggbound | Valley fallback",name,p)
             return nil
         end
-        templates[name]=p
+        templates[name],geometry[name]=p,mesh
     end
     local lawn=model(root,"Valle")
     local plants={}
@@ -91,5 +91,5 @@ return function(root,model,trees,floating,sim)
         plant("Apple",x,148,.86,x,false)
         plant("Hedge",x,144,1.2,x,true)
     end
-    return pad
+    return pad,geometry
 end
