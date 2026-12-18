@@ -124,6 +124,7 @@ end
 local hint=panel(ui,0,84,408,38,"",15)
 hint.AnchorPoint=Vector2.new(.5,0)
 hint.Position=UDim2.new(.5,0,0,10)
+local actions={[0]="Salta y empuja","Sube y frena al rival","Cae sobre el rival","Embiste y rebota"}
 local names={[0]="Viento","Tornado","Meteorito","Dash"}
 local tones={[0]=green,Color3.fromHex("59FFF7"),Color3.fromHex("FF9862"),gold}
 -- Pixel silhouettes avoid missing font glyphs on gamepads and mobile.
@@ -209,7 +210,12 @@ local buildKey,sentBuild=nil,false
 local function hud(a,list)
     local rank=1
     for _,other in list do if other.points>a.points then rank+=1 end end
+    local goal=Sim.threshold[a.nest]
     score.Text=string.format("#%d    •    %d pts",rank,a.points)
+    if goal and Sim.garden(a.x,a.z) then
+        score.TextSize=13
+        score.Text..="\nNido  "..math.min(goal,a.history+a.points).."/"..goal
+    else score.TextSize=17 end
     power.Visible=not a.egg and a.defeat==0
     score.Visible=a.defeat==0
     if a.defeat>0 then hint.Visible=false;return end
@@ -226,13 +232,13 @@ local function hud(a,list)
     detail.Text=if n==0 then "Busca las alas azules"
         elseif a.power==2 and a.ground then "Despega para usar Meteorito"
         elseif a.primed then "Siguiente uso potenciado"
-        else ({[0]="Salto diagonal","Sube de golpe","Cae con fuerza","Impulso hacia delante"})[a.power]
+        else actions[a.power]
     if homePending and not a.egg and os.clock()>=untilTime then
         homePending=false
         if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
     end
     local busy=os.clock()<untilTime
-    local tip=guide(a,pad,busy,looked)
+    local tip=guide(a,pad,busy,looked,actions[a.power])
     if Sim.atHome(a) then
         if Sim.canBuild(a) and (a.building>0 or not busy) then
             local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""

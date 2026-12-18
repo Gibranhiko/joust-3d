@@ -238,10 +238,10 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### F · Objetivos
 
-- ACTIVE RBX-246 · Primer recorrido.
-- ACTIVE RBX-247 · Pistas del poder equipado.
-- ACTIVE RBX-248 · Puntos, puesto y siguiente nido.
-- ACTIVE RBX-249 · Retirar pistas aprendidas.
+- DONE RBX-246 · Primer recorrido.
+- DONE RBX-247 · Pistas del poder equipado.
+- DONE RBX-248 · Puntos, puesto y siguiente nido.
+- DONE RBX-249 · Retirar pistas aprendidas.
 
 ### G · Validación
 
