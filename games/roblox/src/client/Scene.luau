@@ -169,6 +169,7 @@ function Scene.rider(i,localSlot)
     shadow.Transparency=.55
     shadow.CastShadow=false
     local fx=Effects.new(root,part)
+    local downward,compression=0,0
     local prevEgg,prevBeat,beatTime=nil,0,-1
     local pos,yaw,escapes
     local scale,sit=1,0
@@ -232,6 +233,12 @@ function Scene.rider(i,localSlot)
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
         shadow.Position=V(pos.X,y+.14,pos.Z)
         shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
+        compression*=math.exp(-dt*17)
+        if level==0 and not a.egg and a.ground and downward>10 and a.lockout==0 then
+            compression=math.min(1,downward/35)
+            fx.land(compression)
+        end
+        downward=if a.egg or a.ground then 0 else -a.vy
         if level~=2 then fx.update(a,base,now,dt,level==1) end
         if a.egg then
             shell.animate(a,pos,now,list)
@@ -256,7 +263,7 @@ function Scene.rider(i,localSlot)
             local stride=math.sin(now*(if speed>8 then 19 else 12))*walk
             local flinch=math.clamp((a.bump-.94)/.26,0,1)
             sit+=((if a.ground and speed<1 and a.rest>10 then 1 else 0)-sit)*(1-math.exp(-dt*9))
-            local body=base*CF(0,-sit*.16,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
+            local body=base*CF(0,-sit*.16-compression*.3,0)*rot(0,0,.38*math.sin(flinch*math.pi*2)*flinch)*CF(0,.05*math.abs(stride),0)*rot(if a.dive then -.22 else 0,0,.035*stride)
             groups.Body:PivotTo(body)
             groups.Pilot:PivotTo(body*CF(0,.055*math.sin(now*5),0))
             local flap=if revival<1 then 1.22*math.sin(revival*math.pi) elseif now-beatTime<.24 then math.sin((now-beatTime)*26)*.9 elseif a.dive then -.8 elseif a.ground then -.33 else .12*math.sin(now*4)

@@ -199,12 +199,12 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### B · Colisiones
 
-- ACTIVE RBX-219 · Bordes, techos y plataformas.
-- ACTIVE RBX-220 · Rebote según velocidad y ángulo.
-- ACTIVE RBX-221 · Separación sin perder dirección.
-- ACTIVE RBX-222 · Pisotón y choques rápidos.
-- ACTIVE RBX-223 · Aterrizaje proporcional.
-- ACTIVE RBX-224 · Velocidad de cámara y vibración.
+- DONE RBX-219 · Bordes, techos y plataformas.
+- DONE RBX-220 · Rebote según velocidad y ángulo.
+- DONE RBX-221 · Separación sin perder dirección.
+- DONE RBX-222 · Pisotón y choques rápidos.
+- DONE RBX-223 · Aterrizaje proporcional.
+- DONE RBX-224 · Velocidad de cámara y vibración.
 
 ### C · Poderes
 

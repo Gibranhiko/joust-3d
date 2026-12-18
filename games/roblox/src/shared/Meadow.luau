@@ -93,7 +93,7 @@ function Meadow:step(list,tick)
             if math.abs(dx)>3.4 or math.abs(dz)>3.4 then continue end
             if bug then
                 local stomp=false
-                if not a.egg and a.py>=p.y and a.y<p.y and a.vy<0 then
+                if not a.egg and a.py>=p.y and a.y<p.y and a.py>a.y then
                     local t=(a.py-p.y)/(a.py-a.y)
                     stomp=(a.px+(a.x-a.px)*t-x)^2+(a.pz+(a.z-a.pz)*t-z)^2<=2.15^2
                 end

@@ -181,10 +181,10 @@ end
 local function collide(a,p,old,ht,depth)
     if old>=p.y-.01 or a.y+ht<=p.y-depth then return end
     local dx,dz=a.x-p.x,a.z-p.z
-    local limit=p.r+.32
+    local limit=p.r+(if a.egg then .24 else .32)
     if dx*dx+dz*dz>=limit*limit then return end
     if old+ht<=p.y-depth+.001 and a.vy>0 then
-        a.y,a.vy=p.y-depth-ht,-1.8
+        a.y,a.vy=p.y-depth-ht,-math.clamp(a.vy*.24,2,7)
         return
     end
     local d=length(dx,dz)
@@ -294,6 +294,7 @@ local function move(a,input,preview)
     if a.id~=0 then
         rate=if a.ground then motion.groundRate elseif steering then motion.turn else motion.brake
     end
+    if a.grace>.15 or a.bump>1.1 then rate=math.min(rate,3.2) end
     a.vx=damp(a.vx,x*speed,rate)
     a.vz=damp(a.vz,z*speed,rate)
     local thin=math.max(0,(a.y-15)/15)
@@ -349,8 +350,13 @@ local function duel(a,b)
     if result=='none' then return end
     if result=='bounce' then
         local theta=math.atan2(a.x-b.x,a.z-b.z)
-        a.vx,a.vz=11*math.sin(theta),11*math.cos(theta)
-        b.vx,b.vz=-a.vx,-a.vz
+        local nx,nz=math.sin(theta),math.cos(theta)
+        local va,vb=a.vx*nx+a.vz*nz,b.vx*nx+b.vz*nz
+        local speed=math.clamp(6+.32*math.max(0,vb-va),6,16)
+        -- Retain tangential movement on a glancing hit.
+        local da,db=math.max(0,speed-va),math.max(0,speed+vb)
+        a.vx,a.vz=a.vx+nx*da,a.vz+nz*da
+        b.vx,b.vz=b.vx-nx*db,b.vz-nz*db
         a.grace,b.grace=.25,.25
         return
     end

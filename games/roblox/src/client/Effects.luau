@@ -208,7 +208,7 @@ function Effects.new(root,part)
         prev,beat,reward,egg,meteor=power,a.beat,a.reward,a.egg,a.meteor
         active,run,glide,origin=action,running,fast,base.Position
     end
-    return {sleep=sleep,rebirth=rebirth,update=update,destroy=function()
+    return {land=function(force) dust:Emit(math.ceil(13*force)) end,sleep=sleep,rebirth=rebirth,update=update,destroy=function()
         wave:Destroy()
         hub:Destroy()
         for _,m in marks do m:Destroy() end

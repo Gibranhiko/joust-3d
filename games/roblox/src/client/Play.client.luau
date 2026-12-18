@@ -239,7 +239,21 @@ local defeat=require(script.Parent.Defeat)(cinema,Sim,panel,sound)
 local synced,impact,impactScale=0,-10,0
 local stomp=sound("action_jump_land.mp3",1.8,.27)
 local lastPointer
-local tilt=0
+local tilt,speedZoom=0,0
+local haptics=game:GetService("HapticService")
+local buzzId=0
+local function buzz(strength)
+    if not pad then return end
+    local device=User:GetConnectedGamepads()[1]
+    local motor=Enum.VibrationMotor.Small
+    if not device or not haptics:IsMotorSupported(device,motor) then return end
+    buzzId+=1
+    local id=buzzId
+    haptics:SetMotor(device,motor,strength)
+    task.delay(.055+.04*strength,function()
+        if id==buzzId and haptics:IsMotorSupported(device,motor) then haptics:SetMotor(device,motor,0) end
+    end)
+end
 local function stopDrag()
     if drag then User.MouseBehavior=Enum.MouseBehavior.Default end
     drag=false
@@ -403,6 +417,10 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             warpTone:Play()
         end
         nearGate=close
+        if own and a.grace>own.grace then
+            impact,impactScale=synced,1.6
+            buzz(.32)
+        end
         if own and a.bump>own.bump then
             bumpTone:Play()
             if not a.egg and not Sim.garden(a.x,a.z) then notice("−10 de vuelo",.7) end
@@ -417,6 +435,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             elseif gained then notice("Alas azules   ·   +1 uso",.7) end
         end
         if own and (a.hit>own.hit or a.kills>own.kills or a.reward>own.reward) then
+            buzz(if a.reward>own.reward then .85 else .55)
             impact=synced
             impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3 else 2
             if a.reward>own.reward then
@@ -528,7 +547,9 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     camera.CameraType=Enum.CameraType.Scriptable
     local warp=math.max(0,1-(now-arrived)/.35)
     local kick=impactScale*math.sin(math.pi*math.clamp((now-impact)/.19,0,1))
-    camera.FieldOfView=64+warp*9-kick
+    local speed=math.sqrt(view.vx^2+view.vz^2+math.min(0,view.vy)^2)
+    speedZoom+=((if own.egg then 0 else math.clamp((speed-13)*.16,0,5))-speedZoom)*(1-math.exp(-dt*9))
+    camera.FieldOfView=64+speedZoom+warp*9-kick
     flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
     local dist=if own.egg then 14 else 17+extraDistance
