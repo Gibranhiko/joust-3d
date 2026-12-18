@@ -81,7 +81,7 @@ end
 local chime=sound("volume_slider.ogg",1.55,.32)
 local warpTone=sound("volume_slider.ogg",1.18,.27)
 local bumpTone=sound("action_jump.mp3",.72,.18)
-local cast=sound("action_jump.mp3",1.7,.22)
+local mix=require(script.Parent.Mix)(sound)
 local score=panel(ui,-181,12,165,42,"",17)
 score.TextColor3=gold
 -- Studio only. Measure the active play window without opening the profiler.
@@ -366,6 +366,7 @@ local function press(k)
     local shift=k==key.LeftShift or k==key.RightShift
     if shift then shiftRun=a and a.ground end
     if k==key.ButtonB or k==key.ButtonL2 or (shift and not shiftRun) then diveTap=true end
+    if k==key.M then notice(mix.cycle(),1) end
     if k==key.C or k==key.ButtonR3 then recenter() end
 end
 
@@ -479,9 +480,9 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             bumpTone:Play()
             if not a.egg and not Sim.garden(a.x,a.z) then notice("−10 de vuelo",.7) end
         end
-        if own and a.casts~=own.casts then cast.TimePosition=0;cast:Play() end
+        if own then mix.events(a,own) end
         if own and a.loot~=own.loot then
-            chime.PlaybackSpeed=if a.prize==2 then 2.35 else 1.55
+            chime.PlaybackSpeed=if a.prize==2 then 2.35 elseif a.bugs~=own.bugs then 1.14 else 1.55
             chime.TimePosition=0;chime:Play()
             local gained=a.mana>own.mana
             if a.prize==2 then notice("¡Poder dorado!   Todo al máximo",1.3)
@@ -492,10 +493,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask)
             buzz(if a.reward>own.reward then .85 else .55)
             impact=synced
             impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3.4 else 5.5
-            if a.reward>own.reward then
-                chime.PlaybackSpeed=1.85
-                chime:Play()
-            else stomp:Play() end
+            if a.reward==own.reward then stomp:Play() end
         end
         if own and a.reward>own.reward then
             transfer(a.power,synced)
@@ -553,6 +551,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     }
     if out then input={x=0,z=0} end
     local view,seq,stepped=predict(own,input,dt)
+    mix.update(view,dt,focused and not out and not gui.MenuIsOpen)
     shown=view
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
         remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building)

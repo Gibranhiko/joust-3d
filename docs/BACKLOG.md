@@ -228,13 +228,13 @@ El arte de esta fase se sigue en RBX-160 a RBX-165. Se posponen la construcción
 
 ### E · Sonido
 
-- ACTIVE RBX-239 · Preparar Floating Feathers.
-- ACTIVE RBX-240 · Mezcla musical dinámica.
-- ACTIVE RBX-241 · Vuelo, pisadas, caída y aterrizaje.
-- ACTIVE RBX-242 · Identidad sonora de poderes.
-- ACTIVE RBX-243 · Choques y cascarón.
-- ACTIVE RBX-244 · Recompensas y progresión.
-- ACTIVE RBX-245 · Ambiente y volumen.
+- DONE RBX-239 · Preparar Floating Feathers.
+- DONE RBX-240 · Mezcla musical dinámica.
+- DONE RBX-241 · Vuelo, pisadas, caída y aterrizaje.
+- DONE RBX-242 · Identidad sonora de poderes.
+- DONE RBX-243 · Choques y cascarón.
+- DONE RBX-244 · Recompensas y progresión.
+- DONE RBX-245 · Ambiente y volumen.
 
 ### F · Objetivos
 
