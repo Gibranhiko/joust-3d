@@ -9,18 +9,18 @@ Los [tickets web](../games/web/docs/BACKLOG.md) quedan pausados.
 - DONE RBX-104 · Instalar Studio, Rojo y Luau. Generar el archivo local de Studio.
 - DONE RBX-105 · Preservar fuentes Blender y generar las piezas nativas de los jinetes.
 - DONE RBX-106 · Alba, tres plataformas e isla verificadas en Studio. HUD despejado y cuatro salidas con espacio para volar.
-- ACTIVE RBX-107 · Vuelo, energía, picada y centrado comprobados. Pendiente probar carrera, ritmo de aleteo y cancelación de R3 con mando físico.
+- EN PRUEBA RBX-107 · Mando físico. Comprobar carrera, ritmo de aleteo, aterrizaje y cancelación del centrado con R3 en la misma sesión de RBX-382.
 - DONE RBX-108 · Dos clientes confirmaron el mismo derribo, huevo, captura, Meteorito y 15 puntos. La sustitución al salir se comprobó en la sesión previa.
 
 ## Rendimiento y respuesta en Roblox
 
 Resultados y método en [MVP](roblox/MVP.md#respuesta-de-los-controles). Ahora toca contrastar las mediciones de Studio con juego en primer plano.
 
-- ACTIVE RBX-109 · P0 · [Auditoría](roblox/RENDIMIENTO.md) completada en Studio automatizado. 60 FPS con Radeon 780M tras reabrir Studio. Comparar Present y FPS en pantalla física con la misma compilación en ambas GPU y alimentación constante.
+- EN PRUEBA RBX-109 · PC. Falta contrastar Present y FPS en pantalla con la misma compilación, foco y alimentación en ambas GPU. Si reaparece el bajón de la antigua prueba de RBX-120, aislarlo con RBX-112.
 - DONE RBX-110 · P1 · Predicción local con confirmación a 20 Hz. Sin aumentos de frecuencia. Verificados el aleteo con retraso, la transición de huevo y el marcador de ambos clientes.
-- ACTIVE RBX-111 · P1 · Vuelo a 200 ms, inversión a 67 ms y seguimiento de cámara más rápido. Validar precisión del aterrizaje y cancelación de R3 con mando físico.
+- CONSOLIDADO RBX-111 · Vuelo a 200 ms e inversión a 67 ms. Aterrizaje y R3 pendientes en RBX-107.
 - CONDICIONAL RBX-112 · P1 · Si hay fotogramas lentos, localizar el coste dominante en cliente o servidor. Comparar animación de jinetes, escena, sombras y simulación. Optimizar solo lo medido y repetir RBX-109. Registrar diferencia del p95 y verificar que se distinguen poderes, huevos y aterrizajes.
-- ACTIVE RBX-113 · P2 · Repetir la prueba tras los cambios y comparar con la referencia. Objetivos orientativos de 60 FPS en el equipo actual y 30 FPS en un dispositivo modesto. Si solo se dispone de Studio, dejar pendiente la prueba en hardware real. Confirmar con dos clientes que un mismo derribo, captura y desconexión producen resultados coherentes.
+- CONSOLIDADO RBX-113 · Sustituido por RBX-437 a 439 para Studio y RBX-295 para el mínimo de 30 FPS en el dispositivo más limitado.
 
 La asistencia de picada, las recompensas y los perfiles figuran en los incrementos siguientes.
 
@@ -58,7 +58,7 @@ La asistencia de picada, las recompensas y los perfiles figuran en los increment
 
 ### D · Validación
 
-- ACTIVE RBX-120 · P0 · Reglas y carga verificadas. Studio registró 59.9 y 31.5 FPS en dos ventanas de 30 s de Eggbound-Explora. Falta aislar la caída, repetir con foco constante y validar con dos clientes y un dispositivo modesto. Objetivo local de 60 FPS.
+- CONSOLIDADO RBX-120 · La antigua caída de 59.9 a 31.5 FPS no tiene causa demostrada. Comparación con foco y alimentación en RBX-109, multijugador en RBX-437 y dispositivo modesto en RBX-295.
 
 ## Combate y fijación manual
 
@@ -295,15 +295,15 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ### B · Dos pulgares
 
-- IMPL RBX-288 · Adaptar el HUD a horizontal en teléfono pequeño y tablet 4:3. Respetar recortes y barra de Roblox. Mantener visible el aterrizaje con ambos pulgares en pantalla.
-- IMPL RBX-289 · Palanca izquierda con carrera al llegar al borde en tierra. Arrastre en espacio libre para cámara, seguimiento suave al soltar. Un toque de botón nunca gira la vista.
-- IMPL RBX-290 · Aletear con cada toque, mantener para vuelo y pulsar para brincar como huevo. Picada al alcance del pulgar derecho. Poder instantáneo cambia a mantener para construir solo en un nido elegible. Al soltar, cancelar o cambiar de aplicación no quedan acciones presionadas.
-- IMPL RBX-291 · Adaptar pistas, energía, sonido y disponibilidad de poder al último dispositivo usado. Cambiar de táctil a mando y volver sin activar acciones. Verificar teclado y mando en PC.
+- EN PRUEBA RBX-288 · HUD verificado en Studio con teléfono y tableta (RBX-430). Confirmar que ambos pulgares dejan visible el aterrizaje en dispositivos reales.
+- EN PRUEBA RBX-289 · Palanca, carrera y arrastre implementados. En RBX-295 comprobar dos dedos simultáneos, soltar y girar sin disparar picada.
+- EN PRUEBA RBX-290 · Aleteo, picada, huevo y construcción implementados. Falta probar cancelación multitáctil y retorno desde otra aplicación en móvil real.
+- EN PRUEBA RBX-291 · Pistas y ayuda por dispositivo verificadas en Studio. Falta alternar táctil y mando físico sin activar acciones al cambiar.
 
 ### C · Reconocerse
 
-- IMPL RBX-292 · Asignar el mismo modelo, color y símbolo por plaza en todas las pantallas durante la partida. Conservar el símbolo en huevo y nido. Distinguir al personaje propio con una marca local y a los bots sin depender del color.
-- IMPL RBX-293 · Mostrar el nombre visible de Roblox cerca de cada amiga, con distancia y oclusión. Evitar cubrir la trayectoria. Dos nombres iguales se distinguen por símbolo. Limpiar etiquetas al salir y reutilizar la plaza con un bot.
+- EN PRUEBA RBX-292 · Identidades y plazas coherentes en la simulación local. Validar con amigas el reconocimiento propio, de rivales, bots, huevo y nido sin depender del color.
+- EN PRUEBA RBX-293 · Etiquetas por identidad y distancia implementadas. Confirmar oclusión y dos nombres visibles iguales durante el piloto. La prueba local de recambio de plaza se registra en RBX-439.
 
 ### D · Prueba cerrada con permiso
 
@@ -370,7 +370,7 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-334 · Validar cuatro poderes, versiones doradas y recuperación por pulsaciones.
 - EN PRUEBA RBX-335 · Las tres rutas pasan con dos cadencias simuladas. Pendiente observar a principiantes y expertos sin guía.
 - DONE RBX-336 · Medir FPS y memoria con cuatro clientes locales y aislar el pico de la gruta.
-- EN PRUEBA RBX-337 · Carga visual por proximidad y controles adaptables verificados en emulador. Falta medir en teléfono y tableta físicos.
+- CONSOLIDADO RBX-337 · Carga por proximidad y controles comprobados en emulador. Inicio, primer cruce a la gruta y arena con cuatro jugadores pasan a RBX-388.
 
 ## Agua · Integrada en la fase D
 
@@ -388,15 +388,15 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-346 · Combos aéreos mixtos.
 - DONE RBX-347 · Puntos, texto y sonido de cadena.
 - DONE RBX-348 · Circuitos de catarinas.
-- EN PRUEBA RBX-349 · Precisión y rendimiento.
+- EN PRUEBA RBX-349 · Precisión del aterrizaje con mando en RBX-107 y comparación de picada por toque y botón en RBX-436. Revisar rebotes y combos con jugadores nuevos.
 
 ## G · Poderes
 
 - DONE RBX-350 · Absorción al equipar.
 - DONE RBX-351 · Identidad visual del huevo y del poder.
-- EN PRUEBA RBX-352 · Ayuda animada solo tras elegir un poder desconocido.
+- CONSOLIDADO RBX-352 · La ayuda animada existe en PowerChoice. Validar que aparece una sola vez al cambiar a un poder desconocido en RBX-354.
 - DONE RBX-353 · Recordar descubrimientos.
-- EN PRUEBA RBX-354 · Claridad y duración.
+- EN PRUEBA RBX-354 · Observar si se entiende el poder antes de que termine la demostración. Primer equipamiento directo, ayuda solo al elegir uno nuevo y sin repetición al recuperarlo.
 
 ## H · Peligros y portales
 
@@ -419,7 +419,7 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - EN PRUEBA RBX-368 · Colinas y montañas.
 - DONE RBX-369 · Transiciones de playa.
 - EN PRUEBA RBX-370 · Oleaje y espuma.
-- EN PRUEBA RBX-371 · Optimización por distancia.
+- DONE RBX-371 · La escena activa sectores cercanos, reduce frecuencia por distancia y retira efectos fuera de alcance. Medición regional en RBX-383 y 386.
 
 ## J · Archipiélago
 
@@ -437,12 +437,12 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ## K · Rendimiento
 
-- EN PRUEBA RBX-383 · Presupuesto visual regional.
+- EN PRUEBA RBX-383 · Repetir las diez zonas de Ruinas y coliseo con la vegetación y el agua actuales. Comparar p95 y memoria frente a la referencia de 59.94 FPS.
 - DONE RBX-384 · Sectores activos.
-- EN PRUEBA RBX-385 · Coste de vegetación y agua.
+- CONSOLIDADO RBX-385 · Coste de vegetación y agua incorporado a la medición regional de RBX-383.
 - EN PRUEBA RBX-386 · [Cuatro visitas a la gruta](roblox/RENDIMIENTO.md#ruinas-y-coliseo) en Studio. Falta sesión prolongada.
 - DONE RBX-387 · Cuatro clientes en Studio.
-- EN PRUEBA RBX-388 · Teléfono y tableta físicos.
+- EN PRUEBA RBX-388 · En el piloto RBX-295, medir inicio, gruta y arena en teléfono y tableta físicos con cuatro jugadores. Conservar FPS, p95 y memoria por dispositivo.
 
 ## G · Elección de poder
 
@@ -452,7 +452,7 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-392 · Repetir recarga la barra.
 - DONE RBX-393 · Conservar al escapar y explorar.
 - DONE RBX-394 · Usos de exploración.
-- EN PRUEBA RBX-395 · Validar reemplazos y concurrencia.
+- DONE RBX-395 · Elecciones simultáneas con número de captura verificadas en Studio en RBX-438. Luau cubre elección antigua, sustitución, recarga y conservación.
 
 ## A · Guardado fiable
 
@@ -524,3 +524,11 @@ Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), R
 - DONE RBX-428 · Nido con vista previa, terreno y adorno en ambos sentidos, aplicar o descartar.
 - DONE RBX-429 · Ajustes y ayuda según controles, con retorno al foco anterior.
 - DONE RBX-430 · Revisar tamaños, navegación y rendimiento en varias resoluciones locales.
+
+## Estabilización local · Incremento 1
+
+- DONE RBX-437 · Comparar servidor y cuatro clientes de Studio, foco, pasos, entregas, FPS y p95.
+- DONE RBX-438 · Dos parejas de combate programadas. Comparación de capturas, puntos, huevo y poderes por paso de servidor, con elecciones enviadas desde los clientes.
+- DONE RBX-439 · Cuatro clientes, salida, bot y cuarto cliente nuevo en la misma plaza. Retorno del mismo perfil comprobado por separado en Luau. Con cuentas reales queda en RBX-295.
+- EN PRUEBA RBX-440 · Medir memoria, instancias y pausas durante una sesión prolongada. Descanso heredado corregido. Pendiente aislar las 271 instancias adicionales por recambio en Studio frente a un lugar vacío.
+- DONE RBX-441 · Seis entradas consolidadas con destino explícito. Validaciones físicas, piloto privado y guardado entre servidores siguen abiertos.

@@ -357,3 +357,19 @@ Studio en esta PC, una persona y bots. En copias temporales se recorrieron inici
 
 - iPad Pro M5, área útil 1374 × 972, antes del ajuste de contraste y pantallas compactas. Primeros 6 s a 54.92 FPS con pico de 367 ms en el arranque. Siguientes 6 s a 60 FPS. Se observó un cuadro de 139 ms en la ventana que incluyó el cambio de emulación.
 - Galaxy S22 Ultra, área útil 677 × 280, versión ajustada. Seis ventanas de 6 s a 59.51 FPS de media, pico de 89 ms. Últimos 24 s a 59.99 FPS, mediana por ventana de 16.67 a 16.76 ms, p95 de 18.06 a 18.19 ms y pico de 22 ms. Sin desbordamiento registrado. Incluye cambios de menú y retorno al jardín, sin recorrido de combate.
+
+## Estabilización local · RBX-437 a 441
+
+Se usó una copia temporal con el servidor local de Studio, cuatro clientes en la misma PC conectada a corriente y el emulador de Galaxy S22 Ultra. La primera sonda se insertó también en Prediction por error. Esa corrida se descartó y la copia se regeneró con comprobación de inserción única. En la corrida final se alternó el foco entre los cuatro clientes. Las mediciones de fondo reflejan el límite de Studio en esta máquina.
+
+Carga reproducible. Cada 900 pasos se colocaron dos parejas en posición de derribo y se alineó al atacante con el huevo después de su protección. Entre contactos programados, la IA dirigió el movimiento. Sim.step resolvió impactos y premios. Cada cliente envió sus elecciones automáticas por Flight con el número de captura. Una vez por segundo de simulación, cuando el envío coincidió con el paso, se contrastaron plaza, ocupante, derribos, golpes recibidos, capturas, puntos, poder, oferta, huevo y derrota. El contraste solo cubre los campos y pasos muestreados.
+
+Prueba complementaria en Luau, separada del render. Ocho perfiles de memoria, cuatro plazas, 1800 sustituciones y 216 000 pasos (una hora de simulación acelerada). Se verificaron totales al volver, adorno, reinicio de marcadores y separación entre estado privado y público. Cada 300 rotaciones, tras liberar referencias de la prueba y recoger basura, permanecieron cuatro jinetes humanos referenciados y 373 KB de heap de Luau. No mide la memoria del motor. La regresión de descanso heredado falló antes de corregir la IA y pasó después.
+
+Antes de las salidas, se activaron los cuatro clientes por turnos. En ventanas completas de 10 s sin cambio de foco ni carga inicial se observaron 59.91 a 60.02 FPS en los cuatro turnos. Los intervalos que incluyeron un cambio de foco mezclaron cadencias de unos 15 y 60 FPS. El primer arranque simultáneo incluyó pausas de segundos.
+
+El servidor retiró al cuarto ocupante y colocó un bot en los pasos 9738 y 20334. Los pasos 11436 y 21724 registraron los nuevos clientes en la misma plaza. Studio generó identidades distintas. La transición mantuvo a los otros tres clientes conectados. Durante el alta de los procesos se midieron cuadros del servidor de 262 y 227 ms respectivamente y unas 19 entregas/s en esas ventanas. No se atribuyen esos picos a una conexión desde otro dispositivo.
+
+Se analizaron los pasos 1269 a 39600 antes de una interrupción del entorno que desconectó a los clientes. Hubo 571 muestras completas con cuatro clientes y 46 con tres y un bot. Ninguna discrepancia en los campos comparados. Tras el segundo recambio, en 28 ventanas de 10 s del cliente activo desde el paso 23400, se midieron 59.99 FPS de media, p95 por ventana de 19.51 a 20.39 ms, pico de 105 ms y 20.03 entregas/s. Las ventanas de fondo rondaron 15 FPS.
+
+RBX-440 sigue abierto. Stats.InstanceCount del servidor con cuatro clientes pasó de 60 912 a 61 183 y 61 454. Cada salida restó 250 instancias y cada entrada añadió 521. El conteo se estabilizó entre recambios. No se ejecutó la comparación con un lugar vacío. No está confirmado si la diferencia proviene de Studio o del juego.

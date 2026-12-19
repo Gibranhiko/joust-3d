@@ -52,12 +52,12 @@ end
 Players.PlayerAdded:Connect(enter)
 Players.PlayerRemoving:Connect(function(player)
     local id=player.UserId
-    for i,a in actors do
-        if a.id==id then
-            closeProfile(a)
-            actors[i]=Sim.new(i,0)
-        end
-    end
+    local client=clients[id]
+    if not client or client.player~=player then return end
+    local a=client.actor
+    closeProfile(a)
+    actors[a.i]=Sim.new(a.i,0)
+    world.goals[a.i]=nil
     controls[id],last[id],budgets[id]=nil,nil,nil
     clients[id]=nil
 end)
@@ -90,12 +90,13 @@ profile.Parent=ReplicatedStorage
 remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,build,accept)
     local id=player.UserId
     local state=controls[id]
-    if not state or budgets[id]<1 or clients[id].actor.profileState~="ready" then return end
+    local client=clients[id]
+    if not state or not client or client.player~=player or budgets[id]<1 or client.actor.profileState~="ready" then return end
     budgets[id]-=1
     if type(x)~="number" or type(z)~="number" or not (x*x+z*z<=1.01) then return end
     if type(seq)~="number" or not (seq>=0 and seq<2^31 and seq%1==0) then return end
     -- The title screen sends no movement. Start on the first validated input.
-    clients[id].actor.started=true
+    client.actor.started=true
     if type(accept)=="number" and accept~=0 and accept%1==0 then state.accept=accept end
     state.seq=seq
     state.x,state.z=x,z

@@ -416,6 +416,19 @@ do
     local finish=turn(stuck,{player,stuck},37)
     assert(start.x*finish.x+start.z*finish.z<0)
 end
+do
+    -- A bot gives a recovering player space, not the next occupant of that slot.
+    local decide=Bots.new(Sim)
+    local old,robot,new=Sim.new(1,10),Sim.new(2),Sim.new(1,11)
+    for _,r in {old,robot,new} do
+        r.fight,r.safe,r.x,r.z=1,0,if r==robot then 0 else 9,10
+    end
+    old.egg,old.hit=true,1
+    decide(robot,{old,robot},1)
+    old.egg=false
+    assert(not decide(robot,{old,robot},7).tap)
+    assert(decide(robot,{new,robot},13).tap,"New rider inherited the previous rider's respite")
+end
 local gate=Sim.new(1,1)
 gate.x,gate.z=Sim.portal.x,Sim.portal.z
 local gateView=table.clone(gate)

@@ -22,27 +22,28 @@ end
 
 function Bots.new(sim)
     local states={}
-    local respite={}
+    -- A slot may change owners during the recovery window.
+    local respite=setmetatable({},{__mode="k"})
     local function choose(a,s,list,tick)
         local best,score=nil,math.huge
         for _,b in list do
             if b==a or not sim.opponents(a,b) or (a.egg and b.egg) then continue end
             if b.id~=0 and b.egg then
                 local training=sim.home(a.i)==sim.duel
-                respite[b.i]=tick+(if training then 840 else 540)
+                respite[b]=tick+(if training then 840 else 540)
                 -- Leave the first escape to the learner, then give them time to hop.
                 if training and (b.hit==1 or b.age<3) then continue end
             end
             if b.safe>0 then continue end
             local cost=distance(b.x-a.x,b.z-a.z)+.35*math.abs(b.y-a.y)
-            if not b.egg and b.id~=0 and (respite[b.i] or 0)>tick then continue end
+            if not b.egg and b.id~=0 and (respite[b] or 0)>tick then continue end
             if b.egg then
                 cost-=if a.i==3 then 19 else 11
             else
                 -- Rotate scouting duty, favoring interception over chasing from behind.
                 if b.id~=0 and (tick//540)%3+1==(a.i-b.i)%4 and cost<55 then cost-=32 end
                 for slot,other in states do
-                    if slot~=a.i and list[slot] and list[slot].id==0 and other.target==b then
+                    if slot~=a.i and list[slot]==other.actor and other.actor.id==0 and other.target==b then
                         cost+=if b.id~=0 then 1000 else 16
                     end
                 end

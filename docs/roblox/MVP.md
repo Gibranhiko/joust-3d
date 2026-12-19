@@ -275,3 +275,9 @@ Una sola banda superior prioriza riesgos, recuperación y modo huevo. La elecci�
 ### Menús · RBX-427 a 430
 
 Inicio prioriza Jugar y la siguiente meta del nido. Mi nido permite recorrer terrenos libres y adornos desbloqueados. Los cambios son una vista previa hasta aplicar y recibir confirmación del servidor. Volver descarta el borrador. La ayuda se adapta al último dispositivo y también se abre desde ajustes durante la partida, que sigue activa. Los botones se reutilizan y el menú se distribuye al cambiar de pantalla o resolución. Se conservan preferencias, contratos de red y guardado actuales. Con teclado se usan flechas, Enter y Retroceso. Con mando se usan cruceta, A y B. Tab o Y abre ajustes durante la partida cuando no hay una elección de poder que consuma Y. En pantalla táctil se usa el engrane.
+
+### Estabilización local · RBX-437 a 441
+
+Servidor y cuatro procesos cliente en una PC conectada a corriente. Separar carga inicial, ventana activa, ventanas de fondo, salida y nueva conexión. Comparar el mismo paso de simulación en las cuatro vistas. Medir intervalos, memoria e instancias en ventanas repetidas con carga comparable. Objetivo de 60 FPS en primer plano, 60 pasos/s de simulación y 20 entregas/s por cliente. Las sondas y las entradas programadas solo se incorporan a la copia temporal. Studio conserva perfiles en memoria. Las pruebas con cuentas y dispositivos independientes siguen fuera del alcance local.
+
+La sesión se identifica por el jugador conectado y su jinete actual. Al salir, el servidor entrega la plaza a un bot nuevo, elimina la meta de recogida y limpia controles, límites de entrada y caché de replicación. El descanso que concede la IA después de transformar al jugador en huevo se asocia al jinete por referencia débil. Las decisiones de otros bots ignoran al ocupante antiguo. Los paquetes de movimiento y los eventos de salida deben corresponder al objeto Player de la conexión vigente.
