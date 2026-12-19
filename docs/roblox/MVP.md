@@ -267,3 +267,7 @@ El pisotón inicia el modo huevo. La derrota comienza solo si otro jinete captur
 El ala indica vuelo continuo y los cinco cristales representan usos completos. La exploración muestra los puntos, el combate añade el rango y cerca del nido aparece el progreso. Guardado pendiente tiene prioridad sobre el progreso. Los controles táctiles reutilizan el icono equipado y las pistas aprendidas. Picada manual sigue disponible.
 
 Un toque breve (hasta 240 ms) sobre un rival o catarina visible, debajo y al alcance, fija la dirección inicial. Arrastrar la cámara, usar la palanca, tocar un botón o mantener el dedo no lanza el ataque. La intención de movimiento viaja por Flight. No se envían objetivos, golpes ni premios desde el cliente. Los huevos siguen exigiendo persecución. El servidor resuelve los contactos con las reglas normales.
+
+### Claridad en partida · RBX-421 a 426
+
+Una sola banda superior prioriza riesgos, recuperación y modo huevo. La elección de poder ocupa dos botones sin caducidad. Durante la elección se omiten las pistas y premios secundarios. El primer poder entra directamente. El marcador concentra las ganancias y el combo. El huevo visible más cercano indica seguimiento o captura con su icono de poder. Los objetivos de picada conservan las esquinas y la mira. Las pistas dependen de la acción disponible y del progreso aprendido. Sin cambios a reglas, red ni guardado.

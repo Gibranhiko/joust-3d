@@ -1,11 +1,10 @@
 local glyph=require(script.Parent.Glyph)
-local gold=Color3.fromHex("FFD359")
-local mint=Color3.fromHex("58F7DB")
 local dim=Color3.fromHex("425974")
 local blue=Color3.fromHex("75D9FF")
 local danger=Color3.fromHex("FF815E")
 local white=Color3.fromHex("F4FCFF")
 return function(ui,panel,sim,tones)
+    local gold,mint=tones[3],tones[0]
     local root=Instance.new("Frame")
     root.Name="Recursos"
     root.Position=UDim2.fromOffset(12,10)
@@ -41,7 +40,19 @@ return function(ui,panel,sim,tones)
     local score=panel(ui,-146,10,134,36,"",16)
     score.TextColor3=gold
     local lastEnergy,lastPower,lastUses,lastGold,lastStatus
+    local previous,expires,delta,summary,lastGain=nil,0,0,"",false
+    local batchStart=0
     local function update(a,list)
+        local now=os.clock()
+        if previous and a.points>previous then
+            if now>=expires or now-batchStart>1.5 then batchStart,delta=now,0 end
+            delta+=a.points-previous
+            expires=now+1.15
+            summary=(if a.combo>1 then "Combo ×"..a.combo.."  " else "").."+"..delta.." pts"
+        elseif a.defeat>0 or (previous and a.points<previous) then
+            expires=0
+        end
+        previous=a.points
         root.Visible=not a.egg and a.defeat==0
         score.Visible=a.defeat==0
         local text="★  "..a.points
@@ -53,11 +64,18 @@ return function(ui,panel,sim,tones)
         local home=sim.sites[a.site]
         local goal=sim.threshold[a.nest]
         local near=goal and home and (a.x-home.x)^2+(a.z-home.z)^2<18^2
+        local gain=now<expires and not a.egg
         if a.savePending then text..="\nGuardado pendiente"
+        elseif gain then text..="\n"..summary
         elseif near then text..="\nNido "..math.min(goal,a.history+a.points).."/"..goal end
         if score.Text~=text then
-            score.TextSize=if a.savePending or near then 12 else 16
+            score.TextSize=if a.savePending or near or gain then 12 else 16
             score.Text=text
+        end
+        if gain or lastGain then
+            lastGain=gain
+            score.BackgroundTransparency=if gain then .12*math.clamp((now-expires+1.15)/.2,0,1) else .12
+            score.BackgroundColor3=if gain then Color3.fromHex("50391D") else Color3.fromHex("112341")
         end
         if not root.Visible then return end
         local energy=math.clamp(math.ceil(a.energy),0,100)

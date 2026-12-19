@@ -509,4 +509,13 @@ Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), R
 - DONE RBX-435 · Conservar validación del servidor y física común.
 - EN PRUEBA RBX-436 · Comparar precisión, facilidad y rendimiento en local y luego en dispositivo real.
 
-C (RBX-421 a 426) y D (RBX-427 a 430) quedan fuera de esta entrega.
+## Interfaz móvil · C · Claridad en partida
+
+- DONE RBX-421 · Un solo aviso principal con prioridad para peligro y acciones urgentes.
+- DONE RBX-422 · Dos poderes por icono y nombre, con atajo según dispositivo.
+- DONE RBX-423 · Distinguir huevo protegido, captura y objetivo de picada.
+- DONE RBX-424 · Concentrar puntos y combos sin tapar la trayectoria.
+- DONE RBX-425 · Pistas por oportunidad de acción y progreso aprendido.
+- DONE RBX-426 · Compartir colores, iconos, tipografía y transiciones de partida.
+
+D (RBX-427 a 430) queda fuera de esta entrega.

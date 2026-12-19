@@ -101,14 +101,8 @@ hint.Position=UDim2.new(.5,0,0,10)
 local actions={[0]="Salta y empuja","Sube y frena al rival","Cae sobre el rival","Embiste y rebota"}
 local names={[0]="Viento","Tornado","Meteorito","Dash"}
 local choice=require(script.Parent.PowerChoice)(ui,icons,names,tones,actions)
-local chain=panel(ui,0,0,178,29,"",14)
-chain.AnchorPoint=Vector2.new(.5,.5)
-chain.TextColor3=gold
-chain.Visible=false
-local chainAt=-10
-local streaks={"¡Buen golpe!","¡Doble!","¡Triple!","¡Imparable!","¡Legendario!"}
 local rewardIcon,wonAt
-local eggTip=panel(ui,0,0,134,24,"",13)
+local eggTip=panel(ui,0,0,118,26,"",13)
 eggTip.AnchorPoint=Vector2.new(.5,1)
 eggTip.Visible=false
 local function rewardFrame(now)
@@ -141,24 +135,45 @@ local function transfer(id,now,preview)
     rewardIcon={view=view,id=id,preview=preview,scale=Instance.new("UIScale",view)}
     wonAt=now
 end
+local eggArt={}
+for id in tones do
+    local icon=icons[id]:Clone()
+    icon.Position=UDim2.fromOffset(15,13)
+    icon.Size=UDim2.fromOffset(18,18)
+    icon.Visible=false
+    icon.Parent=eggTip
+    eggArt[id]=icon
+end
+local eggPower
 local function trackEgg(a,list,camera)
-    eggTip.Visible=false
-    if a.egg or a.defeat>0 then return end
-    local closest,dist=nil,35^2
+    if a.egg or a.defeat>0 or a.offer>0 or a.stun>0 or a.wet>0 or a.heat>0 or choice.demo() then
+        eggTip.Visible=false
+        return
+    end
+    local size=ui.AbsoluteSize
+    local closest,where,dist=nil,nil,35^2
+    local top=math.max(100,hint.Position.Y.Offset+hint.Size.Y.Offset+46)
     for _,b in list do
         if not b.egg or b.age>=5 or not Sim.opponents(a,b) then continue end
         local d=(a.x-b.x)^2+(a.z-b.z)^2
-        if d<dist then closest,dist=b,d end
+        if d>=dist then continue end
+        local p,seen=camera:WorldToScreenPoint(V(b.x,b.y+3.6,b.z))
+        if seen and p.Y>=top and p.Y<size.Y-12 then closest,where,dist=b,p,d end
     end
+    eggTip.Visible=closest~=nil
     if not closest then return end
-    local p,seen=camera:WorldToScreenPoint(V(closest.x,closest.y+3.6,closest.z))
-    if not seen or p.Y<96 then return end
-    eggTip.Visible=true
-    eggTip.Position=UDim2.fromOffset(p.X,p.Y-18)
+    eggTip.Position=UDim2.fromOffset(math.clamp(where.X,64,math.max(64,size.X-64)),where.Y-12)
+    if eggPower~=closest.power then
+        if eggPower then eggArt[eggPower].Visible=false end
+        eggPower=closest.power
+        eggArt[eggPower].Visible=true
+    end
     local ready=closest.age>=1.5
-    eggTip.BackgroundColor3=if ready then Color3.fromHex("112341") else Color3.fromHex("364960")
-    eggTip.Text=names[closest.power]..(if ready then string.format("  ·  %.1f",5-closest.age) else "  ·  Síguelo")
-    eggTip.TextColor3=tones[closest.power]
+    local text=if ready then "     Atrapa  "..math.ceil(5-closest.age).." s" else "     Síguelo"
+    if eggTip.Text~=text then
+        eggTip.Text=text
+        eggTip.TextColor3=if ready then green else gold
+    end
 end
 local priority,homePending=0,false
 local msg,untilTime="",0
@@ -178,12 +193,14 @@ local function hud(a,list)
     updateTouch(a,touch,Sim.canBuild(a),a.mana<Sim.cost,menu.learned,aim.point~=nil)
     if a.defeat>0 then hint.Visible=false;return end
     local button=if touch then "Nido" elseif pad then "X" else "F"
-    if homePending and not a.egg and os.clock()>=untilTime then
+    local urgent=a.wet>0 or a.heat>0 or a.stun>0 or a.egg or a.gateTime>0
+    local deciding=a.offer>0 or choice.demo()
+    if homePending and not urgent and not deciding and Sim.garden(a.x,a.z) and os.clock()>=untilTime then
         homePending=false
-        if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
+        if Sim.unlocked(a) and not Sim.canBuild(a) then notice("Vuelve a tu nido para mejorarlo",2) end
     end
     local busy=os.clock()<untilTime
-    local tip=guide(a,pad,busy,looked,touch)
+    local tip=guide(a,pad,busy or urgent or deciding or eggTip.Visible,looked,touch)
     if Sim.canBuild(a) and (a.building>0 or not busy) then
         local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
         tip="Mantén "..button.."  ·  Mejorar nido"..progress
@@ -198,6 +215,8 @@ local function hud(a,list)
         hint.Text=if Sim.canShake(a) then "¡Reacciona!  ·  Pulsa "..(if touch then "Aletear" elseif pad then "A" else "Espacio").." varias veces" else "¡Mareo!"
         hint.TextColor3=gold
         hint.Visible=true
+    elseif deciding then
+        hint.Visible=false
     elseif not a.egg and not a.ground and Sim.routes.wind(a.x,a.z) then
         hint.Text="Corriente ↓  ·  Aterriza para recargar"
         hint.TextColor3=gold
@@ -290,7 +309,6 @@ local function rotate(dx,dy)
 end
 local function clear()
     choice.clear()
-    chain.Visible=false
     if resetTouch then resetTouch() end
     aim.clear()
     buildKey=nil
@@ -495,11 +513,8 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
         if own and a.loot~=own.loot then
             chime.PlaybackSpeed=if a.prize==2 then 2.35 elseif a.bugs~=own.bugs then 1.14 else 1.55
             chime.TimePosition=0;chime:Play()
-            local gained=a.mana>own.mana
-            if a.prize==3 then notice("Cristal ancestral  ·  +50 pts y adorno de nido",2,3)
-            elseif a.prize==2 then notice("¡Poder dorado!   Todo al máximo",1.3)
-            elseif a.bugs~=own.bugs and a.combo<2 then notice(if gained then "+3 pts   ·   +1 uso" else "+3 pts",.95)
-            elseif gained then notice("Alas azules   ·   +1 uso",.7) end
+            if a.prize==3 then notice("Cristal ancestral  ·  Nuevo adorno",2,3)
+            elseif a.prize==2 then notice("Poder dorado  ·  Recarga total",1.3,2) end
         end
         if own and (a.hit>own.hit or a.kills>own.kills or (a.reward>own.reward and a.offer>0)) then
             buzz(if a.reward>own.reward then .85 else .55)
@@ -509,11 +524,13 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
         end
         if own and a.reward>own.reward then
             if a.offer>0 then transfer(a.offer,synced,true)
-            elseif own.power==0 and a.power~=0 then notice(names[a.power].."  ·  "..actions[a.power],1.5,3)
-            elseif own.power==a.power then notice("¡Recarga completa!   +5 pts",1.4,3)
+            elseif own.power==0 and a.power~=0 then
+                transfer(a.power,synced)
+                notice(names[a.power].."  ·  "..actions[a.power],1.5,3)
+            elseif own.power==a.power then notice("¡Recarga completa!",1.4,3)
             end
-        elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4,2)
-        elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3) end
+        elseif own and a.kills>own.kills then notice("¡Derribo!",.65,2)
+        elseif own and a.escaped>own.escaped then notice("¡Escapaste!",1.3) end
         if own and own.offer>0 and a.power==own.offer and not a.egg and a.power~=own.power then
             transfer(a.power,synced)
             chime.PlaybackSpeed=1.35
@@ -521,8 +538,6 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
             task.delay(.12,function() chime.PlaybackSpeed=2;chime:Play() end)
         end
         if own and a.combo>1 and (a.kills>own.kills or a.bugs>own.bugs) then
-            chainAt=synced
-            chain.Text=streaks[math.min(a.combo,5)].." ×"..a.combo.."   +"..a.bonus
             chime.PlaybackSpeed=math.min(2.8,1.5+a.combo*.23)
             chime:Play()
         end
@@ -589,8 +604,6 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
     shown=view
     choice.draw(own,now,touch,pad,menu.open)
-    chain.Visible=not menu.open and not out and not own.egg and now-chainAt<.8
-    if chain.Visible then chain.Position=UDim2.new(.5,0,.4,-22*(now-chainAt)) end
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
         remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building,choice.take())
         sentBuild=building

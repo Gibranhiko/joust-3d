@@ -10,7 +10,7 @@ return function(sim,bugs,aim,progress)
         if now-shown[id]<6 then return text end
         return nil
     end
-    return function(a,pad,busy,looked,touch)
+    return function(a,pad,busy,looked,touch):string?
         if not restored then
             for i,name in skills do learned[name]=bit32.extract(progress.learned,i-1)==1 end
             restored=true
@@ -40,14 +40,13 @@ return function(sim,bugs,aim,progress)
             end
         end
         if busy or a.egg or a.offer>0 then return nil end
+        if aim.point and not a.ground and not learned.dive then
+            return tip("dive",if touch then "Toca al objetivo para caer" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
+        end
         if now<untilTime then return arrival end
-        if a.history+a.points<100 and learned.move and not zone and sim.garden(a.x,a.z) and a.points<5 then
-            local goal=tip("nest","Suma 100 puntos para mejorar tu nido",now)
-            if goal then return goal end
-        elseif a.points>=5 or a.history>0 then learned.nest=true end
-        if not zone and sim.garden(a.x,a.z) then
+        if not zone and a.ground and sim.garden(a.x,a.z) then
             if not learned.move then return tip("move",if touch then "Mueve la palanca para explorar" elseif pad then "Palanca izquierda  ·  Explora" else "WASD  ·  Explora",now) end
-            if a.ground and not learned.run then return tip("run",if touch then "Lleva la palanca al borde para correr" elseif pad then "Mantén RB para correr" else "Mantén Shift para correr",now) end
+            if speed>2 and not learned.run then return tip("run",if touch then "Palanca al borde para correr" elseif pad then "Mantén RB para correr" else "Mantén Shift para correr",now) end
         end
         local near=false
         if not zone then
@@ -59,12 +58,7 @@ return function(sim,bugs,aim,progress)
             local bug=tip("bug","Cáele encima a la catarina  ·  +3 pts",now)
             if bug then return bug end
         end
-        if near or zone then
-            if aim.point and not a.ground and not learned.dive then
-                return tip("dive",if touch then "Toca al rival o la catarina para caer" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
-            end
-        end
-        if not learned.flap and a.z<130+sim.valleyOffset then
+        if a.ground and not learned.flap and a.z<130+sim.valleyOffset then
             return tip("flap",if touch then "Toca Aletear para despegar" elseif pad then "A  ·  Aletea para despegar" else "Espacio  ·  Aletea para despegar",now)
         end
         if not zone and a.z<111+sim.valleyOffset and a.z>36 and a.y<5 and math.abs(a.x)<24 then
@@ -75,8 +69,10 @@ return function(sim,bugs,aim,progress)
             local text=tip("camera",if touch then "Arrastra para girar la cámara" elseif pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
             if text then return text end
         end
+        if not (near or zone) or a.mana<sim.cost or a.recovery>0 or sim.protected(a)
+            or sim.canBuild(a) or a.meteor or a.boost>0 or (a.power==2 and a.ground) then return nil end
         if a.primed then return tip("gold",if touch then "Poder dorado listo" elseif pad then "X  ·  Poder dorado listo" else "F  ·  Poder dorado listo",now) end
-        if a.power==0 and (a.bugs>0 or zone) then
+        if a.bugs>0 or zone then
             if not learned.power then
                 return tip("power",if touch then "Toca Poder para usarlo" elseif pad then "X  ·  Usa tu poder" else "F  ·  Usa tu poder",now)
             end

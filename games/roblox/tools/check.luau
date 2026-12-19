@@ -24,6 +24,20 @@ do
     assert(not Tap.blocked(Sim,1,10,174,3,1,171))
     print("Touch gesture thresholds, blocked paths and dive states OK")
 end
+do
+    local guide=require("../src/client/Guide")(Sim,{}, {point=true}, {learned=0})
+    local a=Sim.new(1,11)
+    a.x,a.z,a.ground=0,15,false
+    assert(not guide(a,false,true,false,true))
+    a.offer=2
+    assert(not guide(a,false,false,false,true))
+    a.offer=0
+    local prompt=guide(a,false,false,false,true)
+    assert(prompt and string.find(prompt,"Toca al objetivo",1,true))
+    a.dive=true
+    assert(guide(a,false,false,false,true)~=prompt)
+    print("Contextual dive hint and power choice priority OK")
+end
 local Bots=require("../src/server/Bots")
 local drive=Bots.new(Sim)
 local function verdict(d,dive)

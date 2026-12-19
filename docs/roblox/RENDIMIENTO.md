@@ -344,3 +344,9 @@ Se probaron vista previa, cancelación, confirmación, conservación de favorito
 - Ocho ventanas de 6 s dieron 59.8 FPS de media. Pico inicial de 89 ms. Tras los primeros 12 s, 60.0 FPS de media, p95 por ventana de 19.22 a 19.43 ms y pico de 22 ms. La emulación reproduce la interfaz sobre el hardware de la PC.
 - Prueba previa con catarinas móviles, alternando entradas sintéticas. 11 contactos en 14 intentos táctiles y 12 en 14 con botón. Las tres selecciones táctiles rechazadas coincidieron con la misma plataforma. Sin posiciones emparejadas, la muestra no permite concluir qué método es más preciso.
 - Pendiente en teléfono y tableta físicos. Alternar botón y toque en los mismos puntos con rivales móviles, probar palanca simultánea, giros y toques accidentales, registrar facilidad, aciertos y tiempos de cuadro.
+
+## RBX-421 a 426 · Lectura en partida
+
+Studio en esta PC, simulador iPad Pro M5 de 13 pulgadas. Una copia desechable alternó estados de cliente en Duelo con combo, huevo protegido y capturable, selector Meteorito/Dash y lava. La alerta no desplazó los botones (Y 60 antes, durante y después). Se omitieron las pistas al perseguir el huevo y elegir un poder.
+
+Primeras seis ventanas de 6 s tras el ajuste, 59.8 FPS de media y un cuadro de 85 ms al arrancar. En los últimos 24 s de esa muestra, 60.0 FPS de media, p95 por ventana entre 19.27 y 19.65 ms, máximo de 24 ms. Es una prueba de presentación con estados simulados. Queda validar la lectura y el rendimiento en móviles físicos.
