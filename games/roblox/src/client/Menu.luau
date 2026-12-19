@@ -38,19 +38,12 @@ return function(ui,player,mix,effects,clear,sim,profile)
     shade.BackgroundTransparency=.04
     local gradient=Instance.new("UIGradient",shade)
     gradient.Transparency=NumberSequence.new({
-        NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.32,.21),
-        NumberSequenceKeypoint.new(.70,1),NumberSequenceKeypoint.new(1,1)})
+        NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.40,.09),
+        NumberSequenceKeypoint.new(.78,1),NumberSequenceKeypoint.new(1,1)})
     local panel=box(shade,"Frame",0,0,380,432)
-    panel.AnchorPoint=Vector2.new(0,.5)
-    panel.Position=UDim2.fromScale(.063,.5)
+    local layout=require(script.Parent.MenuLayout)
     local scale=Instance.new("UIScale",panel)
-    local function resize()
-        local s=screen.AbsoluteSize
-        scale.Scale=math.clamp(math.min(s.Y/461,s.X/850),.48,1.35)
-    end
-    screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-    resize()
-    text(panel,4,5,340,24,"★   I S L A   C O R O N A",16,gold)
+    local island=text(panel,4,0,350,22,"★   I S L A   C O R O N A",15,gold)
     local heading=text(panel,0,33,380,70,"EGGBOUND",59,white)
     heading.Font=Enum.Font.GothamBlack
     local user=text(panel,4,103,366,26,player.DisplayName.."   @"..player.Name,17,mint)
@@ -67,9 +60,57 @@ return function(ui,player,mix,effects,clear,sim,profile)
     status.Visible=false
     round(status,10)
     local footer=text(panel,4,402,375,25,"",15,white)
-    local buttons,rows={},{}
+    local buttons,arrows,rows={},{},{}
     local page,selected="home",1
-    local show
+    local show,draw
+    local homeFocus,fromSettings=1,false
+    local function resize()
+        local s=screen.AbsoluteSize
+        if s.X<1 or s.Y<1 or #rows==0 then return end
+        local m=layout(s.X,s.Y,page,#rows)
+        state.upright=m.upright
+        scale.Scale=m.scale
+        panel.Position=UDim2.fromOffset(m.x,m.y)
+        panel.Size=UDim2.fromOffset(360,m.total)
+        gradient.Rotation=if m.upright then -90 else 0
+        local compact=m.top<80
+        island.Visible=m.top>=118
+        local start=if island.Visible then 23 else 0
+        local inline=m.top<52
+        local titleHeight=if inline then m.top-4 else m.top-start-28
+        heading.Position=UDim2.fromOffset(2,start)
+        heading.Size=UDim2.fromOffset(if inline then 145 else 356,titleHeight)
+        heading.TextSize=if inline then 20 else math.clamp(titleHeight*.79,17,54)
+        user.Position=UDim2.fromOffset(if inline then 148 else 4,if inline then 0 else m.top-26)
+        user.Size=UDim2.fromOffset(if inline then 208 else 352,if inline then titleHeight else 23)
+        user.TextWrapped=inline
+        user.TextSize=if inline then 12 elseif compact then 14 else 16
+        local bottom=m.top+#rows*m.step
+        finds.Visible=m.detail==46
+        summary.Position=UDim2.fromOffset(4,bottom)
+        finds.Position=UDim2.fromOffset(4,bottom+22)
+        summary.Size,finds.Size=UDim2.fromOffset(352,22),UDim2.fromOffset(352,22)
+        footer.Visible=m.footer
+        footer.Position=UDim2.fromOffset(4,m.total-25)
+        footer.Size=UDim2.fromOffset(352,24)
+        for i=1,#rows do
+            local b=buttons[i]
+            local y=m.top+(i-1)*m.step
+            local pair=arrows[i]
+            local split=page=="nest" and pair~=nil
+            local h=m.step-4
+            b.Position=UDim2.fromOffset(if split then 53 else 4,y)
+            b.Size=UDim2.fromOffset(if split then 254 else 352,h)
+            if pair then
+                for j,arrow in pair do
+                    arrow.Visible=split
+                    arrow.Position=UDim2.fromOffset(if j==1 then 4 else 311,y)
+                    arrow.Size=UDim2.fromOffset(45,h)
+                end
+            end
+        end
+    end
+    screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     local owner,riders
     local lanes={"Oeste","Centro oeste","Centro este","Este"}
     local ornaments={[0]="Sin adorno","Girasol","Farol","Estrella"}
@@ -78,9 +119,10 @@ return function(ui,player,mix,effects,clear,sim,profile)
     end
     local function explain()
         local draft=state.preview
-        user.Text=if owner.favorite~=owner.site then "Tienes un terreno temporal" else "Elige tu rincón de la isla"
+        local changed=draft.site~=owner.site or draft.decor~=owner.decor
+        user.Text=if changed then "Vista previa  ·  Pulsa Aplicar" elseif owner.favorite~=owner.site then "Terreno temporal" else "Nido de nivel "..owner.nest
         summary.Text=if draft.site==owner.favorite then "Tu terreno favorito" elseif draft.site==owner.site
-            then "Conservas tu favorito · "..siteName(owner.favorite) else "Será tu nuevo favorito"
+            then "Favorito  ·  "..siteName(owner.favorite) else "Será tu nuevo favorito"
         finds.Text=if owner.nest<2 then "Farol · Construye el nivel 2" elseif not sim.hasDecor(owner,3)
             then "Estrella · Encuentra el cristal ancestral" else "Todos los adornos disponibles"
     end
@@ -97,7 +139,8 @@ return function(ui,player,mix,effects,clear,sim,profile)
     end
     local function apply()
         local draft=state.preview
-        if not state.ready or not draft then return end
+        if not state.ready or not draft or draft.sent then return end
+        if draft.site==owner.site and draft.decor==owner.decor then show("home");return end
         draft.sent=os.clock()
         user.Text="Colocando tu nido…"
         profile:FireServer("nest",draft.site,draft.decor)
@@ -121,7 +164,7 @@ return function(ui,player,mix,effects,clear,sim,profile)
             user.Text="Vuelve a confirmar tu elección"
         elseif not draft.sent and not sim.available(list,a,draft.site) then
             draft.site=a.site
-            buttons[1].Text="Terreno    ·    "..siteName(a.site)
+            buttons[1].Text=siteName(a.site)
             explain()
             user.Text="Terreno ocupado · Elige otro"
         end
@@ -146,19 +189,22 @@ return function(ui,player,mix,effects,clear,sim,profile)
             state.learned=a.learned
             state.restored=true
         end
-        playText=messages[a.profileState] or "Jugar    ▶"
+        playText=messages[a.profileState] or (if a.returning then "Volver a jugar   ▶" else "Jugar   ▶")
         status.Text=messages[a.profileState] or ""
         status.Visible=not state.title and not state.ready
-        if not state.title or page=="nest" then return end
+        if not state.title or page~="home" then return end
         if state.ready and a.returning then
-            greeting="¡De vuelta, "..player.DisplayName.."!"
-            summary.Text=string.format("%d pts totales   ·   Nido %d   ·   Récord ×%d",a.history,a.nest,a.best)
+            greeting=player.DisplayName.."   @"..player.Name
+            local nextLevel=sim.threshold[a.nest]
+            summary.Text=if nextLevel and a.history>=nextLevel then "Tu nido está listo para mejorar"
+                elseif nextLevel then string.format("Nido %d   ·   %d / %d pts",a.nest,a.history,nextLevel)
+                else string.format("Nido completo   ·   %d pts",a.history)
             local count=0
             for i=0,2 do count+=bit32.extract(a.discovered,i) end
-            finds.Text="Poderes "..count.."/3    ·    "..(if bit32.btest(a.discovered,8) then "Cristal ancestral ✓" else "Cristal por descubrir")
+            finds.Text="Poderes "..count.."/3   ·   Récord ×"..a.best..(if bit32.btest(a.discovered,8) then "   ·   Cristal ✓" else "")
         elseif state.ready then
-            summary.Text="Tu aventura empieza en el jardín"
-            finds.Text="Explora y suma 100 puntos para mejorar tu nido."
+            summary.Text="Explora el jardín y pisa catarinas"
+            finds.Text="Mejora tu nido con "..sim.threshold[1].." puntos"
         end
         if page=="home" then
             user.Text=greeting
@@ -167,12 +213,15 @@ return function(ui,player,mix,effects,clear,sim,profile)
             buttons[2].Text=if state.ready and a.favorite~=a.site then "Mi nido  ·  Terreno temporal" else "Mi nido"
         end
     end
-    local function draw()
+    draw=function()
         for i,b in buttons do
+            if not rows[i] then continue end
             local on=i==selected
-            b.BackgroundColor3=if on then gold else navy
-            b.BackgroundTransparency=if on then 0 else .12
-            b.TextColor3=if on then navy else white
+            local primary=(page=="home" and i==1) or (page=="nest" and i==3)
+            b.BackgroundColor3=if on then gold elseif primary then mint else navy
+            b.BackgroundTransparency=if on or primary then 0 else .06
+            b.TextColor3=if on or primary then navy else white
+            b.UIStroke.Enabled=on
         end
     end
     local function close()
@@ -184,7 +233,8 @@ return function(ui,player,mix,effects,clear,sim,profile)
         ui.Enabled=true
     end
     local function back()
-        if state.title then show("home") else close() end
+        if page=="help" and fromSettings then show("settings",5)
+        elseif state.title then show("home",homeFocus) else close() end
     end
     local function activate(i,step)
         if not state.open or not rows[i] then return end
@@ -192,39 +242,85 @@ return function(ui,player,mix,effects,clear,sim,profile)
         if not state.ready and page=="home" and i==2 then return end
         if not state.restored and ((page=="home" and i==4) or (page=="settings" and i<5)) then return end
         local row=rows[i]
+        if not row[2] then return end
+        selected=i
+        if page=="home" then homeFocus=i end
+        draw()
         row[2](step)
-        if row[3] then buttons[i].Text=row[1].."    ·    "..row[3]() end
+        if row[3] then buttons[i].Text=if page=="nest" then row[3]() else row[1].."    ·    "..row[3]() end
     end
     local function controls()
         local mode=User.PreferredInput
         local pad=mode==Enum.PreferredInput.Gamepad
         local touch=mode==Enum.PreferredInput.Touch
-        footer.Text=if pad then "Cruceta para elegir    ·    A aceptar    B volver"
-            elseif touch then "Toca una opción" else "↑ ↓   Elegir      Enter   Aceptar      Tab   Ajustes"
-        if page=="nest" then
-            footer.Text=if touch then "Toca el terreno o el adorno para cambiarlo"
-                elseif pad then "◀ ▶ Cambiar    ·    A Elegir    ·    B Volver" else "← → Cambiar    ·    Enter para elegir"
+        footer.Text=if pad then "Cruceta   ·   A aceptar   ·   B volver"
+            elseif touch then "" else "↑ ↓   Elegir     Enter   Aceptar     ⌫   Volver"
+        if page=="home" then
+            footer.Text=if touch then "" elseif pad then "Cruceta para elegir   ·   A para jugar o abrir" else "↑ ↓   Elegir     Enter   Aceptar"
+        elseif page=="nest" then
+            footer.Text=if touch then "Usa las flechas para probar cambios"
+                elseif pad then "◀ ▶ Cambiar   ·   A elegir   ·   B volver" else "← → Cambiar   ·   Enter elegir"
+        elseif page=="settings" then
+            footer.Text=if touch then "Toca un ajuste para cambiarlo" elseif pad then "◀ ▶ Cambiar   ·   B volver" else "← → Cambiar   ·   Tab volver"
         end
         if page~="help" then return end
-        local names=if touch then {"Palanca al borde","Aletear","Picada","Poder","Arrastrar"}
-            elseif pad then {"Palanca + RB","A / RT","B / LT","X","Palanca der."}
-            else {"WASD + Shift","Espacio","Shift en aire","F","Ratón der."}
-        for i,action in {"Correr","Volar / brincar","Caer al rival","Poder / nido","Girar cámara"} do
-            buttons[i].Text=action.."    ·    "..names[i]
+        if touch then
+            for i,line in {"Corre con la palanca al borde","Aletea o brinca si eres huevo","Toca al rival marcado para caer","Toca Poder o mantén Nido","Arrastra para girar la cámara"} do
+                buttons[i].Text=line
+            end
+            user.Text="Pisa al rival y atrapa su huevo"
+            footer.Text="El huevo te da su poder"
+            return
         end
-        footer.Text=if touch then "Desde arriba, toca al rival entre las marcas." else "Pisa al rival y atrapa el huevo para robar su poder."
-        footer.TextSize=14
+        local names=if pad then {"Palanca + RB","A / RT","B / LT","X / Mantén X","Palanca der."}
+            else {"WASD + Shift","Espacio","Shift en aire","F / Mantén F","Ratón der."}
+        for i,action in {"Correr","Volar / brincar","Picada","Poder / nido","Girar cámara"} do
+            buttons[i].Text=action.."   ·   "..names[i]
+        end
+        user.Text="Pisa al rival y atrapa su huevo"
+        footer.Text="El huevo te da su poder"
     end
-    show=function(mode)
+    -- Build once. Only row contents and layout change between pages.
+    for i=1,6 do
+        local b=box(panel,"TextButton",0,0,352,44)
+        buttons[i]=b
+        round(b,12)
+        b.Font=Enum.Font.GothamBold
+        b.Selectable=false
+        b.AutoButtonColor=false
+        local edge=Instance.new("UIStroke",b)
+        edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+        edge.Thickness=2
+        edge.Color=white
+        b.MouseEnter:Connect(function()
+            if User.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and rows[i] and rows[i][2] then selected=i;draw() end
+        end)
+        b.Activated:Connect(function() activate(i) end)
+        if i>2 then continue end
+        arrows[i]={}
+        for _,step in {-1,1} do
+            local arrow=box(panel,"TextButton",0,0,45,44)
+            arrow.Text=if step<0 then "◀" else "▶"
+            arrow.Font=Enum.Font.GothamBold
+            arrow.TextSize=20
+            arrow.TextColor3=mint
+            arrow.BackgroundColor3=navy
+            arrow.BackgroundTransparency=.04
+            arrow.Selectable=false
+            round(arrow,12)
+            arrow.Activated:Connect(function() if page=="nest" then activate(i,step) end end)
+            table.insert(arrows[i],arrow)
+        end
+    end
+    show=function(mode,focus)
         clear()
         state.preview=nil
-        page,selected=mode,1
+        fromSettings=mode=="help" and page=="settings"
+        page,selected=mode,focus or 1
         state.open=true
         ui.Enabled=false
         shade.Visible=true
         footer.TextSize=15
-        for _,b in buttons do b:Destroy() end
-        table.clear(buttons)
         heading.Text=if mode=="home" then "EGGBOUND" elseif mode=="help" then "Cómo jugar" else "Ajustes"
         summary.Visible=mode=="home" or mode=="nest"
         finds.Visible=summary.Visible
@@ -239,45 +335,41 @@ return function(ui,player,mix,effects,clear,sim,profile)
             rows={
                 {"Terreno",cycleSite,function() return siteName(state.preview.site) end},
                 {"Adorno",cycleDecor,function() return ornaments[state.preview.decor] end},
-                {"Aplicar",apply},{"Volver",back},
+                {"Aplicar",apply},{"Volver sin cambios",back},
             }
         elseif mode=="help" then
             rows={{},{},{},{},{},{"Volver",back}}
             selected=6
         else
             rows={
-                {"Música",mix.cycle,function() return volume(mix.level()) end},
-                {"Efectos",function()
-                    local v=effects.Volume
-                    effects.Volume=if v>.5 then .35 elseif v>0 then 0 else 1
+                {"Música",function(step) mix.restore((index(mix.level())-(step or 1))%3) end,function() return volume(mix.level()) end},
+                {"Efectos",function(step)
+                    effects.Volume=({0,.35,1})[(index(effects.Volume)-(step or 1))%3+1]
                 end,function() return volume(effects.Volume) end},
                 {"Vibración",function() state.rumble=not state.rumble end,function() return sy(state.rumble) end},
                 {"Cámara automática",function() state.auto=not state.auto end,function() return sy(state.auto) end},
+                {"Cómo jugar",function() show("help") end},
                 {if state.title then "Volver" else "Continuar",back},
             }
         end
-        local step=if mode=="help" then 42 else 50
-        for i,row in rows do
-            local b=box(panel,"TextButton",3,143+(i-1)*step,352,step-7)
-            buttons[i]=b
-            round(b,13)
-            b.Font=Enum.Font.GothamBold
-            b.TextSize=if mode=="home" and i==1 then 25 elseif mode=="help" or mode=="nest" then 17 else 19
-            b.Text=(row[1] or "")..(if row[3] then "    ·    "..row[3]() else "")
-            b.Selectable=false
-            b.AutoButtonColor=false
-            if row[2] then
-                b.MouseEnter:Connect(function() selected=i;draw() end)
-                b.Activated:Connect(function() activate(i) end)
-            end
+        for i,b in buttons do
+            local row=rows[i]
+            b.Visible=row~=nil
+            if not row then continue end
+            b.Active=row[2]~=nil
+            b.TextSize=if mode=="home" and i==1 then 23 elseif mode=="help" or mode=="nest" then 16 else 18
+            b.Text=if row[3] and mode=="nest" then row[3]() else (row[1] or "")..(if row[3] then "    ·    "..row[3]() else "")
         end
+        resize()
         controls()
         if mode=="home" and owner then state.profile(owner) end
         draw()
     end
     function state.settings()
         if not state.restored then return end
-        if not state.open then show("settings") elseif page=="settings" then back() else show("settings") end
+        if not state.open then show("settings")
+        elseif page=="settings" or page=="help" then back()
+        elseif page=="home" then homeFocus=selected;show("settings") end
     end
     User:GetPropertyChangedSignal("PreferredInput"):Connect(controls)
     local function nav(_,phase,input)
@@ -288,7 +380,9 @@ return function(ui,player,mix,effects,clear,sim,profile)
             if state.preview and state.preview.sent then return Enum.ContextActionResult.Sink end
             if k==key.ButtonY and not state.open and state.accept and state.accept() then return Enum.ContextActionResult.Sink end
             if k==key.Left or k==key.Right or k==key.DPadLeft or k==key.DPadRight then
-                if page=="nest" and selected<=2 then activate(selected,if k==key.Left or k==key.DPadLeft then -1 else 1) end
+                if (page=="nest" and selected<=2) or (page=="settings" and selected<=4) then
+                    activate(selected,if k==key.Left or k==key.DPadLeft then -1 else 1)
+                end
             elseif toggle then state.settings()
             elseif k==key.ButtonB or k==key.Backspace then
                 if page~="home" then back() end

@@ -678,7 +678,8 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local terrain=Sim.routes.height(eye.X,eye.Z)
     if terrain>0 and eye.Y<terrain+1 then eye=V(eye.X,terrain+1,eye.Z) end
     Scene.sight(eye,pos,own.egg,dt)
-    local subject=if intro>0 then focus:Lerp(pos+V(-3.75,2.4,0),intro) else focus
+    local framing=if menu.upright then V(0,-1.2,0) else V(-3.75,2.4,0)
+    local subject=if intro>0 then focus:Lerp(pos+framing,intro) else focus
     camera.CFrame=CF(eye,subject)
     camera.Focus=CF(subject)
     if menu.open then ring.Transparency=1;return end

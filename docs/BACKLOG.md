@@ -518,4 +518,9 @@ Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), R
 - DONE RBX-425 · Pistas por oportunidad de acción y progreso aprendido.
 - DONE RBX-426 · Compartir colores, iconos, tipografía y transiciones de partida.
 
-D (RBX-427 a 430) queda fuera de esta entrega.
+## Interfaz móvil · D · Menús y accesibilidad
+
+- DONE RBX-427 · Inicio con acción principal, identidad y siguiente meta según progreso.
+- DONE RBX-428 · Nido con vista previa, terreno y adorno en ambos sentidos, aplicar o descartar.
+- DONE RBX-429 · Ajustes y ayuda según controles, con retorno al foco anterior.
+- DONE RBX-430 · Revisar tamaños, navegación y rendimiento en varias resoluciones locales.

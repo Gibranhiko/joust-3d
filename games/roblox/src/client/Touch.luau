@@ -104,7 +104,7 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed,onTap)
         end
         audio.TextSize=21
         left.Scale,right.Scale=scale,scale
-        local width=math.min(408,size.X-298*scale-44)
+        local width=math.min(408,size.X-298*scale-60)
         hint.Size=UDim2.fromOffset(width,if width<350 then 44 else 38)
         hint.TextWrapped=true
         hint.TextSize=if width<295 then 12 else 15

@@ -1,5 +1,17 @@
 -- Run locally with the standalone Luau CLI.
 local Sim=require('../src/shared/Simulation')
+do
+    local layout=require("../src/client/MenuLayout")
+    for _,size in {{320,568},{390,780},{568,250},{640,300},{844,330},{1024,720},{1366,960},{1920,1080}} do
+        for page,count in {home=4,nest=4,help=6,settings=6} do
+            local w,h=size[1],size[2]
+            local m=layout(w,h,page,count)
+            assert(m.x>=0 and m.x+360*m.scale<=w and m.y>=0 and m.y+m.total*m.scale<=h)
+            assert(m.top>=32 and (m.step-4)*m.scale>=30,page)
+        end
+    end
+    print("32 menu layouts within viewport OK")
+end
 Sim.configure(require("../src/shared/Routes"))
 do
     local Tap=require("../src/client/TapDive")

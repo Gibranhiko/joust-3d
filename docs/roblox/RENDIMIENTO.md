@@ -350,3 +350,10 @@ Se probaron vista previa, cancelación, confirmación, conservación de favorito
 Studio en esta PC, simulador iPad Pro M5 de 13 pulgadas. Una copia desechable alternó estados de cliente en Duelo con combo, huevo protegido y capturable, selector Meteorito/Dash y lava. La alerta no desplazó los botones (Y 60 antes, durante y después). Se omitieron las pistas al perseguir el huevo y elegir un poder.
 
 Primeras seis ventanas de 6 s tras el ajuste, 59.8 FPS de media y un cuadro de 85 ms al arrancar. En los últimos 24 s de esa muestra, 60.0 FPS de media, p95 por ventana entre 19.27 y 19.65 ms, máximo de 24 ms. Es una prueba de presentación con estados simulados. Queda validar la lectura y el rendimiento en móviles físicos.
+
+## RBX-430 · Menús
+
+Studio en esta PC, una persona y bots. En copias temporales se recorrieron inicio, vista previa, descarte, aplicación de adorno con confirmación del servidor local, ajustes, ayuda y retorno a la partida. Cinco ciclos dejaron 33 descendientes en el panel, igual que al inicio. El control local de geometría cubre cuatro páginas en ocho tamaños. La simulación no sustituye probar un teléfono, tableta y mando físicos.
+
+- iPad Pro M5, área útil 1374 × 972, antes del ajuste de contraste y pantallas compactas. Primeros 6 s a 54.92 FPS con pico de 367 ms en el arranque. Siguientes 6 s a 60 FPS. Se observó un cuadro de 139 ms en la ventana que incluyó el cambio de emulación.
+- Galaxy S22 Ultra, área útil 677 × 280, versión ajustada. Seis ventanas de 6 s a 59.51 FPS de media, pico de 89 ms. Últimos 24 s a 59.99 FPS, mediana por ventana de 16.67 a 16.76 ms, p95 de 18.06 a 18.19 ms y pico de 22 ms. Sin desbordamiento registrado. Incluye cambios de menú y retorno al jardín, sin recorrido de combate.
