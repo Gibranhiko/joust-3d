@@ -113,7 +113,7 @@ return function(ui,player,mix,effects,clear,sim,profile)
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     local owner,riders
     local lanes={"Oeste","Centro oeste","Centro este","Este"}
-    local ornaments={[0]="Sin adorno","Girasol","Farol","Estrella"}
+    local ornaments={[0]="Sin adorno","Girasol","Farol","Estrella","Patata dorada"}
     local function siteName(id)
         return (if id<=4 then "Jardín" else "Costa").." "..lanes[(id-1)%4+1]
     end
@@ -124,7 +124,7 @@ return function(ui,player,mix,effects,clear,sim,profile)
         summary.Text=if draft.site==owner.favorite then "Tu terreno favorito" elseif draft.site==owner.site
             then "Favorito  ·  "..siteName(owner.favorite) else "Será tu nuevo favorito"
         finds.Text=if owner.nest<2 then "Farol · Construye el nivel 2" elseif not sim.hasDecor(owner,3)
-            then "Estrella · Encuentra el cristal ancestral" else "Todos los adornos disponibles"
+            then "Estrella · Encuentra el cristal ancestral" else "Prueba tus adornos con las flechas"
     end
     local function cycleSite(step)
         local draft=state.preview
@@ -134,7 +134,7 @@ return function(ui,player,mix,effects,clear,sim,profile)
     end
     local function cycleDecor(step)
         local draft=state.preview
-        repeat draft.decor=(draft.decor+(step or 1))%4 until sim.hasDecor(owner,draft.decor)
+        repeat draft.decor=(draft.decor+(step or 1))%(#ornaments+1) until sim.hasDecor(owner,draft.decor)
         explain()
     end
     local function apply()

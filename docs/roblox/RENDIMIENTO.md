@@ -373,3 +373,9 @@ El servidor retiró al cuarto ocupante y colocó un bot en los pasos 9738 y 2033
 Se analizaron los pasos 1269 a 39600 antes de una interrupción del entorno que desconectó a los clientes. Hubo 571 muestras completas con cuatro clientes y 46 con tres y un bot. Ninguna discrepancia en los campos comparados. Tras el segundo recambio, en 28 ventanas de 10 s del cliente activo desde el paso 23400, se midieron 59.99 FPS de media, p95 por ventana de 19.51 a 20.39 ms, pico de 105 ms y 20.03 entregas/s. Las ventanas de fondo rondaron 15 FPS.
 
 RBX-440 sigue abierto. Stats.InstanceCount del servidor con cuatro clientes pasó de 60 912 a 61 183 y 61 454. Cada salida restó 250 instancias y cada entrada añadió 521. El conteo se estabilizó entre recambios. No se ejecutó la comparación con un lugar vacío. No está confirmado si la diferencia proviene de Studio o del juego.
+
+## RBX-442 · Fiesta local
+
+Prueba individual en Studio con emulación Galaxy S22 Ultra Q15. Una copia de prueba forzó tres aterrizajes y situó la cámara frente al escenario. En ventanas de 4 s, la primera con arranque y aparición promedió 56.73 FPS. Las cuatro siguientes dieron 59.99, 59.26, 59.97 y 60.04 FPS con p95 de 18.77 a 19.14 ms. El servidor registró discovered 16 y decor 4. Studio cargó el clip de 2.25 s. Tras medir se separó la preparación de los personajes entre el primer y segundo acierto y se bajó el título. No se repitió la medición con esos ajustes. No representa rendimiento en teléfono físico ni con cuatro clientes.
+
+Pageant reutiliza los modelos, 16 patatas y coronas por plaza. Se actualiza con Flight a 20 Hz y retira el conjunto fuera de 137 studs, con reentrada a 125. En reposo solo se ven los brotes. El servidor evalúa aterrizajes en los pasos de simulación y solo replica cambios del atributo Harvest.

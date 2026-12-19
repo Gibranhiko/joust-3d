@@ -232,6 +232,8 @@ local function hud(a,list)
     end
 end
 Scene.build()
+local pageant=Scene.pageant(ui,sound)
+local royalGain,rumble
 local ring=Instance.new("Part")
 ring.Shape=Enum.PartType.Cylinder
 ring.Size=V(.035,2.9,2.9)
@@ -553,6 +555,9 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
             homePending=true
         end
         Scene.sync(tick,mask,a,stops)
+        royalGain,rumble=pageant(a,list,tick,remote:GetAttribute("Harvest") or 0,
+            focused and not menu.open and not gui.MenuIsOpen,mix.level(),
+            own and bit32.btest(a.discovered,16) and not bit32.btest(own.discovered,16))
         Scene.nests(list,a,menu.title,menu.preview)
         if menu.preview then
             local site=Sim.sites[menu.preview.site]
@@ -601,7 +606,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local view,seq,stepped=menu.preview and menu.preview.view or own,0,false
     if not menu.title and menu.ready then view,seq,stepped=predict(own,input,dt) end
     local audible=focused and not gui.MenuIsOpen
-    mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
+    mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible,royalGain)
     shown=view
     choice.draw(own,now,touch,pad,menu.open)
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
@@ -680,6 +685,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     Scene.sight(eye,pos,own.egg,dt)
     local framing=if menu.upright then V(0,-1.2,0) else V(-3.75,2.4,0)
     local subject=if intro>0 then focus:Lerp(pos+framing,intro) else focus
+    if rumble and rumble>0 then eye+=V(0,rumble*math.sin(now*40),0) end
     camera.CFrame=CF(eye,subject)
     camera.Focus=CF(subject)
     if menu.open then ring.Transparency=1;return end

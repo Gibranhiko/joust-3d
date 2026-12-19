@@ -117,6 +117,16 @@ return function(root,sim,model,part,disc)
                     box(ornament,x+.34*math.sin(t),2.32+.34*math.cos(t),z,.48,.48,.27,"72EFFF",0,.785-t).Material=Enum.Material.Neon
                 end
                 oval(ornament,x,2.32,z+.18,.56,.56,.3,"FFF4C9")
+            elseif id==4 then
+                oval(ornament,x,2.16,z,1.25,1.49,1.04,"FFC437")
+                for side=-1,1,2 do
+                    oval(ornament,x+side*.22,2.25,z+.5,.12,.18,.09,"472533")
+                    oval(ornament,x+side*.14,2.05,z+.54,.35,.13,.1,"613327")
+                end
+                box(ornament,x,2.82,z,.82,.18,.58,"ED7620")
+                for j=-1,1 do
+                    box(ornament,x+j*.32,2.98,z,.18,.38,.39,"FFF277",0,-j*.33)
+                end
             end
         end
         local function relocate(site)

@@ -339,4 +339,7 @@ function Scene.rider(i,localSlot,id)
         fx.destroy()
     end}
 end
+function Scene.pageant(ui,sound)
+    return require(script.Parent.Pageant)(root,part,disc,model,ui,sound)
+end
 return Scene

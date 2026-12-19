@@ -264,6 +264,7 @@ function Sim.available(list,a,site)
 end
 function Sim.hasDecor(a,id)
     return id==0 or id==1 or (id==2 and a.nest>=2) or (id==3 and bit32.btest(a.discovered,8))
+        or (id==4 and bit32.btest(a.discovered,16))
 end
 local function place(a,site)
     local n=Sim.sites[site]

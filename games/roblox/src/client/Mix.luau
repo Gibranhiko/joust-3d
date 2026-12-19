@@ -53,7 +53,7 @@ return function(sound,sim)
         elseif a.hit>old.hit or a.kills>old.kills then duck=.27 end
     end
     local previous,down=0,0
-    local function update(a,dt,active,list,title,focused)
+    local function update(a,dt,active,list,title,focused,royalGain)
         if a.beat~=previous and active then flap:Play() end
         previous=a.beat
         if a.ground and down>9 and active and a.lockout==0 then
@@ -70,7 +70,7 @@ return function(sound,sim)
         water.Volume=if active then .13*math.max(0,1-math.sqrt(a.x^2+(a.z-sim.fallsZ)^2)/34) else 0
         drops.Volume=if inside then .09+.04*math.sin(os.clock()*1.8) else 0
         duck=math.max(0,duck-dt)
-        music.update(a,list,dt,title,focused,duck,pulse)
+        music.update(a,list,dt,title,focused,duck,pulse,royalGain)
     end
     return {events=events,update=update,cycle=music.cycle,level=music.level,restore=music.restore}
 end

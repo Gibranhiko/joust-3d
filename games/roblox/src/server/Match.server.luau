@@ -9,6 +9,8 @@ local FlightState=require(ReplicatedStorage.Eggbound.FlightState)
 local pack=FlightState.new(Sim)
 local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
+local coronation=require(ReplicatedStorage.Eggbound.Coronation).new(Sim)
+local signal=0
 Players.CharacterAutoLoads = false
 local store
 if not RunService:IsStudio() and game.GameId~=0 then
@@ -125,6 +127,11 @@ RunService.Heartbeat:Connect(function(dt)
         carry-=Sim.dt
         tick+=1
         Sim.step(actors,controls,tick,world,bot)
+        local nextSignal=coronation(actors,tick)
+        if nextSignal~=signal then
+            signal=nextSignal
+            remote:SetAttribute("Harvest",signal)
+        end
         if tick%3==0 then send=true end
     end
     if send and next(controls) then

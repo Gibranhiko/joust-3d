@@ -236,7 +236,18 @@ Match usa Profiles por UserId. En Studio el perfil vive en la memoria del servid
 
 RBX-396 a 409. El perfil se reserva antes de jugar. Solo la sesión propietaria puede guardar y liberar la reserva. Los puntos de sesión se acumulan por diferencia y los descubrimientos se unen. El nivel del nido y el mejor combo nunca bajan. Al volver se restauran los ajustes y las pistas aprendidas. El marcador, el poder equipado, las barras y los tiempos de reaparición siguen siendo de sesión.
 
-El perfil v1 incorpora `favorite` (1 a 8) y `decor` (0 a 3). Para perfiles anteriores, el primer terreno libre asignado pasa a ser el favorito y se empieza sin adorno. Solo el propietario recibe la preferencia. El campo público `site` indica dónde está realmente el nido. Aplicar confirma el cambio en el servidor y usa el ciclo de guardado existente.
+El perfil v1 incorpora `favorite` (1 a 8) y `decor` (0 a 4). Para perfiles anteriores, el primer terreno libre asignado pasa a ser el favorito y se empieza sin adorno. Solo el propietario recibe la preferencia. El campo público `site` indica dónde está realmente el nido. Aplicar confirma el cambio en el servidor y usa el ciclo de guardado existente.
+
+<details>
+<summary>RBX-442 · Secreto del noroeste (spoilers)</summary>
+
+Al pie de la montaña, aterrizar en los brotes de uno, dos y tres tallos en (-103, -82), (-112, -87) y (-94, -87). Cada paso admite 24 s. Repetir el último mantiene el progreso. Equivocarse reinicia la secuencia. Se puede alternar entre personas. Caminar, los bots y los huevos no activan las piedras.
+
+El servidor publica los cambios en Flight.Harvest. Cero indica reposo, 1 y 2 son avances, un valor negativo indica el paso inicial con signo invertido y 3 indica descanso de 45 s. La reina emerge durante 2 s y baila 20 s. La pequeña imita, tropieza y se levanta. El título funciona sin sonido. Solo Studio carga la voz española local de content/sounds/Eggbound-Amanda.wav. Conservar la copia de outputs si cambia la versión de Studio.
+
+Participantes y espectadores activos a 55 studs del centro (-103, -98) desbloquean el bit 16 de discovered, incluso si llegan durante la fiesta. El adorno 4 solo se equipa automáticamente al descubrirlo sin otro elegido. Las coronas temporales son visuales. Sin puntos ni cambios al combate. Studio usa perfiles temporales.
+
+</details>
 
 La ayuda queda disponible desde el menú. El jugador ve su progreso histórico al regresar. Los demás ven su nido y su adorno. Cada visitante puede recoger los tesoros de exploración sin esperar a sus amigas. El cristal ancestral da 5 puntos más un bono único de 45. El piloto entre servidores requiere autorización aparte.
 

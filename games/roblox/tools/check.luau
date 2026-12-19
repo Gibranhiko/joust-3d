@@ -1147,3 +1147,47 @@ do
     assert(scout.points==103 and scout.combo==5)
     print("Secret, island, first treasure and combo cap OK")
 end
+
+do
+    local R=require("../src/shared/Coronation")
+    local run=R.new(Sim)
+    local firstRider,secondRider,bot=Sim.new(1,11),Sim.new(2,12),Sim.new(3)
+    local function land(r,i)
+        local p=R.stones[i]
+        r.x,r.y,r.z,r.py=p.x,0,p.z,1
+    end
+    land(bot,1)
+    land(firstRider,1)
+    firstRider.py=0
+    assert(run({firstRider,bot},1)==0 and not Sim.hasDecor(firstRider,4))
+    land(firstRider,1)
+    firstRider.egg=true
+    assert(run({firstRider},2)==0)
+    firstRider.egg=false
+    assert(run({firstRider},3)==1)
+    land(firstRider,3)
+    assert(run({firstRider},4)==0)
+    land(firstRider,1)
+    assert(run({firstRider},5)==1 and run({},1445)==0)
+    for i=1,3 do
+        local p=R.stones[i]
+        firstRider.x,firstRider.z,firstRider.y,firstRider.vy,firstRider.ground=p.x,p.z,.1,-10,false
+        Sim.step({firstRider},{[11]={x=0,z=0}},1500+i)
+        assert(run({firstRider},1500+i)==(if i==3 then -1503 else i),"landing "..i)
+    end
+    assert(firstRider.decor==4 and firstRider.points==0 and Sim.hasDecor(firstRider,4))
+    local row=Profiles.merge(nil,"royal",0,1,firstRider.discovered)
+    assert(Profiles.merge(row,"royal",0,1,8).discovered==24)
+    secondRider.decor=1
+    run({secondRider,bot},1504)
+    assert(secondRider.discovered==0 and bot.discovered==0)
+    land(secondRider,2)
+    run({secondRider},1505)
+    assert(secondRider.discovered==16 and secondRider.decor==1)
+    assert(run({},2823)==3 and run({},5523)==0)
+    land(firstRider,1)
+    assert(run({firstRider},5524)==1 and run({secondRider},5525)==2)
+    land(firstRider,3)
+    assert(run({firstRider,secondRider},5526)==-5526)
+    print("RBX-442 landings, co-op, cooldown and cosmetic OK")
+end

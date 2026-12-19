@@ -140,7 +140,7 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
                         or a.favorite~=p.favorite or a.decor~=p.decor
                         or a.prefs~=p.prefs or a.learned~=p.learned or a.best~=p.best or a.started~=p.played
                     due=t>=p.renew or (dirty and (t>=p.nextSave or a.nest>p.level
-                        or bit32.band(a.discovered,8)~=bit32.band(p.known,8)))
+                        or bit32.band(a.discovered,24)~=bit32.band(p.known,24)))
                 end
                 if due then scheduler.spawn(flush,p) end
             end

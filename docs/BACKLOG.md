@@ -532,3 +532,4 @@ Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), R
 - DONE RBX-439 · Cuatro clientes, salida, bot y cuarto cliente nuevo en la misma plaza. Retorno del mismo perfil comprobado por separado en Luau. Con cuentas reales queda en RBX-295.
 - EN PRUEBA RBX-440 · Medir memoria, instancias y pausas durante una sesión prolongada. Descanso heredado corregido. Pendiente aislar las 271 instancias adicionales por recambio en Studio frente a un lugar vacío.
 - DONE RBX-441 · Seis entradas consolidadas con destino explícito. Validaciones físicas, piloto privado y guardado entre servidores siguen abiertos.
+- DONE RBX-442 · Amanda Patata. Acertijo cooperativo, presentación con voz local y texto, baile con tropiezo y patata dorada para el nido. Validado en Luau y Studio individual. Pendiente audio publicado si se autoriza.

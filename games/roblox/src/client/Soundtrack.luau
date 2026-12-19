@@ -91,7 +91,7 @@ return function(sim)
             voice:Play()
         end
     end
-    local function update(a,list,dt,title,active,duck,pulse)
+    local function update(a,list,dt,title,active,duck,pulse,royalGain)
         local threat=a.egg or a.defeat>0
         if not title and a.fight~=0 then
             for _,b in list do
@@ -108,6 +108,7 @@ return function(sim)
             and (not current or current=="main" and not title) then change("regular") end
         blend(dt)
         local target=if not active then .24 elseif a.defeat>0 then .25 elseif duck>0 then .38 elseif a.egg then .78 else 1
+        if royalGain then target=math.min(target,royalGain) end
         group.Volume+=(volume*target-group.Volume)*(1-math.exp(-dt*9))
         if a.egg and active then
             beat-=dt
