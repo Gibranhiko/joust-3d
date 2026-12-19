@@ -10,7 +10,10 @@
       "ChatWindowConfiguration":{"$className":"ChatWindowConfiguration","$properties":{"Enabled":false}},
       "ChatInputBarConfiguration":{"$className":"ChatInputBarConfiguration","$properties":{"Enabled":false}}
     },
-    "Workspace": {"$properties":{"StreamingEnabled":false}},
+    "Workspace": {
+      "$properties":{"StreamingEnabled":false},
+      "Terrain":{"$className":"Terrain","$properties":{"Decoration":true,"GrassLength":0.11}}
+    },
     "Lighting": {"$properties":{"Technology":"Voxel","ClockTime":14,"Brightness":2.2,"GlobalShadows":true}}
   }
 }

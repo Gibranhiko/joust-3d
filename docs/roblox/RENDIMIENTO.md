@@ -379,3 +379,38 @@ RBX-440 sigue abierto. Stats.InstanceCount del servidor con cuatro clientes pas�
 Prueba individual en Studio con emulación Galaxy S22 Ultra Q15. Una copia de prueba forzó tres aterrizajes y situó la cámara frente al escenario. En ventanas de 4 s, la primera con arranque y aparición promedió 56.73 FPS. Las cuatro siguientes dieron 59.99, 59.26, 59.97 y 60.04 FPS con p95 de 18.77 a 19.14 ms. El servidor registró discovered 16 y decor 4. Studio cargó el clip de 2.25 s. Tras medir se separó la preparación de los personajes entre el primer y segundo acierto y se bajó el título. No se repitió la medición con esos ajustes. No representa rendimiento en teléfono físico ni con cuatro clientes.
 
 Pageant reutiliza los modelos, 16 patatas y coronas por plaza. Se actualiza con Flight a 20 Hz y retira el conjunto fuera de 137 studs, con reentrada a 125. En reposo solo se ven los brotes. El servidor evalúa aterrizajes en los pasos de simulación y solo replica cambios del atributo Harvest.
+
+## RBX-443 a 446 · Comparativa de pasto en el Jardín de vuelo
+
+Studio individual, emulación Galaxy S22 Ultra Q15, viewport lógico 677 × 338, FOV 58, jinete quieto y HUD oculto. Piloto retirado en RBX-452. Se conservan las capturas locales. Cada cambio descarta 2 s y registra unos 7 s con RenderStepped. FPS sobre reloj de pared. Mediana y p95 de los intervalos en ms. Solo se incluyen ventanas completas.
+
+| Vista | Variante | Cuadros | FPS | Mediana | p95 | Máximo |
+|---|---|---:|---:|---:|---:|---:|
+| Baja | Original inicial | 417 | 59.43 | 16.65 | 19.26 | 96.51 |
+| Baja | Terrain | 421 | 60.01 | 16.66 | 19.28 | 21.42 |
+| Baja | Blender | 421 | 60.03 | 16.88 | 19.14 | 20.20 |
+| Baja | Original repetido | 421 | 60.01 | 16.77 | 18.97 | 21.80 |
+| Aérea | Original | 422 | 60.01 | 16.65 | 19.33 | 21.53 |
+| Aérea | Terrain | 421 | 60.01 | 16.74 | 19.21 | 21.04 |
+| Aérea | Blender | 421 | 60.01 | 16.73 | 19.17 | 20.87 |
+
+No hay ventaja medible en FPS al límite de 60. El pico inicial no se repitió. No se cuantificaron consumo de GPU, transiciones, recorridos largos ni un teléfono físico. Las plantas originales ocultas siguen en memoria. El viento nativo está activo y las tarjetas son estáticas.
+
+Terrain llena bien las praderas y disimula la repetición. El piloto tapa señales del portal y parte de las vallas. Se recomienda recortar esas franjas y reservar Blender para bordes bajos, sin extender aún al mapa. Las tarjetas presentan huecos y cruces visibles en picada. Capturas locales y comparador en outputs/referencias/Valle.html.
+
+## RBX-447 a 466 · Mapa completo
+
+Prueba local de presentación con Studio individual, emulación S22 Ultra Q15, HUD oculto y FOV 58. Dos compilaciones consecutivas con cámaras fijas y el mismo encuadre por zona. En la copia de diagnóstico el jinete permanece en el jardín y la cámara activa el decorado de cada destino. Tras 1.5 s se tomaron 4.5 s de intervalos RenderStepped por vista. Cada fila final contiene 270 o 271 cuadros. FPS por duración acumulada. Menor p95 es mejor.
+
+| Vista | FPS anterior | FPS final | p95 final ms | Máximo ms | Studio final MB |
+|---|---:|---:|---:|---:|---:|
+| Jardín al inicio | 59.12 | 59.79 | 19.22 | 45.48 | 2925 |
+| Cascada | — | 60.01 | 19.03 | 20.12 | 2801 |
+| Caldera | 60.02 | 60.03 | 19.40 | 20.66 | 2808 |
+| Lago | 60.01 | 60.00 | 19.18 | 21.07 | 2815 |
+| Costa | 60.01 | 59.97 | 19.31 | 20.55 | 2824 |
+| Jardín aéreo | — | 59.99 | 19.34 | 20.57 | 2818 |
+
+GetTotalMemoryUsageMb mide el proceso completo. Tras el inicio, las vistas comparables anteriores marcaron 2750 a 2759 MB y las nuevas 2808 a 2824 MB. Son sesiones breves de distinto orden. No permiten atribuir toda la diferencia a Terrain ni medir fugas. No garantizan 60 FPS en vuelo, multijugador ni dispositivos físicos. No se probó manualmente el modo de calidad baja.
+
+3344 de 12644 celdas interiores en Corona y 447 de 2254 en Perdida recibieron Grass. Se excluye el borde de cada isla del denominador. Los rayos contra Terrain confirmaron Water en el mar a −8 y las cinco pozas a 0. Luau confirmó recuperación, huevo, bots, segundo impacto de lava y rutas. El arroyo de cascadas conserva su paso seguro. Las capturas y el comparador quedan fuera del repositorio en outputs/referencias/Islas.html.

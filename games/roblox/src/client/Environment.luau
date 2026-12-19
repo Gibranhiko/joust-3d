@@ -26,6 +26,9 @@ return function(root,Sim,part,disc,model,floating,trees)
     local fallsZ=Sim.fallsZ
     local forest=Sim.forest
     local valley,geometry=require(script.Parent.Valley)(root,model,trees,floating,Sim)
+    geometry=geometry or {}
+    local skin=require(script.Parent.ShoreMesh)(Sim.routes,geometry)
+    local trails={}
     local rng=Random.new(619)
     local function box(parent,x,y,z,w,h,d,color,angle,lean)
         return part(parent,"Block",V(w,h,d),C(x,y,z)*R(0,angle or 0,lean or 0),color)
@@ -40,7 +43,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         local pad=y>0
         local h=if pad then Sim.depth else 9
         disc(land,x,y-h*.65,z,r*.67,h*.72,"534670")
-        disc(land,x,y-h*.36,z,r*.96,h*.53,"A7614C")
+        if pad then disc(land,x,y-h*.36,z,r*.96,h*.53,"A7614C") end
         local n=if pad then 12 else 36
         for i=1,n do
             local a=i*tau/n
@@ -49,15 +52,22 @@ return function(root,Sim,part,disc,model,floating,trees)
             box(land,x+d*math.sin(a),y-(if pad then .56 else 3.6)-depth/2,z+d*math.cos(a),
                 r*5.6/n,depth,r*.24,({"655582","845776","55476A"})[1+i%3],a,if pad then .23 else .10)
         end
-        disc(land,x,y-.6,z,r,.65,"6CB24A")
-        disc(land,x,y-.19,z,r,.38,if pad then "AFE76D" else "77D366")
+        if pad then
+            disc(land,x,y-.6,z,r,.65,"6CB24A")
+            disc(land,x,y-.19,z,r,.38,"AFE76D")
+        else
+            disc(land,x,-7,z,r,5,"936148")
+            if not skin(land,x,0,z,r*2,r*2,if x==0 then "77D366" else "FFE3A1",true) then
+                disc(land,x,-.19,z,r,.38,"77D366")
+            end
+        end
         if pad then
             disc(land,x,y+.023,z,r*.76,.02,"8ED855").CastShadow=false
             disc(land,x,y+.047,z,r*.65,.02,"AFE76D").CastShadow=false
             table.insert(floating,{center=V(x,y-1.9,z),radius=r,parts=land:GetChildren()})
         end
     end
-    box(root,0,Sim.routes.sea-.5,0,1460,1,1460,"269CC9")
+    box(root,0,-16.5,0,1460,1,1460,"126596")
     island(0,0,0,Sim.coast)
     island(Sim.routes.island.x,0,0,Sim.routes.island.r)
     for _,p in Sim.pads do
@@ -88,7 +98,6 @@ return function(root,Sim,part,disc,model,floating,trees)
             end
         end
     end
-    geometry=geometry or {}
     require(script.Parent.Courts)(root,Sim,model,disc,box,trees,geometry)
     local function sign(x,y,z,text,color,range)
         local post=box(root,x,y,z,.1,.1,.1,color)
@@ -114,7 +123,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         local color=if easy then "FFD565" else "FF9064"
         sign(zone.x-9,5,zone.z+zone.r,if easy then "Duelo  ·  Fácil" else "Arena  ·  Libre",color,55)
     end
-    local expedition=require(script.Parent.Expedition)(root,Sim.routes,part,disc,model,sign,trees)
+    local expedition=require(script.Parent.Expedition)(root,Sim.routes,part,disc,model,sign,trees,skin)
     local gates={}
     for i,gate in {Sim.portal,Sim.returnGate,Sim.routes.gate} do
         local level=gate.y or 0
@@ -173,7 +182,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,30 do
         local a=tau*i/30
         local x,z=math.sin(a)*211,math.cos(a)*211
-        if math.abs(x)<18 or (valley and z>150 and math.abs(x)<76) then continue end
+        if math.abs(x)<18 or (valley and z>150 and math.abs(x)<76) or Sim.routes.risk(x,z,10)~="" then continue end
         disc(root,x,.018,z,10,.022,if i%2==0 then "8BDD61" else "66C56B").CastShadow=false
         if valley then continue end
         local grove=model(root,"Jardín")
@@ -214,6 +223,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     end
     -- A shared edge at each joint keeps the path continuous around turns.
     local function path(ax,az,bx,bz,w)
+        table.insert(trails,{ax,az,bx,bz,w})
         local angle=math.atan2(bx-ax,bz-az)
         local d=math.sqrt((bx-ax)^2+(bz-az)^2)
         box(root,(ax+bx)/2,.048,(az+bz)/2,w,.018,d+.12,"F9C875",angle).CastShadow=false
@@ -244,11 +254,14 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,9 do
         local x=(i-5)*9
         local z=fallsZ+13+math.abs(x)*.23
-        disc(root,x,.034,z,7,.02,"36BDC7").CastShadow=false
-        disc(root,x,.051,z,5.9,.016,"54E2E3").CastShadow=false
+        disc(root,x,.088,z,7,.02,"36BDC7").CastShadow=false
+        disc(root,x,.114,z,5.9,.016,"54E2E3").CastShadow=false
         for k=-1,1 do
-            box(root,x+k*2,.082,z+3*math.cos(i*k+1),1.6,.03,.18,"D2FFF1",k*.3).CastShadow=false
+            box(root,x+k*2,.15,z+3*math.cos(i*k+1),1.6,.03,.18,"D2FFF1",k*.3).CastShadow=false
         end
+    end
+    for i=0,6 do
+        disc(root,math.sin(i*1.8)*.64,.155,fallsZ+6+i*2.3,1.32,.14,"93A2A5").CastShadow=false
     end
     -- Broken bands of grass and a winding trail, below the landing indicator.
     for i=1,16 do
@@ -270,7 +283,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     sign(-32,8,-28,"Ruinas del viento","FFF0B4",40)
     for i=1,68 do
         local a=tau*i/68
-        local x,z=math.sin(a)*Sim.coast,math.cos(a)*Sim.coast
+        local x,z=math.sin(a)*(Sim.coast-5),math.cos(a)*(Sim.coast-5)
         if z< -245 or (x>250 and math.abs(z)<19) then continue end
         local h=rng:NextNumber(3.5,7)
         if i%2==0 then
@@ -295,6 +308,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         tuft(root,x-.34,.21,z+.32,.17,"FFF6C2")
     end
 
+    require(script.Parent.Landscape)(Sim,trails)
     local foam,sprays={},{}
     local falls=model(root,"Cascadas")
     for i=-4,4 do
@@ -309,8 +323,8 @@ return function(root,Sim,part,disc,model,floating,trees)
     veil.CastShadow=false
     for side=-1,1,2 do
         local x=side*6.5
-        disc(root,x,.064,fallsZ+7,6.8,.026,"36C9CC").CastShadow=false
-        disc(root,x,.092,fallsZ+7,5.8,.022,"35DFEB").CastShadow=false
+        disc(root,x,.133,fallsZ+7,6.8,.015,"36C9CC").CastShadow=false
+        disc(root,x,.158,fallsZ+7,5.8,.022,"35DFEB").CastShadow=false
         for j=-2,2 do
             local h=13.5-j*j*.48
             local u=x+j*1.23

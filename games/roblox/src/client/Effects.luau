@@ -47,6 +47,11 @@ function Effects.new(root,part,sim)
     local feet=anchor(hub,V(0,.25,0))
     local center=anchor(hub,V(0,1.25,0))
     local dust=emitter(feet,true,.68,.32,2)
+    local bubbles=emitter(feet,false,.32,.74,3)
+    bubbles.Color=ColorSequence.new(hex("A6F8FF"))
+    bubbles.SpreadAngle=Vector2.new(30,30)
+    bubbles.Acceleration=V(0,6,0)
+    local nextBubble=0
     dust.Color=ColorSequence.new(hex("FFE4AD"))
     dust.SpreadAngle=Vector2.new(62,62)
     local cloud=emitter(center,true,2.35,.36,7)
@@ -95,7 +100,7 @@ function Effects.new(root,part,sim)
     local prev,beat,reward,egg,meteor,active,run,glide,origin
     local reduced=false
     local function sleep()
-        for _,p in {dust,cloud,spark,feather,flame,glow} do p.Rate=0;p:Clear() end
+        for _,p in {dust,cloud,spark,feather,flame,glow,bubbles} do p.Rate=0;p:Clear() end
         for _,t in {tail,wings[1],wings[2],spirals[1],spirals[2]} do t.Enabled=false;t:Clear() end
         for _,m in marks do m.Transparency=1 end
         wave.Transparency=1
@@ -115,6 +120,10 @@ function Effects.new(root,part,sim)
     end
     local function update(a,base,now,dt,middle)
         if reduced~=middle then sleep();reduced=middle end
+        if a.wet>0 and now>=nextBubble then
+            bubbles:Emit(if middle then 1 else 3)
+            nextBubble=now+.12
+        end
         local power=a.power
         local tint=colors[power] or hex("72FFC9")
         if bugs and a.bugs>bugs then
@@ -234,7 +243,7 @@ function Effects.new(root,part,sim)
         hub.CFrame=base
         cloud:Emit(10)
         burst(hex(if lava then "FF6224" else "39E4FF"),32)
-        if lava then flame:Emit(17) else feather:Emit(12) end
+        if lava then flame:Emit(17) else bubbles:Emit(12);feather:Emit(12) end
     end
     return {splash=splash,land=function(force) dust:Emit(math.ceil(13*force)) end,sleep=sleep,rebirth=rebirth,update=update,destroy=function()
         wave:Destroy()

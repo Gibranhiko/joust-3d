@@ -1,6 +1,6 @@
 -- Shared geometry in studs. Positive height always means a playable landing.
 local Routes={
-    coast=260, sea=-9.5, limit=680,
+    coast=260, sea=-8, limit=680,
     island={x=526,z=0,r=125},
     gate={x=427,z=-12,y=0,h=8,r=3.4},
     hills={

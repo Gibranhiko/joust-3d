@@ -533,3 +533,33 @@ Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), R
 - EN PRUEBA RBX-440 · Medir memoria, instancias y pausas durante una sesión prolongada. Descanso heredado corregido. Pendiente aislar las 271 instancias adicionales por recambio en Studio frente a un lugar vacío.
 - DONE RBX-441 · Seis entradas consolidadas con destino explícito. Validaciones físicas, piloto privado y guardado entre servidores siguen abiertos.
 - DONE RBX-442 · Amanda Patata. Acertijo cooperativo, presentación con voz local y texto, baile con tropiezo y patata dorada para el nido. Validado en Luau y Studio individual. Pendiente audio publicado si se autoriza.
+
+### Vegetación del valle · Fase A
+
+- DONE RBX-443 · Referencia de la vegetación actual con cámara fija, tiempo por cuadro y FPS.
+- DONE RBX-444 · Franjas de Terrain con viento en el Jardín de vuelo.
+- DONE RBX-445 · Malla de planos cruzados en Blender con textura local y canal alfa.
+- DONE RBX-446 · Comparar a ras de suelo y en picada, revisar legibilidad y repetir la referencia.
+
+### Vegetación, agua y caldera · Fases B a E
+
+- DONE RBX-447 · Terrain local en las dos islas.
+- DONE RBX-448 · Altura 0.11, tono verde primavera y viento suave.
+- DONE RBX-449 · Segmentos deterministas con ruido a dos escalas.
+- DONE RBX-450 · Reservas para caminos, portales, nidos, plataformas, catarinas, coleccionables y secreto.
+- DONE RBX-451 · Valle, praderas de Corona e Isla Perdida revisados en Studio.
+- DONE RBX-452 · Flores reexportadas sin hojas triangulares, retirados el balanceo manual y el piloto descartado.
+- DONE RBX-453 · Agua nativa en costa y cinco pozas.
+- DONE RBX-454 · Ajustes de oleaje, transparencia y color.
+- DONE RBX-455 · Fondos sumergidos, orillas recortadas y franjas de profundidad.
+- DONE RBX-456 · Espuma, bruma, burbujas y cruce del arroyo.
+- DONE RBX-457 · Verificadas reglas de agua, huevo, bot y recuperación en Luau.
+- DONE RBX-458 · Mar completo y verificación local de la línea de agua.
+- DONE RBX-459 · Caldera de lava agrietada y basalto.
+- DONE RBX-460 · Fisuras incandescentes y pulsos de luz en las burbujas.
+- DONE RBX-461 · Humo, ceniza luminosa y siete respiraderos.
+- DONE RBX-462 · Se mantienen rebote, ventana de calor y segundo impacto. Verificados en Luau.
+- DONE RBX-463 · Muestras de FPS, p95 y memoria total de Studio.
+- DONE RBX-464 · Radio de detalle reducido en niveles gráficos manuales 1 a 3.
+- DONE RBX-465 · Retirados la superficie plana del mar, discos de peligro opacos y actualización de pasto por CPU.
+- DONE RBX-466 · Capturas locales y comparación en RENDIMIENTO.md. Pendiente validación en hardware móvil.

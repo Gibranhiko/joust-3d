@@ -13,16 +13,21 @@ def pack(numbers):
 
 def export(mesh, objects):
     mesh.calc_loop_triangles()
-    points = [basis @ v.co for v in mesh.vertices]
+    # Grasses combines flowers and the old pointed blades. Only retain stems and petals.
+    triangles = [t for t in mesh.loop_triangles if mesh.name != "Grasses"
+                 or mesh.materials[t.material_index].name[:6] not in {"75C634", "2A9957", "CBE644"}]
+    used = sorted({i for t in triangles for i in t.vertices})
+    remap = {i: j+1 for j, i in enumerate(used)}
+    points = [basis @ mesh.vertices[i].co for i in used]
     lo, hi = (Vector(map(fn, zip(*points))) for fn in (min, max))
     center = (lo + hi) * .5
     verts = pack(v for p in points for v in p - center)
     faces, colors = [], []
-    for tri in mesh.loop_triangles:
+    for tri in triangles:
         indices = list(reversed(tri.vertices))
         if mesh.name == "Trail" and tri.normal.z < -.99 and len(mesh.polygons[tri.polygon_index].vertices) == 4:
             indices.reverse()
-        faces.extend(i + 1 for i in indices)
+        faces.extend(remap[i] for i in indices)
         colors.append(tri.material_index + 1)
     palette = ",".join(f'"{m.name[:6]}"' for m in mesh.materials)
     placements = []

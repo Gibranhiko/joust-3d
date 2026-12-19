@@ -2,7 +2,7 @@
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
 local tau=2*math.pi
 local neon=Enum.Material.Neon
-return function(root,map,part,disc,model,sign,trees)
+return function(root,map,part,disc,model,sign,trees,skin)
     local zones,emitters={},{}
     local function zone(name,x,z,r)
         local group=model(root,name)
@@ -30,6 +30,7 @@ return function(root,map,part,disc,model,sign,trees)
         fx.Enabled=false
         fx.Parent=base
         table.insert(emitters,{fx=fx,x=x,z=z})
+        return fx
     end
     local function crystals(group,x,y,z,k,tint)
         local tip
@@ -42,11 +43,60 @@ return function(root,map,part,disc,model,sign,trees)
         end
         return tip
     end
+    local vents={}
+    local function steam(m,x,z,hot)
+        local fx=motes(m,x,.48,z,2,2,if hot then "9B6575" else "D3FAFF",if hot then 2 else 6,1.28,false)
+        fx.Texture="rbxasset://textures/particles/smoke_main.dds"
+        fx.Size=NumberSequence.new(.5,if hot then 4 else 2.6)
+        fx.LightEmission=.18
+        fx.Transparency=NumberSequence.new(.68,1)
+        fx.Speed=NumberRange.new(1.5,3.2)
+    end
+    local function caldera(m,p)
+        disc(m,p.x,.035,p.z,p.r+1.55,.05,"542939").Material=Enum.Material.Basalt
+        disc(m,p.x,.08,p.z,p.r,.15,"FF6222").Material=Enum.Material.CrackedLava
+        local rng=Random.new(459)
+        for j=1,32 do
+            local rim=C(p.x,0,p.z)*R(0,tau*j/32,0)
+            part(m,"Block",V(7.4,rng:NextNumber(.5,1.6),2.3),
+                rim*C(0,-.16,p.r+1.2)*R(.1,.12,.08),"532F45",Enum.Material.Basalt).CastShadow=false
+            local length=rng:NextNumber(2.2,6)
+            local start=rim*C(0,.185,rng:NextNumber(7,29))*R(0,rng:NextNumber(-1,1),0)
+            for k=1,3 do
+                local size=length/k
+                part(m,"Block",V(.38/k,.055,size),start*C(0,0,-size/2),
+                    if k==1 then "FF5920" else "FFB133",neon).CastShadow=false
+                start=start*C(0,0,-size)*R(0,rng:NextNumber(-1.2,1.2),0)
+            end
+        end
+        for j=1,7 do
+            local a=tau*j/7
+            local x,z=p.x+math.sin(a)*21,p.z+math.cos(a)*21
+            local bubble=part(m,"Ball",V(1.6,1.6,1.6),C(x,0,z),"FFAB21",neon)
+            bubble.CastShadow=false
+            local fx=motes(m,x,.45,z,.35,.35,"FFBA37",0,.85,false)
+            fx.Speed=NumberRange.new(6,12)
+            fx.Acceleration=V(0,-24,0)
+            fx.SpreadAngle=Vector2.new(34,34)
+            table.insert(vents,{p=bubble,x=x,z=z,fx=fx})
+            if j%2==0 then steam(m,x,z,true) end
+        end
+    end
+    local function pool(m,p)
+        disc(m,p.x,-3.95,p.z,p.r+.3,.16,"278AB6")
+        disc(m,p.x,-3.8,p.z,p.r*.74,.14,"245A9A")
+        for i=1,16 do
+            local a=tau*i/16
+            local radius=p.r*(.89+.05*math.sin(i*4))
+            local cf=C(p.x+math.sin(a)*radius,-.8,p.z+math.cos(a)*radius)*R(0,a,.15)
+            part(m,"Block",V(1.8,.92,1.6),cf,"539DA9",Enum.Material.Slate).CastShadow=false
+        end
+    end
     local ripples={}
-    local function ripple(group,size,cf,tint,hot)
-        local piece=part(group,"Block",size,cf,tint,if hot then neon else nil)
+    local function ripple(group,size,cf,tint)
+        local piece=part(group,"Block",size,cf,tint)
         piece.CastShadow=false
-        table.insert(ripples,{part=piece,base=cf,hot=hot})
+        table.insert(ripples,{part=piece,base=cf})
     end
     for _,h in map.hills do
         local hill=zone("Loma",h[1],h[2],160+h[3])
@@ -59,15 +109,7 @@ return function(root,map,part,disc,model,sign,trees)
     for _,p in map.pools do
         local hot=p.kind=="lava"
         local m=zone(if hot then "Caldera" else "Poza",p.x,p.z,p.r+142)
-        disc(m,p.x,.09,p.z,p.r+.65,.08,if hot then "54293F" else "D2FFFF")
-        disc(m,p.x,.15,p.z,p.r,.07,if hot then "FF5121" else "137AA9")
-        disc(m,p.x,.19,p.z,p.r*.82,.04,if hot then "D52626" else "253476")
-        for i=1,(if hot then 26 else 14) do
-            local t=tau*i/(if hot then 26 else 14)
-            local d=p.r*(.71+.22*math.cos(t*5))
-            local cf=C(p.x+math.sin(t)*d,.24,p.z+math.cos(t)*d)*R(0,t+.35,0)
-            ripple(m,V(p.r*.18,.06,.32),cf,if hot then "FFB028" else "79ECF9",hot)
-        end
+        if hot then caldera(m,p) else pool(m,p) end
         motes(m,p.x,.3,p.z,p.r,p.r,if hot then "FFB329" else "57F3FF",9,1.6,false)
         if hot then
             sign(p.x,6,p.z+p.r+3,"Caldera  ·  Evita la lava","FFAF74",64)
@@ -83,26 +125,31 @@ return function(root,map,part,disc,model,sign,trees)
     -- Shallow bands meet the foam, with the same waterline as the simulation.
     local function shallows(parent,x,r)
         for i,tint in {"48D5DD","53DFD9","72E8D1"} do
-            disc(parent,x,map.sea+i*.023,0,r+({27,14,5})[i],.025,tint).CastShadow=false
+            disc(parent,x,-15+i*1.45,0,r+({27,14,5})[i],.025,tint).CastShadow=false
         end
     end
     shallows(shore,0,map.coast)
     for j=1,72 do
         local t=j*tau/72
-        local a=C(0,-9.38,0)*R(0,t,0)
-        ripple(shore,V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF",false)
+        local a=C(0,map.sea,0)*R(0,t,0)
+        ripple(shore,V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF")
     end
     local sky=zone("Isla Perdida",526,0,310)
     shallows(sky,map.island.x,map.island.r)
-    disc(sky,526,-4.7,0,125,9.3,"C18B62")
-    disc(sky,526,.02,0,125,.06,"FFE3A1")
-    disc(sky,526,.06,0,110,.05,"80D467")
+    if not skin(sky,526,.08,0,220,220,"80D467",true) then
+        disc(sky,526,.06,0,110,.05,"80D467")
+    end
     for j=1,42 do
         local t=j*tau/42
-        ripple(sky,V(14,.1,1.2),C(526,-9.35,0)*R(0,t,0)*C(0,0,127),"D0FFFF",false)
+        ripple(sky,V(14,.1,1.2),C(526,map.sea,0)*R(0,t,0)*C(0,0,127),"D0FFFF")
     end
-    part(sky,"Block",V(48,.09,91),C(504,.08,-6.5),"514270")
-    part(sky,"Block",V(73,.09,43),C(564.5,.08,-30.5),"544674")
+    local function caveFloor(parent,x,y,z,w,d,tint)
+        if not skin(parent,x,y,z,w,d,tint,false) then
+            part(parent,"Block",V(w,.06,d),C(x,y-.03,z),tint)
+        end
+    end
+    caveFloor(sky,504,.125,-6.5,48,91,"514270")
+    caveFloor(sky,564.5,.125,-30.5,73,43,"544674")
     -- A trail gives the two blind turns a destination even from ground level.
     for _,p in {{506,35},{506,30},{505,25},{504,22},{504,-23},{504,-29},{504,-35},
         {506,-41},{512,-44},{520,-44},{526,-42},{532,-38},{566,-18},{572,-15},{578,-15},{584,-16},
@@ -113,6 +160,7 @@ return function(root,map,part,disc,model,sign,trees)
     for _,x in {498,514} do
         part(sky,"Block",V(4,19,1),C(x,9.5,44),"57D9F5").Transparency=.22
         motes(sky,x,18,45,4,1,"C4FFFF",18,1.3,true)
+        steam(sky,x,45,false)
     end
     for j=1,12 do
         local x,z=if j<7 then 483 else 530+j*5,if j<7 then 37-j*13 else -49
@@ -153,8 +201,8 @@ return function(root,map,part,disc,model,sign,trees)
     end
     local cave=zone("Gruta",28,-216,192)
     -- Two adjoining stone floors, with an inlaid route to the crystal chamber.
-    part(cave,"Block",V(26,.06,58),C(0,.012,-214),"564E82")
-    part(cave,"Block",V(60,.06,24),C(43,.012,-231),"564E82")
+    caveFloor(cave,0,.05,-214,26,58,"564E82")
+    caveFloor(cave,43,.05,-231,60,24,"564E82")
     for _,p in {{0,-192},{0,-196},{0,-222},{5,-226},{10,-226},{19,-226},{23,-226},{51,-237},{56,-237},{60,-238}} do
         disc(cave,p[1],.06,p[2],1.15,.032,"8376AD").CastShadow=false
     end
@@ -208,19 +256,32 @@ return function(root,map,part,disc,model,sign,trees)
     sign(0,6,-195,"Gruta de luciérnagas","79FFEB",21)
     sign(61,6,-238,"Cámara de cristal","CFACFF",18)
     local nextUpdate,nextSearch=0,0
+    local settings=UserSettings():GetService("UserGameSettings")
+    local reduced=false
     local nearby={}
     return function(pos,now)
         if now<nextUpdate then return end
         nextUpdate=now+.10
         if now>=nextSearch then
+            local quality=settings.SavedQualityLevel.Value
+            reduced=quality>0 and quality<=3
             nextSearch=now+.5
             table.clear(nearby)
             for i,w in ripples do
-                if (w.base.Position-pos).Magnitude<78 then nearby[i]=w end
+                if (w.base.Position-pos).Magnitude<(if reduced then 40 else 78) then nearby[i]=w end
+            end
+        end
+        for i,v in vents do
+            if (pos.X-v.x)^2+(pos.Z-v.z)^2<(if reduced then 38^2 else 64^2) then
+                local f=(now*.49+i*.382)%1
+                if v.last and f<v.last then v.fx:Emit(if reduced then 2 else 6) end
+                v.last=f
+                v.p.CFrame=C(v.x,-.74+f*f,v.z)
+                v.p.Color=Color3.fromRGB(255,108+f*94,25)
             end
         end
         for i,w in nearby do
-            local t=now*(if w.hot then 1.7 else 2.8)+i
+            local t=now*2.8+i
             w.part.CFrame=w.base*C(0,.06*math.sin(t),.65*math.cos(t))
         end
         for _,s in zones do
@@ -228,7 +289,7 @@ return function(root,map,part,disc,model,sign,trees)
             if on~=s.on then s.on=on;s.group.Parent=if on then root else nil end
         end
         for _,s in emitters do
-            local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<72^2
+            local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<(if reduced then 42^2 else 72^2)
             if s.fx.Enabled~=on then s.fx.Enabled=on end
         end
     end

@@ -61,6 +61,7 @@ return function(root,model,trees,floating,sim)
             radius=padInfo.r,parts={island}})
     end
     local function plant(name,x,z,k,angle,small)
+        if sim.routes.risk(x,z,4)~="" then return end
         local group=model(lawn,name)
         local source=plants[name]
         local item=source:Clone()
@@ -68,7 +69,7 @@ return function(root,model,trees,floating,sim)
         item.Size=source.Size*(k/row[13])
         item.CFrame=CFrame.new(x,sim.routes.height(x,z)+k*row[2]/row[14],z)*CFrame.Angles(0,angle,0)
         item.Parent=group
-        table.insert(trees,{center=item.Position,parts={item},small=small,radius=k*5.3,grass=name=="Grasses"})
+        table.insert(trees,{center=item.Position,parts={item},small=small,radius=k*5.3})
     end
     for i=1,16 do
         local t=i*math.pi/8
@@ -103,11 +104,11 @@ return function(root,model,trees,floating,sim)
             plant("Hedge",side*35,201+i*10,1.3,i,true)
         end
     end
-    -- One Blender grass mesh, varied in small patches. Keep landing lanes clear.
+    -- Keep the flowers from the shared meadow kit as sparse accents.
     local rng=Random.new(725)
     for _,patch in {{-35,214},{35,215},{-10,199},{12,202},{-23,177},{23,174},{-49,192},{46,183},
         {-99,-146},{91,-157},{-151,18},{-156,-15},{445,24},{468,34},{527,64},{440,-31},{610,-14}} do
-        for j=1,11 do
+        for j=1,3 do
             local x,z=patch[1]+rng:NextNumber(-8,8),patch[2]+rng:NextNumber(-6,6)
             plant("Grasses",x,z,rng:NextNumber(.7,1.35),j*2.4,true)
         end

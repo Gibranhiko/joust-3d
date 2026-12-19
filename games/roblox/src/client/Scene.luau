@@ -69,14 +69,12 @@ local function indexSectors()
         table.insert(cell.items,tree)
     end
 end
-local grass={}
 local function refresh(focus)
     local now=os.clock()
     if lastFocus and now<nextCheck and (focus-lastFocus).Magnitude<9 then return end
     lastFocus,nextCheck=focus,now+.2
     table.clear(nearTrees)
     table.clear(nearPads)
-    table.clear(grass)
     for _,cell in sectors do
         local d2=(focus.X-cell.center.X)^2+(focus.Z-cell.center.Z)^2
         local on=d2<(if cell.on then 168^2 else 156^2)
@@ -87,7 +85,6 @@ local function refresh(focus)
         if d2<72^2 then
             for _,pad in cell.pads do table.insert(nearPads,pad) end
             for _,tree in cell.items do
-                if tree.grass and (tree.center-focus).Magnitude<25 then table.insert(grass,tree) end
                 if not tree.small then table.insert(nearTrees,tree) end
             end
         end
@@ -151,7 +148,6 @@ local function blocks(group,eye,body,head)
         or workspace:Raycast(head,eye-head,group.params)~=nil
 end
 
-local nextWind=0
 function Scene.sight(eye,pos,egg,dt)
     Scene.portals(pos,os.clock())
     local body=pos+V(0,if egg then .8 else 1.12,0)
@@ -159,16 +155,6 @@ function Scene.sight(eye,pos,egg,dt)
     local delta=eye-body
     local length2=math.max(.01,delta:Dot(delta))
     refresh(pos)
-    local now=os.clock()
-    if now>nextWind then
-        nextWind=now+.067
-        for _,g in grass do
-            local p=g.parts[1]
-            g.rest=g.rest or p.CFrame
-            local bend=math.max(0,1-(g.center-pos).Magnitude/3)
-            p.CFrame=g.rest*rot(0,0,.09*math.sin(now*3+g.center.X)+.65*bend)
-        end
-    end
     for _,tree in nearTrees do
         local offset=tree.center-body
         local along=math.clamp(offset:Dot(delta)/length2,0,1)
