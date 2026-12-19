@@ -528,6 +528,101 @@ shutdown()
 assert(writes.user_12.total==130 and writes.user_13.total==0)
 print("Reconnect, retry, second owner and shutdown save OK")
 
+do
+    -- Two servers, one account. Drive the one-second worker without waiting on wall time.
+    local clock,attempt,offline=1000,0,0
+    local storage={row=Profiles.merge(nil,"legacy",120,2,1)}
+    function storage:UpdateAsync(_,update)
+        attempt+=1
+        if offline>0 then offline-=1;error("offline") end
+        local nextRow=update(self.row)
+        if nextRow then self.row=nextRow end
+        return nextRow
+    end
+    local function profileServer()
+        local worker
+        local tasks={wait=function()
+            if coroutine.running()==worker then return coroutine.yield() end
+            return true
+        end,spawn=function(fn,actor)
+            if actor then fn(actor) else
+                worker=coroutine.create(fn)
+                assert(coroutine.resume(worker))
+            end
+        end}
+        local start,stop=Profiles.start(storage,function()
+            sessions+=1
+            return tostring(sessions)
+        end,tasks,function() end,function() return clock end)
+        return start,stop,function() assert(coroutine.resume(worker,true)) end
+    end
+    local startA,stopA,pollA=profileServer()
+    local startB,stopB,pollB=profileServer()
+    local alice,bob=Sim.new(1,33),Sim.new(2,33)
+    local treasure=Meadow.new(Sim)
+    local function visit(actor)
+        actor.x,actor.z,actor.safe=590,-18,0
+        treasure:step({actor},3)
+    end
+    offline=1
+    startA(alice)
+    visit(alice)
+    assert(alice.points==0 and alice.profileState=="retry")
+    clock+=1;pollA()
+    assert(alice.history==120 and alice.returning and alice.prefs==35 and alice.nest==2)
+    clock+=46;pollA()
+    assert(attempt==2,"unchanged profile written before renewal")
+    startB(bob);visit(bob)
+    assert(bob.profileState=="waiting" and bob.points==0)
+    alice.started,alice.prefs,alice.learned,alice.best=true,12,99,7
+    visit(alice)
+    assert(alice.points==50)
+    pollA()
+    assert(storage.row.total==170 and storage.row.discovered==9)
+    alice.points+=3
+    offline=5;stopA(alice)
+    assert(storage.row.total==173 and not storage.row.owner)
+    clock+=6;pollB()
+    assert(bob.profileState=="ready" and bob.history==173 and bob.best==7 and bob.prefs==12 and bob.learned==99)
+    bob.started=true;visit(bob)
+    assert(bob.points==5)
+    clock+=146;offline=1;pollB()
+    assert(not Sim.active(bob) and bob.savePending)
+    clock+=5
+    local replacement=Sim.new(3,33)
+    startA(replacement)
+    stopB(bob)
+    assert(bob.profileState=="lost" and storage.row.total==173)
+    stopA(replacement)
+    local flight=require("../src/shared/FlightState")
+    local public=flight.new(Sim)({alice})[1]
+    assert(not public.history and not public.prefs and not public.best and not public.profileState and public.discovered==8)
+    local cache={}
+    assert(flight.changes(alice,cache).prefs==12 and not flight.changes(alice,cache))
+    local friends={Sim.new(1,11),Sim.new(2,12)}
+    for _,friend in friends do friend.x,friend.z=590,-18 end
+    local rewards=Meadow.new(Sim)
+    rewards:step(friends,3)
+    for _,friend in friends do assert(friend.points==50 and rewards:maskFor(friend)~=rewards.mask) end
+    rewards:step(friends,6)
+    assert(friends[1].points==50 and friends[2].points==50)
+    rewards:step(friends,1923)
+    assert(friends[1].points==55 and friends[2].points==55)
+    local joinLocal,leaveLocal=Profiles.start(nil,function() return "local"..tostring(clock) end,scheduler,error)
+    local beginner=Sim.new(1,91)
+    joinLocal(beginner)
+    assert(not beginner.returning and beginner.prefs==35 and beginner.learned==0 and beginner.best==0)
+    beginner.started=true
+    Sim.chain(beginner,true);Sim.chain(beginner,true)
+    leaveLocal(beginner)
+    clock+=1
+    local veteran=Sim.new(4,91)
+    joinLocal(veteran)
+    assert(veteran.returning and veteran.best==2 and veteran.points==0 and veteran.history==beginner.points)
+    leaveLocal(veteran)
+    print("Profile fencing, retry, legacy restore, privacy and individual treasure OK")
+end
+
 -- RBX-250: measured at fixed simulation steps, independent of render rate.
 do
     local probe=Sim.new(1,1)

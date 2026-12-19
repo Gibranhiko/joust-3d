@@ -241,7 +241,10 @@ local function hud(a,list)
     local goal=Sim.threshold[a.nest]
     score.Text=string.format("%s  Tú  #%d  ·  %d pts",Identity.marks[a.i],rank,a.points)
     updateTouch(a,touch,Sim.canBuild(a),a.mana<Sim.cost)
-    if goal and Sim.garden(a.x,a.z) then
+    if a.savePending then
+        score.TextSize=13
+        score.Text..="\nGuardado pendiente"
+    elseif goal and Sim.garden(a.x,a.z) then
         score.TextSize=13
         score.Text..="\nNido  "..math.min(goal,a.history+a.points).."/"..goal
     else score.TextSize=15 end
@@ -273,10 +276,9 @@ local function hud(a,list)
             local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
             tip="Mantén "..button.."  ·  Mejorar nido"..progress
             title.Text="Mejorar nido   ·   "..button
-        elseif a.savePending and not busy then
-            tip="Guardado pendiente"
         end
     end
+    if not menu.ready then hint.Visible=false;return end
     if a.wet>0 or a.heat>0 or a.gateTime>0 then
         local jump=if touch then (if a.egg then "Brincar" else "Aletear") elseif pad then "A" else "Espacio"
         hint.Text=if a.wet>0 then "¡Sal del agua!  ·  "..jump elseif a.heat>0 then "¡Lava!  ·  Busca tierra firme" else "Portal  ·  "..math.floor(a.gateTime*100/36).."%"
@@ -313,7 +315,7 @@ ring.Material=Enum.Material.Neon
 ring.Parent=workspace
 
 local aim=require(script.Parent.Targeting).new(ui,Sim,Scene.bugs)
-guide=require(script.Parent.Guide)(Sim,Scene.bugs,aim)
+local makeGuide=require(script.Parent.Guide)
 local latest,own
 local models={}
 local yaw,pitch,manual=0,.38,0
@@ -491,16 +493,29 @@ resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,sco
     function(v) stick=v end,rotate,
     function() return menu and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
 menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear)
+guide=makeGuide(Sim,Scene.bugs,aim,menu)
 menu.accept=choice.accept
 User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
     clear()
     pad=User.PreferredInput==Enum.PreferredInput.Gamepad
     touch=User.PreferredInput==Enum.PreferredInput.Touch
 end)
-remote.OnClientEvent:Connect(function(list,tick,mask,stops)
+local profileRemote=Storage:WaitForChild("Profile")
+local private,nextEdit={},0
+remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
     unpackState(list)
     for _,a in list do
         if a.id~=player.UserId then continue end
+        if change then private=change end
+        for k,v in private do a[k]=v end
+        if change then menu.profile(a) end
+        if menu.ready and os.clock()>=nextEdit then
+            local prefs=menu.preferences()
+            if a.prefs~=prefs or a.learned~=menu.learned then
+                profileRemote:FireServer(prefs,menu.learned)
+                nextEdit=os.clock()+.25
+            end
+        end
         if not own then
             yaw=a.yaw
         elseif a.egg~=own.egg then tap,use,diveTap=false,false,false;aim.clear() end
@@ -610,6 +625,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
         if not menu.open then hud(a,list) end
     end
 end)
+profileRemote:FireServer()
 local function axis(a,b) return (down[a] and 1 or 0)-(down[b] and 1 or 0) end
 local predict=require(script.Parent:WaitForChild("Prediction")).new(Sim)
 local lastSend=0
@@ -618,7 +634,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if not own then return end
     local now=os.clock()
     dt=math.min(.25,dt)
-    local out=own.defeat>0
+    local out=own.defeat>0 or not menu.ready
     local offset=math.clamp(now-synced,0,.05)
     local dir=stick+Vector2.new(axis(key.D,key.A),axis(key.S,key.W))
     if dir.Magnitude>1 then dir=dir.Unit end
@@ -643,7 +659,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     }
     if out or menu.open then input={x=0,z=0} end
     local view,seq,stepped=own,0,false
-    if not menu.title then view,seq,stepped=predict(own,input,dt) end
+    if not menu.title and menu.ready then view,seq,stepped=predict(own,input,dt) end
     local audible=focused and not gui.MenuIsOpen
     mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
     shown=view
@@ -669,7 +685,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         local p,h=models[i].update(if a==own then view else a,dt,now,latest,view,i==aim.slot,offset,intro)
         if a==own then pos,heading=p,h end
     end
-    if out then
+    if own.defeat>0 then
         local camera=workspace.CurrentCamera
         camera.CameraType=Enum.CameraType.Scriptable
         local elapsed=((if own.cause~="" then Sim.fallSteps else Sim.defeatSteps)-own.defeat)*Sim.dt+offset

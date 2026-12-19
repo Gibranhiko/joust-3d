@@ -5,7 +5,8 @@ local Sim = require(ReplicatedStorage.Eggbound.Simulation)
 Sim.configure(require(ReplicatedStorage.Eggbound.Routes))
 local layout=Random.new():NextInteger(0,63)
 Sim.layout(layout)
-local pack=require(ReplicatedStorage.Eggbound.FlightState).new(Sim)
+local FlightState=require(ReplicatedStorage.Eggbound.FlightState)
+local pack=FlightState.new(Sim)
 local bot=require(script.Parent.Bots).new(Sim)
 local world=require(ReplicatedStorage.Eggbound.Meadow).new(Sim)
 Players.CharacterAutoLoads = false
@@ -23,6 +24,7 @@ local remote = Instance.new("RemoteEvent")
 remote.Name = "Flight"
 remote:SetAttribute("Layout",layout)
 local actors, controls, last, budgets = {}, {}, {}, {}
+local clients={}
 for i=1,4 do actors[i] = Sim.new(i,0) end
 local function neutral()
     return {x=0,z=0}
@@ -33,6 +35,7 @@ local function enter(player)
     for i,a in actors do
         if a.id==0 then
             actors[i]=Sim.new(i,id)
+            clients[id]={player=player,actor=actors[i],cache={},lastEdit=0}
             loadProfile(actors[i])
             controls[id]=neutral()
             last[id]=os.clock()
@@ -52,17 +55,36 @@ Players.PlayerRemoving:Connect(function(player)
         end
     end
     controls[id],last[id],budgets[id]=nil,nil,nil
+    clients[id]=nil
 end)
 for _,player in Players:GetPlayers() do enter(player) end
+
+local profile=Instance.new("RemoteEvent")
+profile.Name="Profile"
+profile.OnServerEvent:Connect(function(player,prefs,learned)
+    local client=clients[player.UserId]
+    if not client or client.player~=player then return end
+    if prefs==nil then client.listening=true;return end
+    local a=client.actor
+    if a.profileState~="ready" or os.clock()-client.lastEdit<.1 then return end
+    if type(prefs)~="number" or prefs%1~=0 or prefs<0 or prefs>35 then return end
+    if type(learned)~="number" or learned%1~=0 or learned<0 or learned>255 then return end
+    client.lastEdit=os.clock()
+    a.prefs=prefs
+    a.learned=bit32.bor(a.learned,learned)
+end)
+profile.Parent=ReplicatedStorage
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
 remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,build,accept)
     local id=player.UserId
     local state=controls[id]
-    if not state or budgets[id]<1 then return end
+    if not state or budgets[id]<1 or clients[id].actor.profileState~="ready" then return end
     budgets[id]-=1
     if type(x)~="number" or type(z)~="number" or not (x*x+z*z<=1.01) then return end
     if type(seq)~="number" or not (seq>=0 and seq<2^31 and seq%1==0) then return end
+    -- The title screen sends no movement. Start on the first validated input.
+    clients[id].actor.started=true
     if type(accept)=="number" and accept~=0 and accept%1==0 then state.accept=accept end
     state.seq=seq
     state.x,state.z=x,z
@@ -98,6 +120,13 @@ RunService.Heartbeat:Connect(function(dt)
             local input=controls[a.id]
             if input and input.seq then a.ack=input.seq end
         end
-        remote:FireAllClients(pack(actors),tick,world.mask,if next(world.stops) then world.stops else nil)
+        local public=pack(actors)
+        local stops=if next(world.stops) then world.stops else nil
+        for _,client in clients do
+            if client.listening then
+                local a=client.actor
+                remote:FireClient(client.player,public,tick,world:maskFor(a),stops,FlightState.changes(a,client.cache))
+            end
+        end
     end
 end)

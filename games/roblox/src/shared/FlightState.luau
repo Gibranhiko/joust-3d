@@ -1,6 +1,17 @@
 -- Each packet stands alone, even after joining mid-match or replacing a bot.
 -- Only omit scalar values equal to the shared initial state, never the last packet.
 local FlightState={}
+local private={history=true,discovered=true,profileState=true,savePending=true,
+    prefs=true,learned=true,best=true,returning=true,started=true}
+
+-- Reliable Flight events carry a private snapshot on the first packet and on changes.
+function FlightState.changes(a,cache)
+    local changed=false
+    for k in private do
+        if k~="started" and cache[k]~=a[k] then cache[k]=a[k];changed=true end
+    end
+    return if changed then cache else nil
+end
 
 function FlightState.new(sim)
     local defaults=sim.new(1,0)
@@ -9,8 +20,9 @@ function FlightState.new(sim)
         for i,rider in list do
             local fields={i=i}
             for key,value in rider do
-                if value~=defaults[key] then fields[key]=value end
+                if value~=defaults[key] and (rider.id==0 or not private[key]) then fields[key]=value end
             end
+            if rider.id~=0 then fields.discovered=bit32.band(rider.discovered,8) end
             out[i]=fields
         end
         return out

@@ -95,8 +95,12 @@ local function track(a)
         end
     end
 end
+function Sim.active(a)
+    return not a.profileState or (a.profileState=="ready" and a.started==true)
+end
 function Sim.opponents(a,b)
     if a.wet>0 or b.wet>0 or a.defeat>0 or b.defeat>0 or a.fight==0 or a.fight~=b.fight then return false end
+    if not Sim.active(a) or not Sim.active(b) then return false end
     if a.egg or b.egg then return true end
     local zone=zones[a.fight]
     return Sim.near(zone,a.x,a.z,Sim.margin) and Sim.near(zone,b.x,b.z,Sim.margin)
@@ -107,6 +111,7 @@ Sim.cost=20
 local bugPoints={3,5,8,12,15}
 function Sim.chain(a,bug)
     a.combo+=1
+    if a.id~=0 then a.best=math.max(a.best or 0,a.combo) end
     a.chainTime=2.5
     a.bonus=if bug then bugPoints[math.min(5,a.combo)] else math.min(30,10+5*(a.combo-1))
     a.points+=a.bonus
@@ -618,6 +623,7 @@ local function duel(a,b)
 end
 function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bot:any?)
     for _,a in list do
+        if not Sim.active(a) then continue end
         local input=inputs[a.id]
         if a.defeat==0 then
             input=input or bot(a,list,tick,world)

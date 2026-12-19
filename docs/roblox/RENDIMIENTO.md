@@ -320,3 +320,14 @@ RBX-163, 382, 383, 385 y 386. Studio en primer plano, un cliente con bots, 40 ve
 En cuatro visitas a la gruta se registraron 64 094 instancias cada vez. Memoria de instancias entre 108.04 y 108.13 MB, total de Studio de 2756, 2773, 2760 y 2777 MB. Sin crecimiento sostenido en esa muestra. Falta una sesión larga. La lista de olas cercanas se calcula a 2 Hz y se anima a 10 Hz.
 
 Prueba independiente con Sim.preview a 60 Hz y ajustes de dirección a 60 y 6 Hz. Se alcanzaron 36 plataformas en seis rutas con descansos de 80 pasos por aterrizaje. Incluye ascenso, cruce del lago y salida lateral. Falta validar dificultad con mando y táctil.
+
+## Perfiles y regreso · RBX-396 a 406
+
+Studio local en primer plano, un jugador y bots. Ventanas de 6 s de juego con traslados automáticos entre diez puntos. El menú queda fuera del promedio.
+
+| Perfil | Duración | FPS medios | Peor p95 por ventana | Cuadro máximo |
+|---|---:|---:|---:|---:|
+| Recurrente simulado | 126 s | 59.99 | 19.98 ms | 34 ms |
+| Nuevo con reintentos, versión final | 60 s | 59.98 | 19.65 ms | 32 ms |
+
+El primer recorrido precede a los ajustes de activación por primer movimiento y pausa durante pérdida de reserva. En el segundo se provocaron cuatro fallos de carga antes de jugar y un fallo de guardado en la gruta. Se observó la recuperación en el menú y la transición de guardado pendiente a confirmado. Sin errores de script en la repetición final. El recorrido no mide latencia de DataStore, varios clientes simultáneos ni rendimiento móvil.

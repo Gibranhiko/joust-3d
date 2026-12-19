@@ -453,3 +453,22 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-393 · Conservar al escapar y explorar.
 - DONE RBX-394 · Usos de exploración.
 - EN PRUEBA RBX-395 · Validar reemplazos y concurrencia.
+
+## A · Guardado fiable
+
+- DONE RBX-396 · Carga explícita antes de jugar y reintento automático.
+- DONE RBX-397 · Bono del cristal una vez por perfil, incluso al perder una respuesta.
+- DONE RBX-398 · Reintentos y drenaje de escrituras al salir o cerrar.
+- DONE RBX-399 · Una sesión escritora por cuenta con vencimiento y protección contra guardados tardíos.
+- DONE RBX-400 · Mostrar problemas de guardado fuera del nido.
+- DONE RBX-401 · Evitar escrituras redundantes y enviar el perfil solo a su dueño.
+
+## B · Volver a la isla
+
+- DONE RBX-402 · Conservar música, efectos, vibración y cámara automática.
+- DONE RBX-403 · Recordar las acciones aprendidas y conservar la ayuda manual.
+- DONE RBX-404 · Dar la bienvenida al regresar con el nido recuperado.
+- DONE RBX-405 · Mostrar puntos históricos, mejor combo y descubrimientos.
+- DONE RBX-406 · Permitir que cada amiga recoja sus propios tesoros de exploración.
+
+RBX-396 a 406 implementados y comprobados en local. [Contrato y límites](roblox/MVP.md#contrato-de-guardado-local-y-publicado). El terreno elegible y los adornos adicionales quedan para la fase C. RBX-195, 294 y 295 requieren un piloto autorizado.

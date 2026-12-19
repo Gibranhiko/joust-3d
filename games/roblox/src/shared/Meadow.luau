@@ -55,6 +55,10 @@ function Meadow.new(sim)
     for _,p in sim.rocks do
         if p.ruin then add(if p.y==8 then "gem" else "wing",p.x,p.y+1.3,p.z) end
     end
+    for _,p in self.items do
+        p.personal=p.kind=="gem" and not sim.zone(p.x,p.z)
+    end
+    self.personal=setmetatable({},{__mode="k"})
     self.current,self.active={},{}
     return self
 end
@@ -109,6 +113,17 @@ local function affects(sim,a,dx,dz)
     return y<=(if dash then 2 else 4) and sim.floor(a.x,a.y,a.z)==0
 end
 
+function Meadow:maskFor(a)
+    local own=self.personal[a]
+    if not own then return self.mask end
+    if own.base~=self.mask then
+        local mask=self.mask
+        for i in own.deadlines do mask=mask:sub(1,i-1).."0"..mask:sub(i+1) end
+        own.mask,own.base=mask,self.mask
+    end
+    return own.mask
+end
+
 function Meadow:step(list,tick)
     local dirty=self.mask==""
     -- Rebuild the ordered short list only when a rider changes cells.
@@ -134,6 +149,12 @@ function Meadow:step(list,tick)
     for i,deadline in self.untilTick do
         if tick>=deadline then self.untilTick[i]=nil;dirty=true end
     end
+    for a,own in self.personal do
+        for i,deadline in own.deadlines do
+            if tick>=deadline then own.deadlines[i],own.base=nil,nil end
+        end
+        if not next(own.deadlines) then self.personal[a]=nil end
+    end
     for key,deadline in self.stops do
         if tick>=deadline+36 then self.stops[key]=nil end
     end
@@ -153,6 +174,8 @@ function Meadow:step(list,tick)
         end
         for _,a in list do
             if a.defeat>0 or a.wet>0 then continue end
+            if not self.sim.active(a) then continue end
+            if p.personal and (a.id==0 or (self.personal[a] and self.personal[a].deadlines[i])) then continue end
             local dx,dz=a.x-x,a.z-z
             if bug and not stop and (a.pulse or a.boost>0) and affects(self.sim,a,dx,dz) then
                 stop=tick+Meadow.freeze
@@ -192,11 +215,17 @@ function Meadow:step(list,tick)
                     if a.egg or a.power~=2 or not a.pulse or not a.ground or dx*dx+dz*dz>25 then continue end
                 elseif a.egg or dx*dx+dz*dz+(a.y+1.2-p.y)^2>2.25^2 then continue end
                 grant(a,p.kind=="gem",self.sim.cost)
-                if p.treasure and bit32.band(a.discovered,8)==0 and not a.savePending then
+                if p.treasure and bit32.band(a.discovered,8)==0 then
                     a.points+=45
                     a.discovered=bit32.bor(a.discovered,8)
                     a.prize=3
                 end
+            end
+            if p.personal then
+                local own=self.personal[a] or {deadlines={}}
+                own.deadlines[i],own.base=tick+60*32,nil
+                self.personal[a]=own
+                continue
             end
             self.untilTick[i]=tick+60*(if bug then 16 elseif p.kind=="gem" then 32 else 12)
             dirty=true

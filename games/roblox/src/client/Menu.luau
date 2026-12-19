@@ -26,7 +26,7 @@ local function text(parent,x,y,w,h,caption,size,color)
     return b
 end
 return function(ui,player,mix,effects,clear)
-    local state={title=true,open=true,auto=true,rumble=true}
+    local state={title=true,open=true,auto=true,rumble=true,learned=0,ready=false}
     local screen=Instance.new("ScreenGui")
     screen.Name="IslaCorona"
     screen.ResetOnSpawn=false
@@ -54,12 +54,62 @@ return function(ui,player,mix,effects,clear)
     local heading=text(panel,0,33,380,70,"EGGBOUND",59,white)
     heading.Font=Enum.Font.GothamBlack
     local user=text(panel,4,103,366,26,player.DisplayName.."   @"..player.Name,17,mint)
+    local summary=text(panel,4,344,375,24,"",16,gold)
+    local finds=text(panel,4,369,375,23,"",15,mint)
+    local status=text(screen,0,0,360,30,"",15,gold)
+    status.AnchorPoint=Vector2.new(.5,0)
+    status.Position=UDim2.new(.5,0,0,6)
+    status.Size=UDim2.new(.48,0,0,36)
+    status.TextWrapped=true
+    status.TextXAlignment=Enum.TextXAlignment.Center
+    status.BackgroundColor3=navy
+    status.BackgroundTransparency=.06
+    status.Visible=false
+    round(status,10)
     local footer=text(panel,4,402,375,25,"",15,white)
     local buttons,rows={},{}
     local page,selected="home",1
     local show
     local function sy(b) return if b then "Sí" else "No" end
     local function volume(v) return if v==0 then "Silencio" elseif v<.5 then "Bajo" else "Normal" end
+    local function index(v) return if v==0 then 0 elseif v<.5 then 1 else 2 end
+    function state.preferences()
+        return index(mix.level())+3*index(effects.Volume)+(if state.rumble then 9 else 0)+(if state.auto then 18 else 0)
+    end
+    local messages={loading="Preparando tu nido…",waiting="Tu otra partida sigue abierta…",
+        retry="Recuperando tu progreso…",lost="Sesión cerrada · Vuelve a entrar"}
+    local greeting=user.Text
+    local playText=messages.loading
+    function state.profile(a)
+        state.ready=a.profileState=="ready"
+        if state.ready and not state.restored then
+            local value=a.prefs
+            mix.restore(value%3)
+            effects.Volume=({0,.35,1})[(value//3)%3+1]
+            state.rumble,state.auto=(value//9)%2==1,value>=18
+            state.learned=a.learned
+            state.restored=true
+        end
+        playText=messages[a.profileState] or "Jugar    ▶"
+        status.Text=messages[a.profileState] or ""
+        status.Visible=not state.title and not state.ready
+        if not state.title then return end
+        if state.ready and a.returning then
+            greeting="¡De vuelta, "..player.DisplayName.."!"
+            summary.Text=string.format("%d pts totales   ·   Nido %d   ·   Récord ×%d",a.history,a.nest,a.best)
+            local count=0
+            for i=0,2 do count+=bit32.extract(a.discovered,i) end
+            finds.Text="Poderes "..count.."/3    ·    "..(if bit32.btest(a.discovered,8) then "Cristal ancestral ✓" else "Cristal por descubrir")
+        elseif state.ready then
+            summary.Text="Tu aventura empieza en el jardín"
+            finds.Text="Explora y suma 100 puntos para mejorar tu nido."
+        end
+        if page=="home" then
+            user.Text=greeting
+            buttons[1].Text=playText
+            buttons[1].TextSize=if state.ready then 25 else 17
+        end
+    end
     local function draw()
         for i,b in buttons do
             local on=i==selected
@@ -69,6 +119,7 @@ return function(ui,player,mix,effects,clear)
         end
     end
     local function close()
+        if state.title and not state.ready then return end
         clear()
         if state.title then state.launch=os.clock() end
         state.title,state.open=false,false
@@ -80,6 +131,7 @@ return function(ui,player,mix,effects,clear)
     end
     local function activate(i)
         if not state.open or not rows[i] then return end
+        if not state.restored and ((page=="home" and i==3) or (page=="settings" and i<5)) then return end
         local row=rows[i]
         row[2]()
         if row[3] then buttons[i].Text=row[1].."    ·    "..row[3]() end
@@ -110,10 +162,11 @@ return function(ui,player,mix,effects,clear)
         for _,b in buttons do b:Destroy() end
         table.clear(buttons)
         heading.Text=if mode=="home" then "EGGBOUND" elseif mode=="help" then "Cómo jugar" else "Ajustes"
-        user.Text=if mode=="home" then player.DisplayName.."   @"..player.Name
+        summary.Visible,finds.Visible=mode=="home",mode=="home"
+        user.Text=if mode=="home" then greeting
             elseif state.title then "ISLA CORONA    /    "..player.DisplayName else "La partida sigue en curso"
         if mode=="home" then
-            rows={{"Jugar    ▶",close},{"Cómo jugar",function() show("help") end},{"Ajustes",function() show("settings") end}}
+            rows={{playText,close},{"Cómo jugar",function() show("help") end},{"Ajustes",function() show("settings") end}}
         elseif mode=="help" then
             rows={{},{},{},{},{},{"Volver",back}}
             selected=6
@@ -129,7 +182,7 @@ return function(ui,player,mix,effects,clear)
                 {if state.title then "Volver" else "Continuar",back},
             }
         end
-        local step=if mode=="home" then 78 elseif mode=="help" then 42 else 50
+        local step=if mode=="home" then 66 elseif mode=="help" then 42 else 50
         for i,row in rows do
             local b=box(panel,"TextButton",3,143+(i-1)*step,352,step-7)
             buttons[i]=b
@@ -148,6 +201,7 @@ return function(ui,player,mix,effects,clear)
         draw()
     end
     function state.settings()
+        if not state.restored then return end
         if not state.open then show("settings") elseif page=="settings" then back() else show("settings") end
     end
     User:GetPropertyChangedSignal("PreferredInput"):Connect(controls)

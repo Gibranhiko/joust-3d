@@ -1,6 +1,8 @@
 -- Session-only hints. Read snapshots, never pause the simulation or gate a route.
-return function(sim,bugs,aim)
+return function(sim,bugs,aim,progress)
     local learned,shown={},{}
+    local skills={"move","run","flap","dive","power","climb","bug","camera"}
+    local restored=false
     local zone,arrival,untilTime=nil,nil,0
     local function tip(id,text,now)
         if learned[id] then return nil end
@@ -9,6 +11,10 @@ return function(sim,bugs,aim)
         return nil
     end
     return function(a,pad,busy,looked,touch)
+        if not restored then
+            for i,name in skills do learned[name]=bit32.extract(progress.learned,i-1)==1 end
+            restored=true
+        end
         local now=os.clock()
         local current=sim.zone(a.x,a.z) or (sim.territory(a) and "chase")
         if current~=zone then
@@ -25,6 +31,14 @@ return function(sim,bugs,aim)
         if a.beat>0 then learned.flap=true end
         if a.dive and not a.meteor then learned.dive=true end
         if a.casts>0 then learned.power=true end
+        if a.bugs>0 then learned.bug=true end
+        if a.y>6 then learned.climb=true end
+        if looked then learned.camera=true end
+        if progress.learned~=255 then
+            for i,name in skills do
+                if learned[name] then progress.learned=bit32.bor(progress.learned,2^(i-1)) end
+            end
+        end
         if busy or a.egg or a.offer>0 then return nil end
         if now<untilTime then return arrival end
         if a.history+a.points<100 and learned.move and not zone and sim.garden(a.x,a.z) and a.points<5 then
@@ -44,7 +58,7 @@ return function(sim,bugs,aim)
         if near and a.bugs==0 and not learned.bug then
             local bug=tip("bug","Cáele encima a la catarina  ·  +3 pts",now)
             if bug then return bug end
-        elseif a.bugs>0 then learned.bug=true end
+        end
         if near or zone then
             if aim.point and not a.ground and not learned.dive then
                 return tip("dive",if touch then "Toca Picada para caer sobre la mira" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
@@ -56,8 +70,8 @@ return function(sim,bugs,aim)
         if not zone and a.z<111+sim.valleyOffset and a.z>36 and a.y<5 and math.abs(a.x)<24 then
             local text=tip("climb",if touch then "Toca Aletear varias veces para subir" elseif pad then "Pulsa A varias veces para subir" else "Pulsa Espacio varias veces para subir",now)
             if text then return text end
-        elseif a.y>6 then learned.climb=true end
-        if not zone and not looked and a.z<108+sim.valleyOffset and a.z>30 and a.ground then
+        end
+        if not zone and not learned.camera and a.z<108+sim.valleyOffset and a.z>30 and a.ground then
             local text=tip("camera",if touch then "Arrastra para girar la cámara" elseif pad then "Palanca derecha  ·  Mira alrededor" else "Q / E  ·  Gira la cámara",now)
             if text then return text end
         end

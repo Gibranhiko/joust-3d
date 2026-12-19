@@ -117,5 +117,6 @@ return function(sim)
             end
         else beat=0 end
     end
-    return {update=update,cycle=cycle,level=function() return volume end}
+    return {update=update,cycle=cycle,level=function() return volume end,
+        restore=function(index) volume=({0,.35,.85})[index+1] end}
 end

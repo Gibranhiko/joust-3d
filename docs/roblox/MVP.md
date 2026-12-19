@@ -64,7 +64,7 @@ Las catarinas se pueden pisar en toda la isla. Wildlife alterna dos trípodes de
 | Diamante dorado que gira y destella | Ambas barras al máximo, siguiente uso potenciado y 5 puntos | 32 s |
 | Catarina | Rebote, 3 puntos y un uso si cabe. Cada sexta por jinete da 7 puntos y el efecto del diamante | 16 s |
 
-Meadow genera las posiciones desde los datos compartidos. El servidor entrega la recompensa al primer contacto válido y envía el paso de simulación y una cadena de disponibilidad con los estados de Flight. Wildlife anima los tres tipos de objetos. El mensaje de uso ganado solo aparece si hay incremento. Las plumas coleccionables se reservan para los nidos y el guardado de la fase D. Los efectos del diamante y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
+Meadow genera las posiciones desde los datos compartidos. El servidor entrega los recursos compartidos al primer contacto válido. Los diamantes fuera de las zonas de combate tienen una espera individual de 32 s. Flight envía el paso de simulación y la disponibilidad para cada jugador. Wildlife anima los tres tipos de objetos. El mensaje de uso ganado solo aparece si hay incremento. Los efectos del diamante y los tonos usan recursos de Studio. Los bots buscan alitas cuando les queda poco poder e intercalan salidas de exploración con el combate.
 
 ## Contactos y visibilidad
 
@@ -226,7 +226,16 @@ El letrero local muestra el progreso hacia la siguiente mejora. Los visitantes v
 
 Match usa Profiles por UserId. En Studio el perfil vive en la memoria del servidor local, incluso al reconectar dentro del mismo servidor. Detener la prueba lo elimina. En servidores publicados el adaptador usa DataStoreService con la colección EggboundHome_v1. No se han realizado escrituras en línea.
 
-UpdateAsync combina puntos de sesión con el total histórico. Mantiene el nivel mayor y un registro de las 12 sesiones más recientes para descontar los puntos ya reconocidos al reintentar. El guardado ocurre al entrar, tras mejorar, cada 45 segundos con cambios y al salir o cerrar. Los errores mantienen la partida activa, señalizan el guardado pendiente en casa y permiten reintentos limitados. Una interrupción prolongada puede perder progreso pendiente. Antes de publicar, probar en una experiencia de prueba autorizada, con salida y regreso desde otro servidor. Comprobar que el total se conserva y la clasificación empieza en cero.
+RBX-396 a 406. El perfil se reserva antes de jugar. Solo la sesión propietaria puede guardar y liberar la reserva. Los puntos de sesión se acumulan por diferencia y los descubrimientos se unen. El nivel del nido y el mejor combo nunca bajan. Al volver se restauran los ajustes y las pistas aprendidas. El marcador, el poder equipado, las barras, los tiempos de reaparición y la ubicación del nido siguen siendo de sesión.
+
+La ayuda queda disponible desde el menú. El jugador ve su progreso histórico al regresar. Los demás ven su nido y su adorno. Cada visitante puede recoger los tesoros de exploración sin esperar a sus amigas. El cristal ancestral da 5 puntos más un bono único de 45. El piloto entre servidores requiere autorización aparte.
+
+#### Contrato de guardado local y publicado
+
+- Profiles usa la clave `user_<UserId>` y conserva la versión 1. Una operación UpdateAsync reserva la cuenta por 150 s. Si sigue activa, otro ingreso espera en el menú. El servidor renueva a los 90 s sin cambios o guarda a los 45 s si hay cambios. La mejora y el primer cristal adelantan el guardado al siguiente ciclo de un segundo. Se conservan 12 recibos para reintentos. Una escritura de otra sesión no puede reemplazar al propietario actual.
+- Si falla la carga, se permite leer Cómo jugar. Se reintenta con espera creciente. Durante la partida el marcador muestra Guardado pendiente. Se suspenden las acciones si faltan 5 s para vencer la reserva sin renovar. Si ya hay otro propietario se pide volver a entrar. Al salir se reintenta durante unos 90 s mientras el servidor siga vivo. Al cerrar se espera hasta 25 s. Un cierre forzado o una caída prolongada puede perder cambios sin confirmar.
+- `prefs` codifica volumen de música y efectos con tres niveles cada uno, vibración y cámara automática. `learned` registra movimiento, carrera, aleteo, picada, poder, altura, catarina y cámara. `best` es el mayor combo y `played` registra que se inició una partida. Los perfiles anteriores conservan sus logros y reciben ajustes iniciales. La primera partida muestra el objetivo de 100 puntos. Al volver se muestran nivel, puntos totales, récord, poderes descubiertos y cristal.
+- Profile admite solo preferencias y pistas acotadas del cliente. Flight mantiene la simulación a 20 envíos por segundo, comparte los datos visibles del jinete e incluye los datos personales solo para su dueño al cambiar. El servidor controla puntuación, combo, nido y descubrimientos.
 
 ## Captura y visibilidad
 

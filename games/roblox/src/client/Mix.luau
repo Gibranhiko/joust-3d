@@ -72,5 +72,5 @@ return function(sound,sim)
         duck=math.max(0,duck-dt)
         music.update(a,list,dt,title,focused,duck,pulse)
     end
-    return {events=events,update=update,cycle=music.cycle,level=music.level}
+    return {events=events,update=update,cycle=music.cycle,level=music.level,restore=music.restore}
 end
