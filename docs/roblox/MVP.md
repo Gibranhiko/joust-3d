@@ -90,6 +90,10 @@ Comparar tres intervalos de 30 s con P en Studio con la misma GPU, cuatro jinete
 
 ## Validación
 
+En pantalla táctil, el marcador se ancla a la derecha y los avisos ocupan el espacio entre los indicadores o una segunda fila. Al girar la pantalla se sueltan los controles. Los sectores se montan por proximidad y cada cliente crea las catarinas y coleccionables al entrar por primera vez en su radio visual. El servidor conserva la simulación y la autoridad sobre cada objeto.
+
+Para repetir la [fase E](RENDIMIENTO.md#fase-e), separar el arranque de la primera entrada a la gruta y registrar qué cliente está en primer plano.
+
 Ejecuta `luau tools/check.luau` y `luau-analyze src/shared/Simulation.luau tools/check.luau`. En Studio usa Play para observar la isla, probar cada control y verificar que la pantalla deje libre el aterrizaje. En Server & Clients compara derribos y puntos en dos ventanas. Cierra una y verifica que vuelva el bot. No habilites API de producción.
 
 En Play local se comprobó el HUD, la recepción de Espacio en servidor y, con posiciones controladas en una copia temporal, el derribo (+10), la captura (+5 y Meteorito) y el escape (+5). El archivo generado por Rojo no incluye esa secuencia. La comprobación Luau cubre también despegue y picada desde las cuatro plazas, costes, rebotes y colisiones de plataforma.

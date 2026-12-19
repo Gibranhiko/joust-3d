@@ -579,6 +579,14 @@ do
         local peak=0
         for t=1,27 do
             Sim.step({caster,mark},cmds,t)
+            if mark.impactId>0 and cmds[1].x==1 then
+                local duration=({[0]=18,39,48,33})[id]+(if gold then 12 else 0)
+                assert(mark.stun==duration)
+                local copy=table.clone(mark)
+                for n=1,5 do Sim.preview(copy,{x=0,z=0,tap=n%2==1}) end
+                assert(copy.stun==duration-5-(if duration>=33 then duration//2 else 0))
+                assert(copy.guard==copy.stun+36 and not Sim.canShake(copy))
+            end
             if mark.impactId>0 then
                 cmds[1].x=0
                 cmds[2].x,cmds[2].run=resist and -1 or 0,true

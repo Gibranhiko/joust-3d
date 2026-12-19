@@ -364,11 +364,13 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ## E · Validación
 
-- TODO RBX-333 · Comparar precisión.
-- TODO RBX-334 · Validar poderes y recuperación.
-- TODO RBX-335 · Evaluar rutas con principiantes y expertos.
-- TODO RBX-336 · Medir FPS y memoria con cuatro jugadores.
-- TODO RBX-337 · Optimizar celulares y tabletas.
+[Mediciones y límites de la prueba local](roblox/RENDIMIENTO.md#fase-e).
+
+- DONE RBX-333 · Comparar radios con las mismas trayectorias de bots.
+- DONE RBX-334 · Validar cuatro poderes, versiones doradas y recuperación por pulsaciones.
+- EN PRUEBA RBX-335 · Las tres rutas pasan con dos cadencias simuladas. Pendiente observar a principiantes y expertos sin guía.
+- DONE RBX-336 · Medir FPS y memoria con cuatro clientes locales y aislar el pico de la gruta.
+- EN PRUEBA RBX-337 · Carga visual por proximidad y controles adaptables verificados en emulador. Falta medir en teléfono y tableta físicos.
 
 ## Agua · Integrada en la fase D
 

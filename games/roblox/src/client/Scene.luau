@@ -6,7 +6,6 @@ local Scene={bugs={}}
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
 local root=Instance.new("Folder")
 root.Name="Isla Corona"
-root.Parent=workspace
 local function part(parent,shape,size,cf,color,material)
     local p=Instance.new("Part")
     p.Anchored=true
@@ -45,7 +44,7 @@ local function indexSectors()
         local key=Sim.cell(pos.X,pos.Z)
         local cell=sectors[key]
         if not cell then
-            cell={center=V(x*32+16,0,z*32+16),folder=model(root,"Sector"),items={},pads={}}
+            cell={center=V(x*32+16,0,z*32+16),folder=model(nil,"Sector"),items={},pads={},on=false}
             sectors[key]=cell
         end
         return cell
@@ -99,6 +98,7 @@ function Scene.build()
     waterfall.parts=cliffs
     Scene.nests=require(script.Parent.Nests)(root,Sim,model,part,disc)
     indexSectors()
+    root.Parent=workspace
 end
 local function fade(group,hide,dt)
     local old=group.alpha or 0

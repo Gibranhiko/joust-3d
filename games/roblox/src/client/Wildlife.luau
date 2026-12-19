@@ -7,7 +7,8 @@ return function(root,sim,part,model,bugs)
     local wings,stars,parts,alpha={},{},{},{}
     local lastMask,nextCull=nil,0
     local active,dizzy={},{}
-    for i,p in items do
+    -- Build each visual once, when its area first becomes relevant.
+    local function build(i,p)
         local m=model(nil,p.kind)
         parts[i]={}
         local function piece(shape,size,cf,color,bright,parent)
@@ -92,13 +93,15 @@ return function(root,sim,part,model,bugs)
         if mask~=lastMask or tick>=nextCull then
             nextCull=tick+12
             table.clear(active)
-            for i,m in models do
-                local p=items[i]
+            for i,p in items do
                 local d2=(p.x-rider.x)^2+(p.z-rider.z)^2
                 local on=mask:byte(i)==49 and d2<(if p.kind=="bug" then 72^2 elseif p.kind=="gem" then 136^2 else 98^2)
-                if on then table.insert(active,i) end
+                if on then
+                    if not models[i] then build(i,p) end
+                    table.insert(active,i)
+                elseif not visible[i] then continue end
                 if on~=visible[i] then
-                    m.Parent=if on then root else nil
+                    models[i].Parent=if on then root else nil
                     visible[i]=on
                     if not on then bugs[i]=nil end
                 end

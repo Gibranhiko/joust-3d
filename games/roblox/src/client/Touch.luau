@@ -47,6 +47,8 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
     local audio=circle(layer,"Settings","⚙","112341")
     local left=Instance.new("UIScale",power)
     local right=Instance.new("UIScale",score)
+    score.AnchorPoint=Vector2.new(1,0)
+    score.Position=UDim2.new(1,-14,0,12)
     local function layout()
         local size=ui.AbsoluteSize
         local s=math.clamp(math.min(size.X/760,size.Y/355),.72,1.22)
@@ -59,18 +61,23 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
         place(flap,-75,-72,90)
         place(dive,-167,-58,72)
         place(action,-84,-164,76)
-        place(audio,-38,79,42)
-        audio.TextSize=21
         local scale=math.clamp(size.X/860,.67,1)
+        local gearY=math.ceil(12+42*scale)+29
+        audio.Position=UDim2.new(1,-33,0,gearY)
+        audio.Size=UDim2.fromOffset(44,44)
+        if size.Y-202*s<gearY+26 then
+            action.Position=UDim2.new(1,-124*s,1,-150*s)
+        end
+        audio.TextSize=21
         left.Scale,right.Scale=scale,scale
-        local width=math.min(408,math.max(130,size.X-500*scale-42))
+        local width=math.min(408,size.X-402*scale-44)
         hint.Size=UDim2.fromOffset(width,if width<350 then 48 else 38)
         hint.TextWrapped=true
         hint.TextSize=if width<295 then 12 else 15
         hint.Position=UDim2.new(.5,math.floor(36*scale),0,10)
-        if size.X<500 then
+        if width<180 then
             hint.Size=UDim2.new(1,-88,0,42)
-            hint.Position=UDim2.new(.5,-20,0,78)
+            hint.Position=UDim2.new(.5,-21,0,math.ceil(18+90*scale))
         end
     end
     layout()
@@ -96,6 +103,7 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
         if moving then finish(moving) end
         looking=nil
     end
+    ui:GetPropertyChangedSignal("AbsoluteSize"):Connect(reset)
     local function bind(button,k)
         button.InputBegan:Connect(function(input)
             if input.UserInputType~=Enum.UserInputType.Touch or not allowed() then return end

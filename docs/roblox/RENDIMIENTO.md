@@ -278,3 +278,23 @@ Studio en primer plano con un cliente y tres bots. Una copia temporal dirigió a
 No se aisló la causa del pico inicial. El promedio de arranque incluye la espera previa al primer cuadro de la sonda. Los resultados no garantizan 60 FPS constantes. Quedan las pruebas de cuatro clientes y dispositivos físicos en RBX-336 y 337. Las zonas decorativas se retiran por distancia y los emisores locales se apagan a 72 studs. No hay sondas en el lugar de juego.
 
 Luau verificó las seis escalas y la llegada a Isla Celeste con aleteos y descansos, la prioridad de caída sobre captura, la predicción, derrotas simultáneas, rescate del bot, sustitución del atacante, retirada de catarinas y retorno seguro sin cobro doble.
+
+## Fase E
+
+**RBX-333 y 334.** Cuatro bots durante 108 000 pasos. Se aplicaron ambos pares de radios a los mismos cruces descendentes válidos. Los 153 rebotes laterales quedan fuera del denominador.
+
+| Descenso | Cruces | Distancia media en studs | Antes | Actual |
+|---|---:|---:|---:|---:|
+| Normal | 23 | 1.34 | 13 | 17 |
+| Picada | 172 | 1.33 | 130 | 142 |
+| Total | 195 | | 73.3 % | 81.5 % |
+
+Los 36 roces restantes permiten un segundo intento. Es una comparación geométrica con predominio de picadas. Falta medir la precisión humana. `luau tools/check.luau` verifica también el mareo inicial, la reducción con tres pulsaciones y la protección restante para las ocho combinaciones de poder y mejora.
+
+**RBX-335.** Dos recorridos con predicción local, corrigiendo la dirección a 60 y 6 Hz y descansando 80 pasos por plataforma. Ambos alcanzaron 7/7 objetivos aéreos, 5/5 de lava y 5/5 de gruta, con dos puntos de paso en el recodo. Para validar dificultad, observar si un principiante descubre el camino y si un jugador habitual puede acortarlo. Registrar caídas y ayuda necesaria.
+
+**RBX-336.** Studio local, ventanas de 6 s. En la fase D el pico de 114 ms coincidió con la aproximación. Al retrasar 12 s el recorrido apareció un pico de 94 ms en el nido y la entrada dio 60.02 FPS con máximo de 22 ms. Con la carga por proximidad, la entrada temprana dio 59.33 FPS (p95 18.45 ms, máximo 98 ms) y el interior 60.01 FPS (máximo 19 ms). Una copia sin simulación ni escena, con solo un contador de cuadros y sin avatar, registró 84 ms a los 10.85 s. Persiste un tirón de arranque reproducible fuera de la gruta. Comparar en el cliente publicado antes de reducir detalle.
+
+Con servidor y cuatro clientes de Studio en una PC, movimiento y ataques programados en la arena, dos ventanas activas en turnos distintos dieron 60.04 y 60.01 FPS (p95 de 19.09 y 18.76 ms). Al perder foco bajaron a unos 15 FPS. Se recibieron unas 120 actualizaciones por cliente cada 6 s. Muestra simultánea tras el arranque de 1230, 1347, 1151 y 1471 MB según Stats, incluyendo el motor de cada cliente. Hubo pausas de segundos al abrir los cuatro procesos. Esta prueba corta no descarta fugas a largo plazo.
+
+**RBX-337.** El cliente monta sectores cercanos y reutiliza cada visual tras su primera visita. Revisados los perfiles de iPad Pro y Galaxy S22 Ultra en Studio, incluido giro y aleteo táctil en teléfono. Verificar en hardware real el inicio, el primer cruce a la gruta y la arena con cuatro jugadores. Comparar FPS, p95 y memoria tras varias vueltas. Las sondas temporales quedaron fuera de la compilación.
