@@ -61,7 +61,7 @@ return function(sim,bugs,aim,progress)
         end
         if near or zone then
             if aim.point and not a.ground and not learned.dive then
-                return tip("dive",if touch then "Toca Picada para caer sobre la mira" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
+                return tip("dive",if touch then "Toca al rival o la catarina para caer" elseif pad then "B  ·  Picada hacia la mira" else "Shift  ·  Picada hacia la mira",now)
             end
         end
         if not learned.flap and a.z<130+sim.valleyOffset then

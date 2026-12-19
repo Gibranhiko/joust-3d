@@ -37,42 +37,6 @@ local ui=Instance.new("ScreenGui")
 ui.Name="Eggbound"
 ui.ResetOnSpawn=false
 ui.Parent=player:WaitForChild("PlayerGui")
-local power=panel(ui,14,10,237,90,"",14)
-local title=panel(power,36,4,161,23,"",15)
-title.BackgroundTransparency=1
-title.TextXAlignment=Enum.TextXAlignment.Left
-local function gauge(y,label,color)
-    local caption=panel(power,10,y,53,16,label,11)
-    caption.BackgroundTransparency=1
-    caption.TextXAlignment=Enum.TextXAlignment.Left
-    local rail=panel(power,59,y+4,133,8,"",10)
-    rail.BackgroundColor3=Color3.fromHex("42546B")
-    local bar=panel(rail,0,0,133,8,"",10)
-    bar.BackgroundColor3=color
-    bar.BackgroundTransparency=0
-    local value=panel(power,194,y,36,16,"",12)
-    value.BackgroundTransparency=1
-    value.TextColor3=color
-    return function(amount)
-        bar.Size=UDim2.fromScale(math.clamp(amount/100,0,1),1)
-        value.Text=tostring(math.floor(amount))
-    end
-end
-local flight=gauge(29,"VUELO",green)
-local caption=panel(power,10,47,50,16,"PODER",11)
-caption.BackgroundTransparency=1
-caption.TextXAlignment=Enum.TextXAlignment.Left
-local segments={}
-for i=1,5 do
-    segments[i]=panel(power,59+27*(i-1),50,24,10,"",10)
-    segments[i].BackgroundTransparency=0
-end
-local uses=panel(power,194,47,36,16,"",12)
-uses.BackgroundTransparency=1
-local empty,blue=Color3.fromHex("43546C"),Color3.fromHex("68CFFF")
-local detail=panel(power,9,65,219,19,"",12)
-detail.BackgroundTransparency=1
-detail.TextColor3=gold
 local effects=Instance.new("SoundGroup")
 effects.Name="EggboundEffects"
 effects.Volume=1
@@ -92,8 +56,8 @@ local chime=sound("volume_slider.ogg",1.55,.32)
 local warpTone=sound("volume_slider.ogg",1.18,.27)
 local bumpTone=sound("action_jump.mp3",.72,.18)
 local mix=require(script.Parent.Mix)(sound,Sim)
-local score=panel(ui,-181,12,165,42,"",17)
-score.TextColor3=gold
+local tones={[0]=green,Color3.fromHex("59FFF7"),Color3.fromHex("FF9862"),gold}
+local power,score,icons,updateHud=require(script.Parent.Hud)(ui,panel,Sim,tones)
 -- Studio only. Measure the active play window without opening the profiler.
 if Run:IsStudio() then
     local meter=panel(ui,-181,60,165,26,"",13)
@@ -136,32 +100,6 @@ hint.AnchorPoint=Vector2.new(.5,0)
 hint.Position=UDim2.new(.5,0,0,10)
 local actions={[0]="Salta y empuja","Sube y frena al rival","Cae sobre el rival","Embiste y rebota"}
 local names={[0]="Viento","Tornado","Meteorito","Dash"}
-local tones={[0]=green,Color3.fromHex("59FFF7"),Color3.fromHex("FF9862"),gold}
--- Pixel silhouettes avoid missing font glyphs on gamepads and mobile.
-local shapes={
-    [0]={"00110","00001","11110","00001","01110"},
-    {"11111","01111","11110","00110","00100"},
-    {"10001","10110","11111","11111","01110"},
-    {"00111","01110","11111","00110","01100"},
-}
-local icons={}
-for id,rows in shapes do
-    local icon=panel(power,11,8,15,15,"",10)
-    icon.BackgroundTransparency=1
-    icons[id]=icon
-    for y,row in rows do
-        for x=1,5 do
-            if row:sub(x,x)=="1" then
-                local pixel=Instance.new("Frame")
-                pixel.BorderSizePixel=0
-                pixel.Size=UDim2.fromOffset(3,3)
-                pixel.Position=UDim2.fromOffset(3*(x-1),3*(y-1))
-                pixel.BackgroundColor3=tones[id]
-                pixel.Parent=icon
-            end
-        end
-    end
-end
 local choice=require(script.Parent.PowerChoice)(ui,icons,names,tones,actions)
 local chain=panel(ui,0,0,178,29,"",14)
 chain.AnchorPoint=Vector2.new(.5,.5)
@@ -218,7 +156,7 @@ local function trackEgg(a,list,camera)
     eggTip.Visible=true
     eggTip.Position=UDim2.fromOffset(p.X,p.Y-18)
     local ready=closest.age>=1.5
-    eggTip.TextColor3=if ready then gold else blue
+    eggTip.BackgroundColor3=if ready then Color3.fromHex("112341") else Color3.fromHex("364960")
     eggTip.Text=names[closest.power]..(if ready then string.format("  ·  %.1f",5-closest.age) else "  ·  Síguelo")
     eggTip.TextColor3=tones[closest.power]
 end
@@ -231,52 +169,24 @@ local function notice(text,seconds,weight)
 end
 local pad=User.PreferredInput==Enum.PreferredInput.Gamepad
 local touch=User.PreferredInput==Enum.PreferredInput.Touch
-local Identity=require(script.Parent.Identity)
+local aim
 local resetTouch,updateTouch
 local guide,looked
 local buildKey,sentBuild=nil,false
 local function hud(a,list)
-    local rank=1
-    for _,other in list do if other.points>a.points then rank+=1 end end
-    local goal=Sim.threshold[a.nest]
-    score.Text=string.format("%s  Tú  #%d  ·  %d pts",Identity.marks[a.i],rank,a.points)
-    updateTouch(a,touch,Sim.canBuild(a),a.mana<Sim.cost)
-    if a.savePending then
-        score.TextSize=13
-        score.Text..="\nGuardado pendiente"
-    elseif goal and Sim.garden(a.x,a.z) then
-        score.TextSize=13
-        score.Text..="\nNido  "..math.min(goal,a.history+a.points).."/"..goal
-    else score.TextSize=15 end
-    power.Visible=not a.egg and a.defeat==0
-    score.Visible=a.defeat==0
+    updateHud(a,list)
+    updateTouch(a,touch,Sim.canBuild(a),a.mana<Sim.cost,menu.learned,aim.point~=nil)
     if a.defeat>0 then hint.Visible=false;return end
-    flight(a.energy)
-    local n=math.floor(a.mana/Sim.cost)
-    uses.Text=n.."/5"
-    for i,segment in segments do
-        segment.BackgroundColor3=if i>n then empty elseif a.primed then gold else blue
-    end
-    local button=if touch then (if Sim.canBuild(a) then "Nido" else "Poder") elseif pad then "X" else "F"
-    for id,icon in icons do icon.Visible=id==a.power end
-    title.Text=names[a.power].."   ·   "..button
-    title.TextColor3=if a.primed then gold else tones[a.power]
-    detail.Text=if n==0 then "Busca las alas azules"
-        elseif a.power==2 and a.ground then "Despega para usar Meteorito"
-        elseif a.primed then "Siguiente uso potenciado"
-        else actions[a.power]
+    local button=if touch then "Nido" elseif pad then "X" else "F"
     if homePending and not a.egg and os.clock()>=untilTime then
         homePending=false
         if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
     end
     local busy=os.clock()<untilTime
     local tip=guide(a,pad,busy,looked,touch)
-    if Sim.atHome(a) then
-        if Sim.canBuild(a) and (a.building>0 or not busy) then
-            local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
-            tip="Mantén "..button.."  ·  Mejorar nido"..progress
-            title.Text="Mejorar nido   ·   "..button
-        end
+    if Sim.canBuild(a) and (a.building>0 or not busy) then
+        local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
+        tip="Mantén "..button.."  ·  Mejorar nido"..progress
     end
     if not menu.ready then hint.Visible=false;return end
     if a.wet>0 or a.heat>0 or a.gateTime>0 then
@@ -314,7 +224,7 @@ ring.CastShadow=false
 ring.Material=Enum.Material.Neon
 ring.Parent=workspace
 
-local aim=require(script.Parent.Targeting).new(ui,Sim,Scene.bugs)
+aim=require(script.Parent.Targeting).new(ui,Sim,Scene.bugs)
 local makeGuide=require(script.Parent.Guide)
 local latest,own
 local models={}
@@ -489,9 +399,16 @@ User.InputChanged:Connect(function(input)
         rotate(-delta.X*.004,delta.Y*.004)
     end
 end)
+local targetTone=sound("action_jump.mp3",1.8,.13)
 resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,score,hint,press,release,
     function(v) stick=v end,rotate,
-    function() return menu and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
+    function() return menu and menu.ready and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end,
+    function(p)
+        if not own or not touch or not shown then return end
+        local result=aim.touch(shown,latest,p,os.clock())
+        if result=="miss" then notice("Acércate desde arriba",.65)
+        elseif result=="hit" then targetTone:Play();buzz(.22) end
+    end)
 local profileRemote=Storage:WaitForChild("Profile")
 menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear,Sim,profileRemote)
 guide=makeGuide(Sim,Scene.bugs,aim,menu)
@@ -592,6 +509,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
         end
         if own and a.reward>own.reward then
             if a.offer>0 then transfer(a.offer,synced,true)
+            elseif own.power==0 and a.power~=0 then notice(names[a.power].."  ·  "..actions[a.power],1.5,3)
             elseif own.power==a.power then notice("¡Recarga completa!   +5 pts",1.4,3)
             end
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4,2)
@@ -653,7 +571,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local diving=false
     local downDive=diveTap or down[key.ButtonB] or down[key.ButtonL2] or (shift and not shiftRun)
     if not menu.open and not out and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() then
-        move,diving=aim.step(shown or own,latest,move,downDive==true,tap,now)
+        move,diving=aim.step(shown or own,latest,move,downDive==true,tap,now,touch)
     end
     diveTap=false
     if buildKey and not Sim.canBuild(shown or own) then buildKey=nil end

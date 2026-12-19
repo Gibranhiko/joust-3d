@@ -212,7 +212,7 @@ return function(ui,player,mix,effects,clear,sim,profile)
         for i,action in {"Correr","Volar / brincar","Caer al rival","Poder / nido","Girar cámara"} do
             buttons[i].Text=action.."    ·    "..names[i]
         end
-        footer.Text="Pisa al rival y atrapa el huevo para robar su poder."
+        footer.Text=if touch then "Desde arriba, toca al rival entre las marcas." else "Pisa al rival y atrapa el huevo para robar su poder."
         footer.TextSize=14
     end
     show=function(mode)

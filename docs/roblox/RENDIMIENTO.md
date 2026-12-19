@@ -337,3 +337,10 @@ El primer recorrido precede a los ajustes de activación por primer movimiento y
 Studio local, un cliente en primer plano, ventanas de 6 s y traslados programados. Con la estrella equipada, 10 ventanas dieron 59.98 FPS de media, peor p95 de 19.81 ms y máximo de 32 ms. En una segunda corrida con un terreno ocupado por una plaza simulada y un farol, las primeras cinco ventanas dieron 60.01 FPS, peor p95 de 19.19 ms y máximo de 33 ms. Mediciones anteriores al retoque del pedestal del cristal. El selector mueve el modelo ya construido y reemplaza solo el adorno. No se midió en dispositivos físicos ni con dos clientes reales.
 
 Se probaron vista previa, cancelación, confirmación, conservación de favorito al cambiar solo el adorno y retorno por portal al sitio temporal. Luau cubre además la reconexión en otra plaza, el desbloqueo y los conflictos en 64 distribuciones con cuatro perfiles. Queda comprobar persistencia entre servidores en RBX-195.
+
+## RBX-436 · Picada táctil local
+
+- Studio, simulador iPad Pro M5 de 13 pulgadas en esta PC. En copia temporal con jinete suspendido a 10 unidades y bot fijo debajo, dos toques con el puntero generaron dos órdenes y dos impactos confirmados. Se corrigió la réplica privada de started que impedía reconocer rivales al comenzar. Se ampliaron las marcas tras la medición.
+- Ocho ventanas de 6 s dieron 59.8 FPS de media. Pico inicial de 89 ms. Tras los primeros 12 s, 60.0 FPS de media, p95 por ventana de 19.22 a 19.43 ms y pico de 22 ms. La emulación reproduce la interfaz sobre el hardware de la PC.
+- Prueba previa con catarinas móviles, alternando entradas sintéticas. 11 contactos en 14 intentos táctiles y 12 en 14 con botón. Las tres selecciones táctiles rechazadas coincidieron con la misma plataforma. Sin posiciones emparejadas, la muestra no permite concluir qué método es más preciso.
+- Pendiente en teléfono y tableta físicos. Alternar botón y toque en los mismos puntos con rivales móviles, probar palanca simultánea, giros y toques accidentales, registrar facilidad, aciertos y tiempos de cuadro.

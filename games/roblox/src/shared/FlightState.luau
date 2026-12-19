@@ -8,7 +8,7 @@ local private={history=true,discovered=true,profileState=true,savePending=true,f
 function FlightState.changes(a,cache)
     local changed=false
     for k in private do
-        if k~="started" and cache[k]~=a[k] then cache[k]=a[k];changed=true end
+        if cache[k]~=a[k] then cache[k]=a[k];changed=true end
     end
     return if changed then cache else nil
 end

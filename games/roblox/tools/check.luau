@@ -1,6 +1,29 @@
 -- Run locally with the standalone Luau CLI.
 local Sim=require('../src/shared/Simulation')
 Sim.configure(require("../src/shared/Routes"))
+do
+    local Tap=require("../src/client/TapDive")
+    for _,short in {290,375,768,1024} do
+        assert(Tap.quick(.12,Tap.dragged(4,3,short)))
+        assert(not Tap.quick(.25,false) and not Tap.quick(.1,Tap.dragged(17,0,short)))
+        assert(Tap.radius(short)>=26 and Tap.radius(short)<=43)
+    end
+    local pilot=Sim.new(1,11)
+    assert(not Tap.ready(pilot))
+    pilot.ground=false
+    assert(Tap.ready(pilot))
+    for k,v in {egg=true,defeat=1,stun=8,wet=1,spring=.2,meteor=true,boost=.1,releaseDive=true} do
+        local old=pilot[k]
+        pilot[k]=v
+        assert(not Tap.ready(pilot),k)
+        pilot[k]=old
+    end
+    assert(Tap.blocked(Sim,-17,12,2,-17,1,2))
+    assert(Tap.blocked(Sim,475,6,22,483,5,22))
+    assert(Tap.blocked(Sim,-37,5,-18,-37,1,-18))
+    assert(not Tap.blocked(Sim,1,10,174,3,1,171))
+    print("Touch gesture thresholds, blocked paths and dive states OK")
+end
 local Bots=require("../src/server/Bots")
 local drive=Bots.new(Sim)
 local function verdict(d,dive)
@@ -599,6 +622,20 @@ do
     assert(not public.history and not public.prefs and not public.best and not public.profileState and public.discovered==8)
     local cache={}
     assert(flight.changes(alice,cache).prefs==12 and not flight.changes(alice,cache))
+    local localRider=Sim.new(1,41)
+    local localBot=Sim.new(2,0)
+    localRider.profileState="ready"
+    localRider.fight,localBot.fight=1,1
+    localRider.x,localRider.z=0,15
+    local publicPack,unpackRiders=flight.new(Sim)
+    local stateCache={}
+    flight.changes(localRider,stateCache)
+    localRider.started=true
+    assert(flight.changes(localRider,stateCache).started)
+    local actors=unpackRiders(publicPack({localRider,localBot}))
+    assert(not actors[1].started)
+    for k,v in stateCache do actors[1][k]=v end
+    assert(Sim.opponents(actors[1],actors[2]),"Owner must be able to aim at a rival after joining")
     local friends={Sim.new(1,11),Sim.new(2,12)}
     for _,friend in friends do friend.x,friend.z=590,-18 end
     local rewards=Meadow.new(Sim)

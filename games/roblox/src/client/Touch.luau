@@ -3,11 +3,12 @@ local User=game:GetService("UserInputService")
 local Gui=game:GetService("GuiService")
 local zero=Vector2.zero
 local key=Enum.KeyCode
+local Tap=require(script.Parent.TapDive)
 local function point(input)
     return Vector2.new(input.Position.X,input.Position.Y)
 end
 
-return function(ui,power,score,hint,press,release,steer,rotate,allowed)
+return function(ui,power,score,hint,press,release,steer,rotate,allowed,onTap)
     local layer=Instance.new("Frame")
     layer.Name="Touch"
     layer.Size=UDim2.fromScale(1,1)
@@ -41,9 +42,42 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
     knob.Active=false
     knob.Position=UDim2.fromScale(.5,.5)
     knob.Size=UDim2.fromScale(.43,.43)
-    local flap=circle(layer,"Flap","Aletear","087F83")
-    local dive=circle(layer,"Dive","Picada","1D365C")
-    local action=circle(layer,"Action","Poder","8247B2")
+    local glyph=require(script.Parent.Glyph)
+    local white=Color3.fromHex("F4FCFF")
+    local function control(name,color,ids)
+        local b=circle(layer,name,"",color)
+        local icons={}
+        for _,id in ids do
+            local art=glyph(b,id,white,32)
+            art.Visible=false
+            icons[id]=art
+        end
+        local label=Instance.new("TextLabel")
+        label.BackgroundTransparency=1
+        label.Size=UDim2.fromScale(1,.25)
+        label.Position=UDim2.fromScale(0,.63)
+        label.Font=Enum.Font.GothamBold
+        label.TextColor3=white
+        label.TextScaled=true
+        label.Parent=b
+        local constraint=Instance.new("UITextSizeConstraint",label)
+        constraint.MaxTextSize=14
+        local last,caption
+        return b,function(id,text)
+            if last==id and caption==text then return end
+            if last then icons[last].Visible=false end
+            last,caption=id,text
+            label.Text=text
+            local art=icons[id]
+            art.Position=UDim2.fromScale(.5,if text=="" then .5 else .39)
+            local k=if text=="" then .52 else .40
+            art.Size=UDim2.fromScale(k,k)
+            art.Visible=true
+        end
+    end
+    local flap,wing=control("Flap","087F83",{"wing","egg"})
+    local dive,drop=control("Dive","1D365C",{"dive"})
+    local action,spell=control("Action","8247B2",{0,1,2,3,"nest"})
     local audio=circle(layer,"Settings","⚙","112341")
     local left=Instance.new("UIScale",power)
     local right=Instance.new("UIScale",score)
@@ -61,23 +95,23 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
         place(flap,-75,-72,90)
         place(dive,-167,-58,72)
         place(action,-84,-164,76)
-        local scale=math.clamp(size.X/860,.67,1)
-        local gearY=math.ceil(12+42*scale)+29
-        audio.Position=UDim2.new(1,-33,0,gearY)
+        local scale=math.clamp(size.X/780,.80,1)
+        local gearY=math.ceil(12+36*scale)+27
+        audio.Position=UDim2.new(1,-34,0,gearY)
         audio.Size=UDim2.fromOffset(44,44)
         if size.Y-202*s<gearY+26 then
             action.Position=UDim2.new(1,-124*s,1,-150*s)
         end
         audio.TextSize=21
         left.Scale,right.Scale=scale,scale
-        local width=math.min(408,size.X-402*scale-44)
-        hint.Size=UDim2.fromOffset(width,if width<350 then 48 else 38)
+        local width=math.min(408,size.X-298*scale-44)
+        hint.Size=UDim2.fromOffset(width,if width<350 then 44 else 38)
         hint.TextWrapped=true
         hint.TextSize=if width<295 then 12 else 15
-        hint.Position=UDim2.new(.5,math.floor(36*scale),0,10)
-        if width<180 then
+        hint.Position=UDim2.new(.5,math.floor(15*scale),0,10)
+        if width<185 then
             hint.Size=UDim2.new(1,-88,0,42)
-            hint.Position=UDim2.new(.5,-21,0,math.ceil(18+90*scale))
+            hint.Position=UDim2.new(.5,-21,0,math.ceil(18+67*scale))
         end
     end
     layout()
@@ -85,6 +119,11 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
 
     local held={}
     local moving,looking,origin,last
+    local start,started,dragging
+    local function dragged(p)
+        local size=ui.AbsoluteSize
+        return Tap.dragged(p.X-start.X,p.Y-start.Y,math.min(size.X,size.Y))
+    end
     local function finish(input)
         local pair=held[input]
         if pair then
@@ -96,7 +135,12 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
             moving=nil
             knob.Position=UDim2.fromScale(.5,.5)
             steer(zero)
-        elseif input==looking then looking=nil end
+        elseif input==looking then
+            looking=nil
+            local p=point(input)
+            if input.UserInputState==Enum.UserInputState.End and allowed() and layer.Visible
+                and Tap.quick(os.clock()-started,dragging or dragged(p)) then onTap(p) end
+        end
     end
     local function reset()
         for input in held do finish(input) end
@@ -127,7 +171,10 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
     knob.InputBegan:Connect(beginStick)
     User.TouchStarted:Connect(function(input,processed)
         if processed or not layer.Visible or looking or not allowed() then return end
-        if input~=moving and not held[input] then looking,last=input,point(input) end
+        if input~=moving and not held[input] then
+            looking,last=input,point(input)
+            start,started,dragging=last,os.clock(),false
+        end
     end)
     User.TouchMoved:Connect(function(input)
         if input==moving then
@@ -138,6 +185,8 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
             steer(v)
         elseif input==looking then
             local p=point(input)
+            if not dragging and not dragged(p) then return end
+            dragging=true
             local d=(p-last)*(3.6/math.max(480,ui.AbsoluteSize.X))
             rotate(-d.X,d.Y)
             last=p
@@ -145,17 +194,21 @@ return function(ui,power,score,hint,press,release,steer,rotate,allowed)
     end)
     User.TouchEnded:Connect(finish)
     if User.TouchEnabled then Gui.TouchControlsEnabled=false end
-    local egg,atNest,low
-    local function update(a,touch,build,empty)
+    local colors={[0]="167275","2163A8","B94C27","915E19"}
+    local function update(a,touch,build,empty,learned,ready)
         layer.Visible=touch and a.defeat==0
         if not layer.Visible then return end
-        if egg==a.egg and atNest==build and low==empty then return end
-        egg,atNest,low=a.egg,build,empty
-        flap.Text=if a.egg then "Brincar" else "Aletear"
+        wing(if a.egg then "egg" else "wing",if a.egg then "Brincar" elseif bit32.btest(learned,4) then "" else "Aletear")
         dive.Visible=not a.egg
         action.Visible=not a.egg
-        action.Text=if build then "Nido" else "Poder"
-        action.TextTransparency=if empty and not build then .5 else 0
+        if a.egg then return end
+        drop("dive",if bit32.btest(learned,8) then "" else "Picada")
+        dive.BackgroundColor3=Color3.fromHex(if ready then "087857" else "1D365C")
+        spell(if build then "nest" else a.power,if build then "Nido" elseif bit32.btest(learned,16) then "" else "Poder")
+        local blocked=empty or (a.power==2 and a.ground) or a.recovery>0 or a.boost>0 or a.meteor
+        action.BackgroundColor3=Color3.fromHex(if build then "91612B" elseif blocked then "465269" else colors[a.power])
+        action.UIStroke.Color=Color3.fromHex(if a.primed and not build then "FFE46B" else "D9FAFF")
+        action.UIStroke.Thickness=if a.primed and not build then 4 else 2
     end
     return reset,update
 end

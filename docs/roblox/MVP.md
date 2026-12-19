@@ -123,7 +123,7 @@ La presentación es local. El servidor mantiene la protección hasta 1.5 s, la c
 
 Simulation.motion reúne las velocidades del jugador (7, 16 y 19 studs/s al caminar, correr y volar). La gravedad de descenso es 36 studs/s² hasta 25 studs/s. La picada arranca con impulso y converge a 54 studs/s. El seguimiento actualiza la posición del mismo rival durante el descenso. La mira estima la llegada con la misma curva. Las pulsaciones permiten un aleteo cada 160 ms, mantener usa 300 ms y se guarda una solicitud de aleteo hasta 240 ms. La zona muerta de palanca es 13 %. El rebote conserva la dirección tangencial y reduce el frenado inicial. Cámara, polvo y vibración en mandos compatibles solo se aplican en el cliente.
 
-Guía de aprendizaje por sesión. El jardín indica el progreso acumulado del nido y el puesto se calcula con los puntos de esta sesión. La pista del huevo pasa de seguimiento a captura al terminar la protección. Tras el robo, el icono viaja al HUD y el anuncio del nido espera. La guía deja de proponer poderes ya usados.
+Las acciones aprendidas se conservan en el perfil. El progreso aparece junto al nido y el puesto durante el combate se calcula con los puntos de esta sesión. La pista del huevo pasa de seguimiento a captura al terminar la protección. Tras el robo, el icono viaja al HUD y el anuncio del nido espera. La guía deja de proponer poderes ya usados.
 
 ## Entrada y audio local · RBX-296 a 304
 
@@ -261,3 +261,9 @@ El pisotón inicia el modo huevo. La derrota comienza solo si otro jinete captur
 | 1.65–2.15 s | Transición a la zona de reaparición |
 | 2.15–2.50 s | Vuelve el jinete y despliega las alas |
 | Desde 2.50 s | Control y dos segundos de protección |
+
+## HUD y picada táctil · RBX-410 a 420 y 431 a 436
+
+El ala indica vuelo continuo y los cinco cristales representan usos completos. La exploración muestra los puntos, el combate añade el rango y cerca del nido aparece el progreso. Guardado pendiente tiene prioridad sobre el progreso. Los controles táctiles reutilizan el icono equipado y las pistas aprendidas. Picada manual sigue disponible.
+
+Un toque breve (hasta 240 ms) sobre un rival o catarina visible, debajo y al alcance, fija la dirección inicial. Arrastrar la cámara, usar la palanca, tocar un botón o mantener el dedo no lanza el ataque. La intención de movimiento viaja por Flight. No se envían objetivos, golpes ni premios desde el cliente. Los huevos siguen exigiendo persecución. El servidor resuelve los contactos con las reglas normales.

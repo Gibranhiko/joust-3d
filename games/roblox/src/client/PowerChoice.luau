@@ -73,7 +73,7 @@ return function(ui,icons,names,tones,actions)
         left.Visible=show
         right.Visible=show or (not menu and demo~=nil)
         if not right.Visible then return end
-        local y=if ui.AbsoluteSize.X<500 then 128 else 64
+        local y=if ui.AbsoluteSize.X<500 then 122 else 70
         if show then
             left.Position=UDim2.new(.5,-4,0,y)
             right.Position=UDim2.new(.5,4,0,y)

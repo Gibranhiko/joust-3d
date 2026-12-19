@@ -482,3 +482,31 @@ RBX-396 a 406 implementados y comprobados en local. [Contrato y límites](roblox
 ## D · Piloto privado de guardado y nidos
 
 Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), RBX-294 (acceso privado) y RBX-295 (partidas con amigas en dispositivos reales). Probar dos favoritas iguales y el regreso cuando se libere el terreno. Este bloque termina en D. Las fases de combate y movimiento pertenecen a otro incremento.
+
+## Interfaz móvil · A · HUD
+
+- DONE RBX-410 · Iconos escalables compartidos.
+- DONE RBX-411 · Indicador continuo de vuelo sin cifra.
+- DONE RBX-412 · Cinco cristales por poder.
+- DONE RBX-413 · Distinguir agotamiento, bloqueo y potenciación.
+- DONE RBX-414 · Puntos, rango y nido según contexto.
+- DONE RBX-415 · Márgenes y posiciones adaptables.
+
+## Interfaz móvil · B · Controles
+
+- DONE RBX-416 · Botones con iconos.
+- DONE RBX-417 · Acción con el poder equipado.
+- DONE RBX-418 · Picada, huevo y construcción contextuales.
+- DONE RBX-419 · Retirar etiquetas al aprender la acción.
+- DONE RBX-420 · Distribución para teléfono y tableta.
+
+## Interfaz móvil · B.1 · Picada táctil experimental
+
+- DONE RBX-431 · Separar toque breve y giro de cámara.
+- DONE RBX-432 · Selección por proximidad al dedo.
+- DONE RBX-433 · Señal de objetivo alcanzable.
+- DONE RBX-434 · Lanzar la picada hacia un punto inicial sin perseguir al rival.
+- DONE RBX-435 · Conservar validación del servidor y física común.
+- EN PRUEBA RBX-436 · Comparar precisión, facilidad y rendimiento en local y luego en dispositivo real.
+
+C (RBX-421 a 426) y D (RBX-427 a 430) quedan fuera de esta entrega.
