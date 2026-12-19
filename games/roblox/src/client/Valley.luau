@@ -84,7 +84,7 @@ return function(root,model,trees,floating,sim)
     for i=-20,36 do
         local z=34-i*5.4
         local side=if i%2==0 then 1 else -1
-        if math.abs(z)>9 then
+        if math.abs(z)>sim.duel.r+2 then
             plant("Grasses",math.sin(z*.14)*4+side*4.2,z,.72+.1*(i%3),i,true)
         end
     end

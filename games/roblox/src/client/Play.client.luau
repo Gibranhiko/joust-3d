@@ -267,7 +267,7 @@ local function hud(a,list)
         if Sim.unlocked(a) then notice("¡Puedes mejorar tu nido en el jardín!",2) end
     end
     local busy=os.clock()<untilTime
-    local tip=guide(a,pad,busy,looked,actions[a.power],touch)
+    local tip=guide(a,pad,busy,looked,touch)
     if Sim.atHome(a) then
         if Sim.canBuild(a) and (a.building>0 or not busy) then
             local progress=if a.building>0 then "  "..math.floor(a.building*100/60).."%" else ""
@@ -729,7 +729,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     camera.Focus=CF(subject)
     if menu.open then ring.Transparency=1;return end
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
-    ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
+    ring.CFrame=CF(pos.X,floor+.23,pos.Z)*rot(0,0,math.pi/2)
     ring.Color=if floor<=0 and Sim.routes.risk(pos.X,pos.Z,0)~="" then Color3.fromHex("FF6547") else green
     rewardFrame(now)
     trackEgg(own,latest,camera)

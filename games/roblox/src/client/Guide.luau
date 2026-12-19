@@ -1,8 +1,6 @@
 -- Session-only hints. Read snapshots, never pause the simulation or gate a route.
 return function(sim,bugs,aim)
     local learned,shown={},{}
-    local demos={}
-    local lastPower,casts,explain=nil,0,0
     local zone,arrival,untilTime=nil,nil,0
     local function tip(id,text,now)
         if learned[id] then return nil end
@@ -10,12 +8,8 @@ return function(sim,bugs,aim)
         if now-shown[id]<6 then return text end
         return nil
     end
-    return function(a,pad,busy,looked,action,touch)
+    return function(a,pad,busy,looked,touch)
         local now=os.clock()
-        if lastPower~=a.power then
-            lastPower,explain=a.power,now+6
-        elseif a.casts>casts then demos[a.power]=true end
-        casts=a.casts
         local current=sim.zone(a.x,a.z) or (sim.territory(a) and "chase")
         if current~=zone then
             zone=current
@@ -31,11 +25,7 @@ return function(sim,bugs,aim)
         if a.beat>0 then learned.flap=true end
         if a.dive and not a.meteor then learned.dive=true end
         if a.casts>0 then learned.power=true end
-        if busy or a.egg then return nil end
-        if a.reward>0 and now<explain and not demos[a.power] then
-            if a.power==2 and a.ground then return if touch then "Despega y toca Poder para caer" elseif pad then "A para despegar  ·  X para caer" else "Espacio para despegar  ·  F para caer" end
-            return (if touch then "Poder" elseif pad then "X" else "F").."  ·  "..action
-        end
+        if busy or a.egg or a.offer>0 then return nil end
         if now<untilTime then return arrival end
         if a.history+a.points<100 and learned.move and not zone and sim.garden(a.x,a.z) and a.points<5 then
             local goal=tip("nest","Suma 100 puntos para mejorar tu nido",now)
@@ -72,7 +62,7 @@ return function(sim,bugs,aim)
             if text then return text end
         end
         if a.primed then return tip("gold",if touch then "Poder dorado listo" elseif pad then "X  ·  Poder dorado listo" else "F  ·  Poder dorado listo",now) end
-        if a.bugs>0 or a.reward>0 or zone then
+        if a.power==0 and (a.bugs>0 or zone) then
             if not learned.power then
                 return tip("power",if touch then "Toca Poder para usarlo" elseif pad then "X  ·  Usa tu poder" else "F  ·  Usa tu poder",now)
             end

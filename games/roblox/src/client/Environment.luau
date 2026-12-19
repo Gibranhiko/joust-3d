@@ -57,7 +57,7 @@ return function(root,Sim,part,disc,model,floating,trees)
             table.insert(floating,{center=V(x,y-1.9,z),radius=r,parts=land:GetChildren()})
         end
     end
-    box(root,0,Sim.routes.sea-.5,0,1460,1,1460,"42CDE1")
+    box(root,0,Sim.routes.sea-.5,0,1460,1,1460,"269CC9")
     island(0,0,0,Sim.coast)
     island(Sim.routes.island.x,0,0,Sim.routes.island.r)
     for _,p in Sim.pads do
@@ -88,7 +88,8 @@ return function(root,Sim,part,disc,model,floating,trees)
             end
         end
     end
-    -- Ground markings use the same radii as the combat checks.
+    geometry=geometry or {}
+    require(script.Parent.Courts)(root,Sim,model,disc,box,trees,geometry)
     local function sign(x,y,z,text,color,range)
         local post=box(root,x,y,z,.1,.1,.1,color)
         post.Transparency=1
@@ -111,13 +112,6 @@ return function(root,Sim,part,disc,model,floating,trees)
     for _,zone in {Sim.duel,Sim.arena} do
         local easy=zone==Sim.duel
         local color=if easy then "FFD565" else "FF9064"
-        for i=1,40 do
-            local a=tau*i/40
-            local p=box(root,zone.x+math.sin(a)*zone.r,.118,zone.z+math.cos(a)*zone.r,
-                zone.r*.126,.035,.52,color,a)
-            p.Material=Enum.Material.Neon
-            p.CastShadow=false
-        end
         sign(zone.x-9,5,zone.z+zone.r,if easy then "Duelo  ·  Fácil" else "Arena  ·  Libre",color,55)
     end
     local expedition=require(script.Parent.Expedition)(root,Sim.routes,part,disc,model,sign,trees)
@@ -192,21 +186,15 @@ return function(root,Sim,part,disc,model,floating,trees)
         end
     end
     -- Four landmarks surround the central meadow. Decorative surfaces stay below the reticle.
-    for _,zone in {{forest.x,forest.z,42,"5DBA87"},{Sim.arena.x,0,36,"AB7273"},{0,129,35,"FFD994"},{0,fallsZ+29,31,"53C4B0"}} do
+    for _,zone in {{forest.x,forest.z,42,"5DBA87"},{0,129,35,"FFD994"},{0,fallsZ+29,31,"53C4B0"}} do
         local x,z,r,tint=table.unpack(zone)
         disc(root,x,.016,z,r,.018,tint).CastShadow=false
     end
     for i=1,16 do
         local a=tau*i/16
-        local rock=Sim.rocks[i]
-        local x,z,h=rock.x,rock.z,rock.y
-        local crag=model(root,"Basalto")
-        box(crag,x,h/2,z,3.4,h,3.2,"51405F",a,.14)
-        box(crag,x-.16,h*.82,z,3.46,.28,3.27,"FF773C",a,.14).Material=Enum.Material.Neon
-        table.insert(trees,{center=V(x,h/2,z),parts=crag:GetChildren()})
-        if valley then continue end
+        if valley then break end
         local tree=model(root,"Cerezo")
-        x,z=forest.x+math.sin(a)*27,forest.z+math.cos(a)*27
+        local x,z=forest.x+math.sin(a)*27,forest.z+math.cos(a)*27
         box(tree,x,2,z,.8,4,.8,"844651",a,.15)
         tuft(tree,x,5,z,3.1,"F8769E")
         tuft(tree,x+1,6.6,z,2,"FFB5B7")
@@ -279,8 +267,7 @@ return function(root,Sim,part,disc,model,floating,trees)
             p.CastShadow=false
         end
     end
-    disc(root,0,.066,0,8,.02,"FFD17A").CastShadow=false
-    disc(root,0,.088,0,6,.02,"A3DF57").CastShadow=false
+    sign(-32,8,-28,"Ruinas del viento","FFF0B4",40)
     for i=1,68 do
         local a=tau*i/68
         local x,z=math.sin(a)*Sim.coast,math.cos(a)*Sim.coast
@@ -301,6 +288,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,81 do
         local a,d=i*2.4,rng:NextNumber(9,196)
         local x,z=math.sin(a)*d,math.cos(a)*d
+        if Sim.near(Sim.duel,x,z,1) or Sim.near(Sim.arena,x,z,1) then continue end
         if math.abs(x-4*math.sin(z*.14))<4 or z< fallsZ+18 or Sim.routes.risk(x,z,1)~="" then continue end
         box(root,x,.27,z,.26,.64,.19,"30AC59",a,.6).CastShadow=false
         tuft(root,x+.33,.43,z,.26,if i%2==0 then "FFFAEB" else "FFB52D")

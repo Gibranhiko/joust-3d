@@ -43,7 +43,7 @@ function Meadow.new(sim)
     add("gem",590,1.4,-18)
     self.items[#self.items].treasure=true
     for _,pos in {{412,0},{433,12},{449,24},{467,35},{485,49},{506,47},{505,32},{507,23},{503,-24},{505,-43},{525,-41},{568,-16},{598,-29}} do
-        add("wing",pos[1],1.3,pos[2])
+        add("wing",pos[1],sim.routes.height(pos[1],pos[2])+1.3,pos[2])
     end
     add("gem",-195,1.4,-89)
     for _,p in {{0,-226},{9,-226},{23,-229},{59,-226},{215,-15},{235,-7},{253,0}} do
@@ -51,6 +51,9 @@ function Meadow.new(sim)
     end
     for _,home in {{0,174},{1,165},{-1,156},{-46,176},{47,176},{7,7},{-60,16},{108,13},{-11,-54},{21,67},{-140,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
+    end
+    for _,p in sim.rocks do
+        if p.ruin then add(if p.y==8 then "gem" else "wing",p.x,p.y+1.3,p.z) end
     end
     self.current,self.active={},{}
     return self

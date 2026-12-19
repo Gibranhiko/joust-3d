@@ -113,7 +113,7 @@ La asistencia de picada, las recompensas y los perfiles figuran en los increment
 - DONE RBX-160 · Extender el diseño de la plataforma piloto a las demás islas.
 - DONE RBX-161 · Extender terreno y caminos fuera del tramo inicial.
 - DONE RBX-162 · Completar valle y jardín tras revisar la muestra.
-- TODO RBX-163 · Ruinas, campo de duelo y coliseo.
+- DONE RBX-163 · Ruinas escalables, campo de duelo y coliseo con emblemas y columnas reutilizadas.
 - DONE RBX-164 · Agua, cascadas y atmósfera.
 - DONE RBX-165 · Auditoría visual y de rendimiento del mapa completo.
 
@@ -425,22 +425,22 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 - DONE RBX-372 · Separar regiones.
 - DONE RBX-373 · Bosque y exploración.
-- EN PRUEBA RBX-374 · Ascenso de montaña.
+- EN PRUEBA RBX-374 · Ascenso de montaña. Siete escalas verificadas por simulación, falta prueba manual.
 - DONE RBX-375 · Isla Perdida al nivel del mar.
 - DONE RBX-376 · Travesía y escalas.
 - DONE RBX-377 · Gruta principal en Isla Perdida.
-- EN PRUEBA RBX-378 · Lago y rutas alternativas.
+- EN PRUEBA RBX-378 · Lago y rutas alternativas. Cruce y salida lateral verificados por simulación, falta prueba manual.
 - DONE RBX-379 · Tesoro y adorno de nido.
 - DONE RBX-380 · Cueva introductoria.
 - DONE RBX-381 · Retorno y puntos seguros.
-- EN PRUEBA RBX-382 · Prueba integral.
+- EN PRUEBA RBX-382 · Seis rutas simuladas. Falta completar la vuelta con mando sin saltos entre regiones.
 
 ## K · Rendimiento
 
 - EN PRUEBA RBX-383 · Presupuesto visual regional.
 - DONE RBX-384 · Sectores activos.
 - EN PRUEBA RBX-385 · Coste de vegetación y agua.
-- EN PRUEBA RBX-386 · Memoria tras recorridos.
+- EN PRUEBA RBX-386 · [Cuatro visitas a la gruta](roblox/RENDIMIENTO.md#ruinas-y-coliseo) en Studio. Falta sesión prolongada.
 - DONE RBX-387 · Cuatro clientes en Studio.
 - EN PRUEBA RBX-388 · Teléfono y tableta físicos.
 

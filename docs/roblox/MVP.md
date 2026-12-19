@@ -199,6 +199,9 @@ El servidor elige una de 64 distribuciones antes de crear los jinetes. El atribu
 
 ## Exploración y caídas · RBX-323 a 332 y 338 a 341
 
+- El mosaico turquesa identifica el duelo y el de terracota el coliseo. Fuera del duelo hay cuatro columnas que suben hacia el noroeste hasta un diamante y otras dos al sureste. Las cinco columnas bajas dan alitas. Los 22 pilares comparten una malla con una alternativa de cilindros y usan las mismas dimensiones que la simulación.
+- En alta mar el jinete se hunde hasta 2.8 studs y el huevo hasta 1.7 durante la ventana de rescate de 1.5 s. La cámara se mantiene sobre el agua. Aletear a tiempo permite escapar.
+
 - Al norte, cruza el velo de agua entre las cascadas. La gruta forma una L, con techo a 12 studs, dos pozas, cinco plataformas, luciérnagas, cristales, una cámara con diamante y una salida lateral al este. La cámara se acerca al entrar. La cascada y la lámina azul exterior siguen siendo decorativas.
 - Al oeste del bosque, la caldera en (−198, −48) tiene cinco escalas de lava. El diamante está en la orilla norte. Las flechas hacia abajo y el viento indican un gasto de 25 de energía por segundo en el aire, además del coste de vuelo. Descansar permite recargar. No hay controles nuevos.
 - Al este, rodea la poza junto a la arena y despega en (254, 0). Siete escalas llevan a Isla Perdida, con 250 studs de diámetro y playa a 141 studs de la costa. El portal verde en (427, −12) vuelve al nido. Entra en la gruta por (506, 43) y cruza los lagos hasta el cristal en (590, −18). La primera visita otorga 50 puntos, recarga y adorno del nido. El retorno lateral está al este.

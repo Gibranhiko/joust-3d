@@ -80,12 +80,20 @@ return function(root,map,part,disc,model,sign,trees)
         elseif p.x>170 then sign(p.x,4,p.z+9,"Agua profunda","92EDFF",37) end
     end
     local shore=zone("Costa",0,0,430)
+    -- Shallow bands meet the foam, with the same waterline as the simulation.
+    local function shallows(parent,x,r)
+        for i,tint in {"48D5DD","53DFD9","72E8D1"} do
+            disc(parent,x,map.sea+i*.023,0,r+({27,14,5})[i],.025,tint).CastShadow=false
+        end
+    end
+    shallows(shore,0,map.coast)
     for j=1,72 do
         local t=j*tau/72
         local a=C(0,-9.38,0)*R(0,t,0)
         ripple(shore,V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF",false)
     end
     local sky=zone("Isla Perdida",526,0,310)
+    shallows(sky,map.island.x,map.island.r)
     disc(sky,526,-4.7,0,125,9.3,"C18B62")
     disc(sky,526,.02,0,125,.06,"FFE3A1")
     disc(sky,526,.06,0,110,.05,"80D467")
@@ -95,13 +103,25 @@ return function(root,map,part,disc,model,sign,trees)
     end
     part(sky,"Block",V(48,.09,91),C(504,.08,-6.5),"514270")
     part(sky,"Block",V(73,.09,43),C(564.5,.08,-30.5),"544674")
+    -- A trail gives the two blind turns a destination even from ground level.
+    for _,p in {{506,35},{506,30},{505,25},{504,22},{504,-23},{504,-29},{504,-35},
+        {506,-41},{512,-44},{520,-44},{526,-42},{532,-38},{566,-18},{572,-15},{578,-15},{584,-16},
+        {595,-24},{599,-30},{605,-30},{611,-30}} do
+        disc(sky,p[1],.16,p[2],1.18,.035,"7068AF").CastShadow=false
+        disc(sky,p[1],.19,p[2],.53,.02,"9BCBE9").CastShadow=false
+    end
     for _,x in {498,514} do
         part(sky,"Block",V(4,19,1),C(x,9.5,44),"57D9F5").Transparency=.22
         motes(sky,x,18,45,4,1,"C4FFFF",18,1.3,true)
     end
     for j=1,12 do
         local x,z=if j<7 then 483 else 530+j*5,if j<7 then 37-j*13 else -49
-        crystals(sky,x,.15,z,1.45,"68E6FF")
+        local tip=crystals(sky,x,.15,z,1.45,"68E6FF")
+        if j==2 or j==5 or j==9 then
+            local light=Instance.new("PointLight",tip)
+            light.Range,light.Brightness,light.Color=23,1.65,Color3.fromHex("51CFFF")
+            light.Shadows=false
+        end
         motes(sky,x,1,z,8,8,"92FFFF",3,2.4,false)
     end
     crystals(sky,595,.15,-17,2.2,"FFAA43")
@@ -187,15 +207,21 @@ return function(root,map,part,disc,model,sign,trees)
     motes(cave,39,1,-230,56,17,"FCFF81",12,3.4,false)
     sign(0,6,-195,"Gruta de luciérnagas","79FFEB",21)
     sign(61,6,-238,"Cámara de cristal","CFACFF",18)
-    local nextUpdate=0
+    local nextUpdate,nextSearch=0,0
+    local nearby={}
     return function(pos,now)
         if now<nextUpdate then return end
         nextUpdate=now+.10
-        for i,w in ripples do
-            if (w.base.Position-pos).Magnitude<78 then
-                local t=now*(if w.hot then 1.7 else 2.8)+i
-                w.part.CFrame=w.base*C(0,.08*math.sin(t),.65*math.cos(t))
+        if now>=nextSearch then
+            nextSearch=now+.5
+            table.clear(nearby)
+            for i,w in ripples do
+                if (w.base.Position-pos).Magnitude<78 then nearby[i]=w end
             end
+        end
+        for i,w in nearby do
+            local t=now*(if w.hot then 1.7 else 2.8)+i
+            w.part.CFrame=w.base*C(0,.06*math.sin(t),.65*math.cos(t))
         end
         for _,s in zones do
             local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<s.r^2

@@ -279,11 +279,11 @@ function Scene.rider(i,localSlot,id)
         end
         escapes=a.escaped
         local y=Sim.floor(pos.X,pos.Y,pos.Z)
-        shadow.Position=V(pos.X,y+.14,pos.Z)
+        shadow.Position=V(pos.X,y+.23,pos.Z)
         local dazed=a.stun>0 and level~=2
         stars(dazed,pos.Y-y+4.25,now)
         if tag then tag(a,pos,now) end
-        shadow.Transparency=math.min(.9,.52+(pos.Y-y)*.013)
+        shadow.Transparency=if a.wet>0 then 1 else math.min(.9,.52+(pos.Y-y)*.013)
         compression*=math.exp(-dt*17)
         if level==0 and not a.egg and a.ground and downward>10 and a.lockout==0 then
             compression=math.min(1,downward/35)

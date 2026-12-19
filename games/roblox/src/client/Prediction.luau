@@ -28,7 +28,7 @@ function Prediction.new(sim)
         dy+=previous.y-rider.y
         dz+=previous.z-rider.z
         if dx*dx+dy*dy+dz*dz>9 then dx,dy,dz=0,0,0 end
-        if rider.ground then dy=0 end
+        if rider.ground or rider.wet>0 or previous.wet>0 then dy=0 end
     end
 
     local function advance(a,input,dt)
@@ -49,7 +49,8 @@ function Prediction.new(sim)
         local decay=math.exp(-dt*20)
         dx,dy,dz=dx*decay,dy*decay,dz*decay
         local view=table.clone(rider)
-        view.x,view.y,view.z=view.x+dx,math.max(sim.routes.sea,view.y+dy),view.z+dz
+        view.x,view.z=view.x+dx,view.z+dz
+        if view.wet==0 then view.y=math.max(sim.routes.sea,view.y+dy) end
         return view,seq,not first
     end
     return advance

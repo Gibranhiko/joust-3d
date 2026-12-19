@@ -157,7 +157,13 @@ Sim.depth=3.35
 Sim.rocks={}
 for i=1,16 do
     local a=math.pi*2*i/16
-    table.insert(Sim.rocks,{x=Sim.arena.x+math.cos(a)*29,z=math.sin(a)*27,y=2+3*math.sin(i*4)^2,r=1.8})
+    -- Leave a full rider's clearance under the southern platform.
+    local h=if i==5 or i==6 then 3.7 else 2+3*math.sin(i*4)^2
+    table.insert(Sim.rocks,{x=Sim.arena.x+math.cos(a)*29,z=math.sin(a)*27,y=h,r=1.8})
+end
+-- Broken steps outside the duel circle leave the four radial paths open.
+for _,site in {{-37,-18,2},{-34,-26,4},{-27,-33,6},{-19,-38,8},{26,31,3},{33,24,5}} do
+    table.insert(Sim.rocks,{x=site[1],z=site[2],y=site[3],r=2.45,ruin=true})
 end
 local mill={x=-17,z=111+Sim.valleyOffset,y=11,r=2.7}
 -- Index each collider in every touched cell, including the rider's rim.

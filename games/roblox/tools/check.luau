@@ -213,6 +213,8 @@ end
 local meadow=Meadow.new(Sim)
 local hero=Sim.new(1,1)
 local bug=#meadow.items
+while bug>0 and meadow.items[bug].kind~="bug" do bug-=1 end
+assert(bug>0)
 local function over(id,t,y)
     hero.x,hero.z=Meadow.position(meadow.items[id],id,t)
     hero.y,hero.vy=y,-8
@@ -553,7 +555,7 @@ do
     for _,heldSteps in {0,1,3,60} do
         local springField,r=Meadow.new(Sim),Sim.new(1,1)
         local function lineUp(t)
-            r.x,r.z=Meadow.position(springField.items[#springField.items],#springField.items,t)
+            r.x,r.z=Meadow.position(springField.items[bug],bug,t)
             r.y,r.vy,r.ground=1.2,-31,false
         end
         lineUp(1)
@@ -719,6 +721,15 @@ do
     for _ in locations do sites+=1 end
     assert(sites==8 and #Sim.pads==70)
     for _,p in Sim.pads do
+        local bottom=p.y-Sim.depth
+        for _,wall in Sim.routes.blocks do
+            local gapX=p.x-math.clamp(p.x,wall[1],wall[2])
+            local gapZ=p.z-math.clamp(p.z,wall[3],wall[4])
+            assert(gapX^2+gapZ^2>=p.r^2 or bottom>=wall[6] or p.y+3.4<=wall[5],"Pad crosses cave")
+        end
+        for _,column in Sim.rocks do
+            assert((p.x-column.x)^2+(p.z-column.z)^2>=(p.r+column.r)^2 or bottom>=column.y+3.4,"Low clearance")
+        end
         for j=1,16 do
             local theta=math.pi*j/8
             assert(Sim.floor(p.x+math.cos(theta)*(p.r-.01),p.y,p.z+math.sin(theta)*(p.r-.01))==p.y,tostring(p.x)..'/'..p.z)
@@ -728,6 +739,7 @@ do
     local riders={}
     for i=1,4 do riders[i]=Sim.new(i,i) end
     for i,p in w.items do
+        assert(p.y>=Sim.floor(p.x,p.y,p.z)+.8,"Buried pickup "..i)
         local r=riders[i%4+1]
         r.x,r.z,r.y=p.x,p.z,55
         w:step(riders,i)
@@ -758,6 +770,11 @@ do
     Sim.preview(preview,keys[1])
     Sim.step(riders,keys,1,nil,ai)
     assert(swimmer.wet==90 and shellRider.wet==90 and c.wet==90)
+    local sink=Prediction.new(Sim)
+    local submerged=sink(swimmer,keys[1],.2)
+    assert(submerged.y<Sim.routes.sea and submerged.wet==78)
+    local rescued=sink(swimmer,{x=0,z=0,tap=true},Sim.dt)
+    assert(rescued.wet==0 and rescued.y>Sim.routes.sea)
     for t=1,90 do Sim.preview(preview,keys[1]);Sim.step(riders,keys,t,nil,function() return {x=0,z=0} end) end
     assert(swimmer.cause=="water" and swimmer.defeat==preview.defeat and swimmer.defeat==90 and shellRider.cause=="water")
     assert(c.cause=="water" and d.points==3 and d.reward==0 and not shellRider.egg)
@@ -803,7 +820,7 @@ do
 end
 
 do
-    -- Traverse the six stepping stones with normal inputs and wait for recharge on each.
+    -- Traverse the stepping stones with normal inputs and wait for recharge on each.
     local pilot=Sim.new(1,1)
     pilot.x,pilot.z,pilot.safe=254,0,0
     for _,p in Sim.routes.pads do

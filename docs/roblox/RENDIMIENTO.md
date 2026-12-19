@@ -312,3 +312,11 @@ Copia local instrumentada, ventanas de 6 s con entradas y desplazamientos progra
 | Arena, activo entre cuatro clientes | 59.99 | 18.93 ms | 23 ms | 1431 |
 
 El inicio de un cliente dio 57.48 FPS y otro intervalo tuvo un cuadro de 95 ms. Con cuatro clientes, el activo pasó por 39.41 y 58.33 FPS antes de estabilizarse. Los de fondo rondaron 15 FPS. Medición anterior al último detalle de basalto y roca rompible. Queda probar la ruta completa sin teletransportes, sesiones largas, mando y dispositivos físicos. No inferir estabilidad térmica ni ausencia de fugas de estas muestras.
+
+## Ruinas y coliseo
+
+RBX-163, 382, 383, 385 y 386. Studio en primer plano, un cliente con bots, 40 ventanas de 6 s, traslados automáticos entre diez puntos. Media de 59.94 FPS. Los dos intervalos iniciales tuvieron picos de 99 y 88 ms. Después, 59.99 FPS de media, peor p95 por ventana de 19.80 ms y máximo de 33 ms. Se midió antes del último ajuste de flores, sombra y predicción bajo el agua.
+
+En cuatro visitas a la gruta se registraron 64 094 instancias cada vez. Memoria de instancias entre 108.04 y 108.13 MB, total de Studio de 2756, 2773, 2760 y 2777 MB. Sin crecimiento sostenido en esa muestra. Falta una sesión larga. La lista de olas cercanas se calcula a 2 Hz y se anima a 10 Hz.
+
+Prueba independiente con Sim.preview a 60 Hz y ajustes de dirección a 60 y 6 Hz. Se alcanzaron 36 plataformas en seis rutas con descansos de 80 pasos por aterrizaje. Incluye ascenso, cruce del lago y salida lateral. Falta validar dificultad con mando y táctil.
