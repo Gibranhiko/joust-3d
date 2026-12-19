@@ -125,6 +125,9 @@ return function(root,sim,model,part,disc)
                     else "Mi nido  ·  "..s.score.."/"..goal)
                 s.tag.Visible=true
             end
+            if not s.crystal and bit32.band(a.discovered,8)~=0 then
+                s.crystal=part(s.home,"Block",V(.85,.85,.85),C(n.x+2.7,1.6,n.z)*R(.615,0,.785),"FFCB46",Enum.Material.Neon)
+            end
             s.tag.Parent.Enabled=not title
             s.glow.Enabled=not title and close and viewer==a and sim.unlocked(a)
             while s.level<a.nest do

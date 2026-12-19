@@ -5,10 +5,10 @@ local dt = 1/60
 Sim.dt = dt
 local motion=table.freeze({
     walk=7,run=16,air=19,groundRate=21,turn=19,brake=11,
-    gravity=36,terminal=25,dive=46,diveRate=12,flap=9.4,tap=.16,hold=.30,
+    gravity=36,terminal=25,dive=54,diveRate=15,flap=9.4,tap=.16,hold=.30,
 })
 Sim.motion=motion
-Sim.reach=table.freeze({height=2.55,normal=1.70,dive=1.95,edge=2.20,bug=2.15})
+Sim.reach=table.freeze({height=2.55,normal=1.70,dive=2.10,edge=2.20,bug=2.15})
 local reach=Sim.reach
 -- Whole steps keep the three recovery taps and the immunity window deterministic.
 local durations={[0]=18,39,48,33}
@@ -22,7 +22,7 @@ local function dizzy(b,steps)
     b.impactId+=1
 end
 function Sim.diveVelocity(v)
-    return -motion.dive+(math.min(0,v)+motion.dive)*math.exp(-motion.diveRate*dt)
+    return -motion.dive+(math.min(-18,v)+motion.dive)*math.exp(-motion.diveRate*dt)
 end
 function Sim.diveTime(gap,v)
     for step=1,40 do
@@ -40,7 +40,7 @@ Sim.fallsZ=-186
 Sim.duel={x=0,z=0,r=29}
 Sim.arena={x=140,z=0,r=37}
 Sim.portal={x=10,z=132+Sim.valleyOffset,r=3.4,h=8}
-Sim.returnGate={x=Sim.arena.x+5.5,z=34,r=3.4,h=8}
+Sim.returnGate={x=Sim.arena.x+5.5,z=56,r=3.4,h=8}
 function Sim.gate(z,x)
     if x and x>390 then return routes.gate end
     return if z>(Sim.portal.z+Sim.returnGate.z)*.5 then Sim.portal else Sim.returnGate
@@ -96,7 +96,7 @@ local function track(a)
     end
 end
 function Sim.opponents(a,b)
-    if a.defeat>0 or b.defeat>0 or a.fight==0 or a.fight~=b.fight then return false end
+    if a.wet>0 or b.wet>0 or a.defeat>0 or b.defeat>0 or a.fight==0 or a.fight~=b.fight then return false end
     if a.egg or b.egg then return true end
     local zone=zones[a.fight]
     return Sim.near(zone,a.x,a.z,Sim.margin) and Sim.near(zone,b.x,b.z,Sim.margin)
@@ -104,6 +104,27 @@ end
 Sim.defeatSteps=150
 Sim.revealSteps=21
 Sim.cost=20
+local bugPoints={3,5,8,12,15}
+function Sim.chain(a,bug)
+    a.combo+=1
+    a.chainTime=2.5
+    a.bonus=if bug then bugPoints[math.min(5,a.combo)] else math.min(30,10+5*(a.combo-1))
+    a.points+=a.bonus
+end
+local function equip(a,id)
+    a.power,a.strong,a.offer=id,false,0
+    a.discovered=bit32.bor(a.discovered,2^(id-1))
+end
+local function collect(a,id)
+    a.queued=false
+    a.reward+=1
+    a.offer=0
+    a.mana=if a.power==id then 100 else math.min(100,a.mana+Sim.cost)
+    if a.power==0 or a.id==0 then equip(a,id)
+    elseif a.power~=id then
+        a.offer=id
+    end
+end
 local force={[0]=18,19,27,23}
 local goldForce={[0]=24,25,34,29}
 local range={[0]=4,6,9}
@@ -174,7 +195,7 @@ local function damp(a,b,rate)
     return a+(b-a)*(1-math.exp(-rate*dt))
 end
 function Sim.floor(x:number,y:number,z:number):number
-    local h=if x*x+z*z>Sim.coast^2 then routes.sea else 0
+    local h=if routes.land(x,z,0) then routes.height(x,z) else routes.sea
     for _,p in cells[Sim.cell(x,z)] or empty do
         if p.y<=y+.01 and (x-p.x)^2+(z-p.z)^2<p.r^2 then h=math.max(h,p.y) end
     end
@@ -211,12 +232,12 @@ function Sim.new(i:number,id:number?)
         history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         stun=0,guard=0,shake=0,skim=0,impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
-        power=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
+        wet=0,heat=0,gateTime=0,power=0,offer=0,queued=false,discovered=0,original=0,bonus=0,chainTime=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
         recovery=0,casts=0,loot=0,prize=0,bugs=0,pulse=false,bump=0,warps=0,lockout=0,defeat=0,captor=0,captorId=0,
     }
 end
 export type Rider=typeof(Sim.new(1,0))
-export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,build:boolean?}
+export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,build:boolean?,accept:number?}
 function Sim.atHome(a:Rider):boolean
     local n=Sim.nests[a.i]
     return a.id~=0 and a.defeat==0 and not a.egg and a.ground and a.y<.1
@@ -271,6 +292,8 @@ local function fall(a,cause)
         a.checkpointX,a.checkpointZ=spawnPoint(a.i,a.id,Sim.territory(a))
         a.checkpointY=0
     end
+    a.wet,a.heat,a.gateTime=0,0,0
+    if a.egg then a.power=a.original end
     a.cause,a.defeat,a.egg,a.ground=cause,Sim.fallSteps,false,false
     a.combo,a.fight,a.chase,a.stun,a.shake,a.guard,a.grace=0,0,0,0,0,0,0
     a.vx,a.vy,a.vz,a.boost,a.meteor,a.pulse,a.dive=0,0,0,0,false,false,false
@@ -285,9 +308,13 @@ local function integrate(a)
     local ht=if a.egg then 2.2 else 3.4
     for _,p in cells[Sim.cell(a.x,a.z)] or empty do collide(a,p,old,ht,p.depth) end
     routes.walls(a,old,ht)
-    if a.id~=0 and not a.egg and a.lockout==0 then
-        local gate=Sim.gate(a.z,a.x)
-        if old>=(gate.y or 0)-.01 and a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
+    local gate=Sim.gate(a.z,a.x)
+    if a.id~=0 and not a.egg and a.lockout==0 and a.ground and a.vy<=0 and a.stun==0
+        and a.lastPush==0 and a.bump==0 and a.grace==0 and a.boost==0 and not a.dive
+        and math.abs(old-(gate.y or 0))<.05 and Sim.inside(gate,a.x,a.z) then
+        a.gateTime+=1
+        if a.gateTime>=36 then
+            a.gateTime=0
             local destination=if gate==Sim.portal then Sim.arena else nil
             a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination)
             a.y,a.vx,a.vy,a.vz=0,0,0,0
@@ -297,20 +324,29 @@ local function integrate(a)
             a.lastPush,a.pusher,a.pusherId=0,0,0
             a.boost,a.meteor,a.dive,a.buffer=0,false,false,0
         end
-    end
+    else a.gateTime=0 end
     if a.x^2+a.z^2>routes.limit^2 then fall(a,"void");return end
     -- The shoreline has a solid face below grass level.
-    if old<0 and a.x^2+a.z^2<=Sim.coast^2 then
+    if old<0 and routes.land(a.x,a.z,0) then
         a.x,a.z,a.vx,a.vz=a.px,a.pz,0,0
     end
     track(a)
     local floor=Sim.floor(a.x,old,a.z)
-    a.ground=a.y<=floor and a.vy<=0
+    a.ground=(a.y<=floor or (a.ground and floor>=0 and old-floor<.85)) and a.vy<=0
     if a.ground then
         a.y=floor
         if floor<=0 then
             local cause=routes.risk(a.x,a.z,0)
-            if cause~="" then fall(a,cause);return end
+            if cause~="" then
+                a.ground,a.combo,a.dive,a.meteor,a.boost,a.pulse=false,0,false,false,0,false
+                a.vx,a.vz=a.vx*.35,a.vz*.35
+                if cause=="water" then
+                    a.wet,a.vy,a.buffer=90,0,0
+                elseif a.heat==0 then
+                    a.heat,a.vy,a.spring=2,16,.18
+                else fall(a,cause) end
+                return
+            end
         end
         if not a.egg and a.id~=0 and a.stun==0 and a.fight==0 and a.lastPush==0 and a.safe==0 then
             if floor==0 and routes.risk(a.x,a.z,5)=="" and not routes.cave(a.x,a.y,a.z) then
@@ -337,7 +373,8 @@ local function hatch(a,caught)
     a.vx,a.vy,a.vz=0,0,0
     a.mana,a.strong=math.max(Sim.cost,a.mana),false
     a.chase=0
-    a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
+    if not caught then a.power=a.original elseif a.cause=="" then a.power=0 end
+    a.safe,a.egg,a.energy,a.buffer=2,false,100,0
 end
 function Sim.returnPoint(a)
     if a.cause~="" and a.id~=0 then
@@ -362,10 +399,21 @@ local function move(a,input,preview)
         end
         return
     end
+    if a.offer>0 and not a.egg then
+        -- Signed capture serial: positive equips, negative keeps. A later egg invalidates both.
+        if input.accept==-a.reward then a.offer,a.queued=0,false
+        elseif input.accept==a.reward then a.queued=true end
+        if a.queued and not a.meteor and a.boost==0 and a.recovery==0 then
+            equip(a,a.offer)
+            a.queued=false
+        end
+    end
+    if a.chainTime<=0 then a.combo=0 end
     a.px,a.py,a.pz=a.x,a.y,a.z
-    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock','lastPush'} do
+    for _,key in {'heat','chainTime','safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock','lastPush'} do
         a[key]=math.max(0,a[key]-dt)
     end
+    if a.wet>0 and a.lastPush>0 then a.lastPush=math.max(a.lastPush,.08) end
     if a.lastPush==0 then a.pusher,a.pusherId=0,0 end
     if a.guard>0 then a.guard-=1 end
     if a.stun>0 then
@@ -381,6 +429,16 @@ local function move(a,input,preview)
     end
     local norm=math.max(1,length(input.x,input.z))
     local x,z=input.x/norm,input.z/norm
+    if a.wet>0 then
+        a.wet-=1
+        local surface=if routes.land(a.x,a.z,0) then 0 else routes.sea
+        if input.tap then
+            a.wet,a.y,a.vx,a.vz,a.vy,a.hop=0,surface+.15,x*13,z*13,16,.25
+            a.spring,a.beat,a.lastPush=.2,a.beat+1,0
+        elseif a.wet==0 then fall(a,"water")
+        else a.y=surface-(1-a.wet/90)*(if a.egg then 1.7 else 2.8) end
+        return
+    end
     if not input.dive then a.releaseDive=false end
     if input.tap then a.buffer=if a.egg then .145 else .24 end
     if a.egg then
@@ -534,12 +592,11 @@ local function duel(a,b)
         a.grace,b.grace=.25,.25
         return
     end
-    a.combo+=1
+    Sim.chain(a,false)
     a.kills+=1
-    a.points+=math.min(30,10+5*(a.combo-1))
     if a.meteor then a.pulse=true;a.strike+=1 end
     a.spring,a.releaseDive=.2,a.dive
-    a.vy,a.meteor,a.dive,a.boost=13,false,false,0
+    a.vy,a.meteor,a.dive,a.boost=15,false,false,0
     b.stun,b.guard,b.shake,b.knock=0,0,0,0
     a.energy=math.min(100,a.energy+24)
     b.egg,b.age,b.ground,b.dive=true,0,false,false
@@ -547,6 +604,7 @@ local function duel(a,b)
     b.hit+=1
     b.pulse,b.strong=false,false
     b.buffer,b.recovery,b.boost,b.meteor,b.combo=0,0,0,false,0
+    b.original=b.power
     if b.power==0 then b.power=(b.i-1)%3+1 end
     local angle=a.yaw+math.pi
     b.lastPush=0
@@ -570,7 +628,7 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         else
             move(a,nil,false)
         end
-        if input then input.tap,input.use=false,false end
+        if input then input.tap,input.use,input.accept=false,false,nil end
     end
     for i,a in list do
         for j=i+1,#list do duel(a,list[j]) end
@@ -595,11 +653,10 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         for _,a in list do
             if not a.egg and a.stun==0 and Sim.opponents(a,b) and (a.boost==0 or a.power==3) and not a.meteor and math.abs(a.y-b.y)<2 and length(a.x-b.x,a.z-b.z)<1.93 then
                 a.boost=0
-                a.power,a.strong=b.power,false
-                a.mana=math.min(100,a.mana+Sim.cost)
+                collect(a,b.power)
                 a.points+=5
                 a.chase=0
-                a.reward+=1
+                b.offer,b.queued=0,false
                 b.egg,b.defeat,b.captor,b.captorId=false,Sim.defeatSteps,a.i,a.id
                 b.vx,b.vy,b.vz,b.buffer,b.hop,b.bump=0,0,0,0,0,0
                 break

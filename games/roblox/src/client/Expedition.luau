@@ -42,6 +42,20 @@ return function(root,map,part,disc,model,sign,trees)
         end
         return tip
     end
+    local ripples={}
+    local function ripple(group,size,cf,tint,hot)
+        local piece=part(group,"Block",size,cf,tint,if hot then neon else nil)
+        piece.CastShadow=false
+        table.insert(ripples,{part=piece,base=cf,hot=hot})
+    end
+    for _,h in map.hills do
+        local hill=zone("Loma",h[1],h[2],160+h[3])
+        local p=part(hill,"Block",V(1,1,1),C(h[1],-1.5*h[4],h[2]),if h[4]>12 then "64B769" else "91DF6A")
+        p.Transparency=0
+        local mesh=Instance.new("SpecialMesh",p)
+        mesh.MeshType=Enum.MeshType.Sphere
+        mesh.Scale=V(2.5*h[3],5*h[4],2.5*h[3])
+    end
     for _,p in map.pools do
         local hot=p.kind=="lava"
         local m=zone(if hot then "Caldera" else "Poza",p.x,p.z,p.r+142)
@@ -52,7 +66,7 @@ return function(root,map,part,disc,model,sign,trees)
             local t=tau*i/(if hot then 26 else 14)
             local d=p.r*(.71+.22*math.cos(t*5))
             local cf=C(p.x+math.sin(t)*d,.24,p.z+math.cos(t)*d)*R(0,t+.35,0)
-            part(m,"Block",V(p.r*.18,.06,.32),cf,if hot then "FFB028" else "79ECF9",neon).CastShadow=false
+            ripple(m,V(p.r*.18,.06,.32),cf,if hot then "FFB028" else "79ECF9",hot)
         end
         motes(m,p.x,.3,p.z,p.r,p.r,if hot then "FFB329" else "57F3FF",9,1.6,false)
         if hot then
@@ -69,16 +83,39 @@ return function(root,map,part,disc,model,sign,trees)
     for j=1,72 do
         local t=j*tau/72
         local a=C(0,-9.38,0)*R(0,t,0)
-        part(shore,"Block",V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF").CastShadow=false
+        ripple(shore,V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF",false)
     end
-    local sky=zone("Isla Celeste",418,0,192)
-    sign(246,6,0,"Isla Celeste  →","A6FAFF",88)
-    sign(418,25,0,"Isla Celeste","ABFFFF",96)
+    local sky=zone("Isla Perdida",526,0,310)
+    disc(sky,526,-4.7,0,125,9.3,"C18B62")
+    disc(sky,526,.02,0,125,.06,"FFE3A1")
+    disc(sky,526,.06,0,110,.05,"80D467")
+    for j=1,42 do
+        local t=j*tau/42
+        ripple(sky,V(14,.1,1.2),C(526,-9.35,0)*R(0,t,0)*C(0,0,127),"D0FFFF",false)
+    end
+    part(sky,"Block",V(48,.09,91),C(504,.08,-6.5),"514270")
+    part(sky,"Block",V(73,.09,43),C(564.5,.08,-30.5),"544674")
+    for _,x in {498,514} do
+        part(sky,"Block",V(4,19,1),C(x,9.5,44),"57D9F5").Transparency=.22
+        motes(sky,x,18,45,4,1,"C4FFFF",18,1.3,true)
+    end
+    for j=1,12 do
+        local x,z=if j<7 then 483 else 530+j*5,if j<7 then 37-j*13 else -49
+        crystals(sky,x,.15,z,1.45,"68E6FF")
+        motes(sky,x,1,z,8,8,"92FFFF",3,2.4,false)
+    end
+    crystals(sky,595,.15,-17,2.2,"FFAA43")
+    sign(506,7,47,"Gruta del lago","A6FAFF",78)
+    sign(590,5,-18,"Cristal ancestral","FFDA78",32)
+    sign(451,4,2,"Rompe con Meteorito","FFB579",25)
+    sign(455,10,-15,"Ruta a la cumbre","FFFFFF",48)
+    sign(246,6,0,"Isla Perdida  →","A6FAFF",88)
+    sign(418,8,0,"Isla Perdida","ABFFFF",96)
     for i=1,10 do
         local t=tau*i/10
         if math.sin(t)>-.8 then
             local x,z=418+math.sin(t)*18,math.cos(t)*18
-            crystals(sky,x,16,z,1.5+.6*math.sin(i*4),if i%2==0 then "46EAFB" else "A989FF")
+            crystals(sky,x,0,z,1.5+.6*math.sin(i*4),if i%2==0 then "46EAFB" else "A989FF")
         end
     end
     for _,p in map.currents do
@@ -116,8 +153,23 @@ return function(root,map,part,disc,model,sign,trees)
         local pos=V(b[1],b[5],b[3])+size*.5
         local rock=part(group,"Block",size,C(pos),if b[5]>0 then "383256" else "494066")
         local pieces={rock}
+        -- Break up long rock faces without changing the playable contour.
+        if b[1]>400 and b[5]==0 and math.max(size.X,size.Z)>12 then
+            local side=size.X<size.Z
+            local count=math.floor(math.max(size.X,size.Z)/6)
+            for j=1,count do
+                local h=size.Y*(.47+.42*math.sin(j*2.3)^2)
+                local d=((j-.5)/count-.5)*math.max(size.X,size.Z)
+                local rib=part(group,"Block",if side then V(size.X+.7,h,5.6) else V(5.6,h,size.Z+.7),
+                    C(pos.X+(if side then 0 else d),h*.5,pos.Z+(if side then d else 0))*R(0,.08*math.sin(j),0),
+                    if j%2==0 then "685883" else "584C76")
+                table.insert(pieces,rib)
+                local cap=part(group,"Block",V(rib.Size.X+.2,.6,rib.Size.Z+.2),rib.CFrame*C(0,h*.5,0),"609876")
+                table.insert(pieces,cap)
+            end
+        end
         if b[5]>0 then
-            table.insert(pieces,part(group,"Block",V(size.X,.16,size.Z),C(pos.X,15,pos.Z),"79CE74"))
+            table.insert(pieces,part(group,"Block",V(size.X,.16,size.Z),C(pos.X,b[6],pos.Z),"79CE74"))
         end
         table.insert(trees,{center=pos,radius=size.Magnitude*.5,parts=pieces})
     end
@@ -138,7 +190,13 @@ return function(root,map,part,disc,model,sign,trees)
     local nextUpdate=0
     return function(pos,now)
         if now<nextUpdate then return end
-        nextUpdate=now+.18
+        nextUpdate=now+.10
+        for i,w in ripples do
+            if (w.base.Position-pos).Magnitude<78 then
+                local t=now*(if w.hot then 1.7 else 2.8)+i
+                w.part.CFrame=w.base*C(0,.08*math.sin(t),.65*math.cos(t))
+            end
+        end
         for _,s in zones do
             local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<s.r^2
             if on~=s.on then s.on=on;s.group.Parent=if on then root else nil end

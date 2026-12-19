@@ -61,12 +61,21 @@ return function(root,sim,part,model,bugs)
                 piece("Ball",V(.066,.06,.51),C(0,.7+.61*math.cos(a),.08+1.1*math.sin(a))*R(a*.6,0,0),ink)
             end
             ball(-.29,1.28,-.17,.17,.07,.32,"FFB7A1")
+        elseif p.sealed then
+            piece("Block",V(3.2,2,2.6),R(.14,.4,.1),"514462")
+            piece("Block",V(2.6,1.8,2.8),R(-.08,.92,-.12),"746391")
+            for j=-1,1 do
+                piece("Block",V(.24,.15,1.5),C(j*.31,1.04,j*.45)*R(0,.5,0),"FF964D",true)
+            end
         elseif p.kind=="gem" then
             -- Diamond silhouette stays readable as it turns. Offset facets catch the light.
             for j=0,1 do
                 piece("Block",V(1.62,1.62,.53),R(0,j*math.pi/2,math.pi/4),if j==0 then "FF950D" else "FFD533")
             end
             piece("Block",V(1.32,1.32,1.32),R(.615,0,.785),"FFCF25",true)
+            if p.treasure then
+                for j=-1,1,2 do piece("Block",V(.74,.74,.74),C(j*1.25,.6,0)*R(.615,0,.785),"94FFED",true) end
+            end
             stars[i]=model(m,"Destello")
             stars[i].WorldPivot=C()
             for j=0,1 do
@@ -116,6 +125,7 @@ return function(root,sim,part,model,bugs)
             -- Preserve full motion at stomping distance. Distant details update at 5 Hz.
             if (p.x-rider.x)^2+(p.z-rider.z)^2>35^2 and (tick//3+i)%4~=0 then continue end
             local m=models[i]
+            if p.sealed then continue end
             if p.kind=="bug" then
                 local stop=stops and stops[tostring(i)]
                 local stunned=stop~=nil and tick<stop

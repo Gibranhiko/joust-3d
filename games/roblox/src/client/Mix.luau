@@ -65,7 +65,7 @@ return function(sound,sim)
         local run=active and a.ground and not a.egg
         steps.Volume=if run and speed>2 then .085 else 0
         steps.PlaybackSpeed=math.clamp(speed*.095,.84,1.55)
-        wind.Volume=if active then math.clamp(down*.004,0,.19) else 0
+        wind.Volume=if active then math.clamp(down*.005,0,.26) else 0
         local inside=active and sim.routes.cave(a.x,a.y,a.z)
         water.Volume=if active then .13*math.max(0,1-math.sqrt(a.x^2+(a.z-sim.fallsZ)^2)/34) else 0
         drops.Volume=if inside then .09+.04*math.sin(os.clock()*1.8) else 0

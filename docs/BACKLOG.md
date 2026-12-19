@@ -378,3 +378,78 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-339 · Caída de jinete o huevo, chapuzón, breve pausa, retorno seguro y protección. Resolver una sola vez frente a captura simultánea.
 - DONE RBX-340 · Bots con rutas seguras, rescate tras empujón y retorno a su zona. Catarinas con patrulla en tierra y reaparición si caen.
 - DONE RBX-341 · Probar caídas simultáneas, atribución de empujón, desconexión, bordes, controles y rendimiento.
+
+## F · Combate y movimiento
+
+- DONE RBX-342 · Picada con impulso inicial.
+- DONE RBX-343 · Animación, cámara y sonido de picada.
+- DONE RBX-344 · Seguimiento del objetivo en movimiento.
+- DONE RBX-345 · Impacto y rebote de jinetes.
+- DONE RBX-346 · Combos aéreos mixtos.
+- DONE RBX-347 · Puntos, texto y sonido de cadena.
+- DONE RBX-348 · Circuitos de catarinas.
+- EN PRUEBA RBX-349 · Precisión y rendimiento.
+
+## G · Poderes
+
+- DONE RBX-350 · Absorción al equipar.
+- DONE RBX-351 · Identidad visual del huevo y del poder.
+- EN PRUEBA RBX-352 · Ayuda animada solo tras elegir un poder desconocido.
+- DONE RBX-353 · Recordar descubrimientos.
+- EN PRUEBA RBX-354 · Claridad y duración.
+
+## H · Peligros y portales
+
+- DONE RBX-355 · Inmersión y oportunidad de escape.
+- EN PRUEBA RBX-356 · Salpicadura y profundidad.
+- DONE RBX-357 · Rebote de lava y segundo contacto.
+- DONE RBX-358 · Derrota ambiental.
+- DONE RBX-359 · Bots y huevos en peligro.
+- DONE RBX-360 · Alejar retorno de la arena.
+- DONE RBX-361 · Activación intencional.
+- DONE RBX-362 · Recuperación y accidentes.
+
+## I · Terreno
+
+- DONE RBX-363 · Alturas variables.
+- DONE RBX-364 · Pendientes transitables.
+- DONE RBX-365 · Reutilizar el kit de Blender del valle.
+- DONE RBX-366 · Pasto y flores por sectores.
+- DONE RBX-367 · Viento y reacción cercana.
+- EN PRUEBA RBX-368 · Colinas y montañas.
+- DONE RBX-369 · Transiciones de playa.
+- EN PRUEBA RBX-370 · Oleaje y espuma.
+- EN PRUEBA RBX-371 · Optimización por distancia.
+
+## J · Archipiélago
+
+- DONE RBX-372 · Separar regiones.
+- DONE RBX-373 · Bosque y exploración.
+- EN PRUEBA RBX-374 · Ascenso de montaña.
+- DONE RBX-375 · Isla Perdida al nivel del mar.
+- DONE RBX-376 · Travesía y escalas.
+- DONE RBX-377 · Gruta principal en Isla Perdida.
+- EN PRUEBA RBX-378 · Lago y rutas alternativas.
+- DONE RBX-379 · Tesoro y adorno de nido.
+- DONE RBX-380 · Cueva introductoria.
+- DONE RBX-381 · Retorno y puntos seguros.
+- EN PRUEBA RBX-382 · Prueba integral.
+
+## K · Rendimiento
+
+- EN PRUEBA RBX-383 · Presupuesto visual regional.
+- DONE RBX-384 · Sectores activos.
+- EN PRUEBA RBX-385 · Coste de vegetación y agua.
+- EN PRUEBA RBX-386 · Memoria tras recorridos.
+- DONE RBX-387 · Cuatro clientes en Studio.
+- EN PRUEBA RBX-388 · Teléfono y tableta físicos.
+
+## G · Elección de poder
+
+- DONE RBX-389 · Elección entre dos iconos con nombre, sin vencimiento.
+- DONE RBX-390 · LB/Y, R/Q o toque sobre el poder deseado.
+- DONE RBX-391 · Viento equipa automáticamente.
+- DONE RBX-392 · Repetir recarga la barra.
+- DONE RBX-393 · Conservar al escapar y explorar.
+- DONE RBX-394 · Usos de exploración.
+- EN PRUEBA RBX-395 · Validar reemplazos y concurrencia.

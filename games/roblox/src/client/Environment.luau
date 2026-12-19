@@ -57,8 +57,9 @@ return function(root,Sim,part,disc,model,floating,trees)
             table.insert(floating,{center=V(x,y-1.9,z),radius=r,parts=land:GetChildren()})
         end
     end
-    box(root,0,Sim.routes.sea-.5,0,1100,1,1100,"42CDE1")
+    box(root,0,Sim.routes.sea-.5,0,1460,1,1460,"42CDE1")
     island(0,0,0,Sim.coast)
+    island(Sim.routes.island.x,0,0,Sim.routes.island.r)
     for _,p in Sim.pads do
         if not valley then island(p.x,p.y,p.z,p.r) end
     end

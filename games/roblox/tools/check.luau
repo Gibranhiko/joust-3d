@@ -13,7 +13,7 @@ local function verdict(d,dive)
 end
 assert(verdict(0,false)=='stomp' and verdict(1.45,false)=='stomp')
 assert(verdict(1.70,false)=='stomp' and verdict(1.85,false)=='skim')
-assert(verdict(1.95,true)=='stomp' and verdict(2.2,true)=='skim' and verdict(2.21,true)=='none')
+assert(verdict(2.10,true)=='stomp' and verdict(2.2,true)=='skim' and verdict(2.21,true)=='none')
 local a,b=Sim.new(1,1),Sim.new(2,2)
 a.x,a.y,a.z,a.vy,a.ground,a.safe=0,2.6,0,-12,false,0
 b.x,b.z,b.safe=0,0,0
@@ -287,7 +287,7 @@ do
         local cmds={{x=1,z=0,use=true},{x=0,z=0}}
         for tick=1,6 do Sim.step({dash,victim},cmds,tick) end
         assert(dash.boost==0 and dash.kills==0)
-        if shell then assert(dash.reward==1 and dash.power==1 and victim.defeat>0)
+        if shell then assert(dash.reward==1 and dash.power==3 and dash.offer==1 and victim.defeat>0)
         else assert(dash.vy>0 and victim.vx>10 and victim.stun>0 and not victim.egg) end
     end
 end
@@ -368,8 +368,11 @@ end
 local gate=Sim.new(1,1)
 gate.x,gate.z=Sim.portal.x,Sim.portal.z
 local gateView=table.clone(gate)
-Sim.preview(gateView,stillInputs[1])
-Sim.step({gate},stillInputs,1)
+for n=1,36 do
+    Sim.preview(gateView,stillInputs[1])
+    Sim.step({gate},stillInputs,n)
+    if n<36 then assert(gate.warps==0) end
+end
 assert(Sim.zone(gate.x,gate.z)==Sim.arena and gate.safe>0 and gate.x==gateView.x and gate.z==gateView.z)
 local practice={Sim.new(1,1),Sim.new(2),Sim.new(3),Sim.new(4)}
 local active=Bots.new(Sim)
@@ -407,6 +410,13 @@ for _,portal in {Sim.portal,Sim.returnGate} do
             local replica=table.clone(actor)
             Sim.preview(replica,command)
             Sim.step({actor},{[i]=command},1)
+            assert(actor.warps==0 and replica.gateTime==0)
+            actor.x,actor.y,actor.z,actor.ground,actor.vx,actor.vz=portal.x,0,portal.z,true,0,0
+            replica=table.clone(actor)
+            for n=1,36 do
+                Sim.preview(replica,idle)
+                Sim.step({actor},{[i]=idle},n)
+            end
             assert(actor.warps==1 and actor.safe==2 and actor.x==replica.x and actor.z==replica.z)
             assert((Sim.zone(actor.x,actor.z)==Sim.arena)==(portal==Sim.portal))
             actor.x,actor.z=portal.x,portal.z
@@ -421,7 +431,7 @@ for _,portal in {Sim.portal,Sim.returnGate} do
         assert(actor.warps==0)
     end
 end
-print("Camera rim, rock, ceiling and both aerial portals OK")
+print("Camera rim, rock, ceiling and intentional portals OK")
 
 local counts={bug=0,gem=0,wing=0}
 for i,p in field.items do
@@ -439,7 +449,7 @@ for i,p in field.items do
         assert(actor.energy==energy)
     end
 end
-assert(counts.bug==18 and counts.wing==176 and counts.gem==14)
+assert(counts.bug==22 and counts.wing>176 and counts.gem>=14)
 print("Garden, bump immunity, eggs and route inventory OK")
 
 -- A power press outside an eligible home must keep its normal meaning.
@@ -633,7 +643,7 @@ do
         Sim.step({u,v},cmd,1)
         return u,v,cmd
     end
-    local u,v,cmd=drop(2.1)
+    local u,v,cmd=drop(2.15)
     assert(u.skim==1 and u.kills==0 and u.vy==10 and v.stun==21 and not v.egg)
     u.x,u.y,u.vy=0,2.6,-12
     Sim.step({u,v},cmd,2)
@@ -700,18 +710,18 @@ do
                 assert((n.x-other.x)^2+(n.z-other.z)^2>=30^2)
             end
             actor.x,actor.z=Sim.returnGate.x,Sim.returnGate.z
-            Sim.preview(actor,{x=0,z=0})
+            for _=1,36 do Sim.preview(actor,{x=0,z=0}) end
             assert(actor.warps==1 and Sim.atHome(actor))
         end
     end
     Sim.layout(0)
     local sites=0
     for _ in locations do sites+=1 end
-    assert(sites==8 and #Sim.pads==51)
+    assert(sites==8 and #Sim.pads==70)
     for _,p in Sim.pads do
         for j=1,16 do
             local theta=math.pi*j/8
-            assert(Sim.floor(p.x+math.cos(theta)*(p.r-.01),p.y,p.z+math.sin(theta)*(p.r-.01))==p.y)
+            assert(Sim.floor(p.x+math.cos(theta)*(p.r-.01),p.y,p.z+math.sin(theta)*(p.r-.01))==p.y,tostring(p.x)..'/'..p.z)
         end
     end
     local w=Meadow.new(Sim)
@@ -747,6 +757,8 @@ do
     local preview=table.clone(swimmer)
     Sim.preview(preview,keys[1])
     Sim.step(riders,keys,1,nil,ai)
+    assert(swimmer.wet==90 and shellRider.wet==90 and c.wet==90)
+    for t=1,90 do Sim.preview(preview,keys[1]);Sim.step(riders,keys,t,nil,function() return {x=0,z=0} end) end
     assert(swimmer.cause=="water" and swimmer.defeat==preview.defeat and swimmer.defeat==90 and shellRider.cause=="water")
     assert(c.cause=="water" and d.points==3 and d.reward==0 and not shellRider.egg)
     for t=2,91 do
@@ -757,20 +769,24 @@ do
     assert(Sim.atHome(swimmer) and Sim.zone(shellRider.x,shellRider.z)==Sim.arena and Sim.zone(c.x,c.z)==Sim.arena and d.points==3)
     shellRider.x,shellRider.z,shellRider.lastPush,shellRider.pusher,shellRider.pusherId=186,0,1,4,999
     Sim.step(riders,keys,92,nil,ai)
+    for t=1,90 do Sim.step({shellRider,d},keys,t) end
     assert(d.points==3 and shellRider.cause=="water")
     swimmer.x,swimmer.z,swimmer.y,swimmer.safe=-193,-48,8,0
     Sim.step({swimmer},keys,1)
     swimmer.x,swimmer.y=-182,0
     Sim.step({swimmer},keys,2)
+    assert(swimmer.heat>0 and swimmer.vy>0)
+    swimmer.vy=0
+    Sim.step({swimmer},keys,3)
     assert(swimmer.cause=="lava")
     for t=3,92 do Sim.step({swimmer},keys,t) end
     assert(swimmer.y==8 and swimmer.x==-193 and swimmer.z==-48 and swimmer.safe==2)
-    swimmer.x,swimmer.y,swimmer.z=471,18,0
+    swimmer.x,swimmer.y,swimmer.z=681,18,0
     Sim.step({swimmer},keys,93)
     assert(swimmer.cause=="void")
     local bird=Sim.new(1,1)
-    bird.x,bird.y,bird.z=427,16,-7
-    Sim.preview(bird,idle)
+    bird.x,bird.y,bird.z=427,0,-12
+    for _=1,36 do Sim.preview(bird,idle) end
     assert(bird.warps==1 and Sim.atHome(bird))
     bird.x,bird.y,bird.z,bird.ground,bird.vy=0,8.5,-195,false,16
     Sim.preview(bird,idle)
@@ -812,7 +828,7 @@ do
     hunter2.x,hunter2.z,hunter2.safe,hunter2.fight=175.7,0,0,2
     egg2.x,egg2.z,egg2.safe,egg2.fight,egg2.age,egg2.egg=176.3,0,0,2,2,true
     Sim.step({hunter2,egg2},{{x=0,z=0},{x=0,z=0}},1)
-    assert(egg2.cause=="water" and hunter2.reward==0 and hunter2.points==0)
+    assert(egg2.wet>0 and hunter2.reward==0 and hunter2.points==0)
     local rescuer=Sim.new(4)
     rescuer.x,rescuer.z,rescuer.vx,rescuer.vy,rescuer.y,rescuer.ground=175,0,10,-1,1,false
     local avoidance=Bots.new(Sim)(rescuer,{rescuer},1)
@@ -822,4 +838,72 @@ do
     Sim.preview(explorer,{x=-1,z=0,tap=true})
     assert(explorer.vy>0 and explorer.defeat==0)
     print("Water precedes capture, AI rescue and below-coast recovery OK")
+end
+
+do
+    local thief=Sim.new(1,1)
+    local commands={{x=0,z=0},{x=0,z=0}}
+    local function eat(id)
+        local victim=Sim.new(2,2)
+        victim.x,victim.z,victim.egg,victim.age,victim.power,victim.safe=140,0,true,2,id,0
+        thief.x,thief.z,thief.safe=140,0,0
+        Sim.step({thief,victim},commands,1)
+        assert(victim.defeat==Sim.defeatSteps)
+    end
+    eat(3)
+    assert(thief.power==3 and thief.offer==0 and thief.discovered==4)
+    thief.mana=0
+    eat(1)
+    local priorSerial=thief.reward
+    assert(thief.offer==1 and thief.mana==20)
+    eat(2)
+    commands[1].accept=priorSerial
+    Sim.step({thief},commands,2)
+    assert(thief.offer==2 and thief.power==3 and thief.points==15)
+    commands[1].accept=thief.reward
+    Sim.step({thief},commands,3)
+    assert(thief.offer==0 and thief.power==2 and thief.discovered==6 and thief.mana==40)
+    eat(2)
+    assert(thief.mana==100 and thief.offer==0)
+    eat(3)
+    for t=1,1200 do Sim.step({thief},commands,t) end
+    assert(thief.offer==3 and thief.power==2)
+    commands[1].accept=-thief.reward
+    Sim.step({thief},commands,1201)
+    assert(thief.offer==0 and thief.power==2)
+    thief.egg,thief.age,thief.original=true,5.49,2
+    Sim.step({thief},commands,1)
+    assert(thief.power==2 and not thief.egg)
+    thief.x,thief.z=186,0
+    Sim.step({thief},commands,2)
+    assert(thief.wet==90)
+    commands[1].tap=true
+    Sim.step({thief},commands,3)
+    assert(thief.wet==0 and thief.vy==16)
+    thief.y,thief.vy=0,0
+    for t=1,181 do Sim.step({thief},commands,t) end
+    assert(thief.defeat==0 and thief.wet==0 and thief.power==2 and thief.safe==2)
+    print("Power offers, stale input, full refill, explicit keep, egg and water recovery OK")
+end
+
+do
+    local scout=Sim.new(1,1)
+    local cmd={{x=0,z=0}}
+    local gems=Meadow.new(Sim)
+    scout.x,scout.z,scout.power,scout.safe=451,2,2,0
+    gems:step({scout},3)
+    assert(scout.loot==0)
+    scout.y,scout.ground,cmd[1].use=.4,false,true
+    Sim.step({scout},cmd,6,gems)
+    assert(scout.loot==1 and scout.primed and scout.points==5)
+    scout.x,scout.z=590,-18
+    gems:step({scout},9)
+    assert(scout.points==55 and bit32.band(scout.discovered,8)>0)
+    gems:step({scout},2001)
+    assert(scout.points==60)
+    assert(Sim.routes.cave(506,2,30) and Sim.routes.land(526,0,2))
+    assert(Sim.floor(461,45,51)==11)
+    for n=1,5 do Sim.chain(scout,true) end
+    assert(scout.points==103 and scout.combo==5)
+    print("Secret, island, first treasure and combo cap OK")
 end

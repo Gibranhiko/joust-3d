@@ -18,11 +18,11 @@ En Windows las herramientas locales están en `%LOCALAPPDATA%\EggboundTools`. Si
 
 Match.server controla cuatro plazas. La entrada solicita dirección, aleteo, carrera, picada y uso de poder. El servidor valida la magnitud, limita la frecuencia y neutraliza controles antiguos. Ejecuta Simulation a 60 pasos por segundo y envía estados a 20 Hz. Play suaviza los rivales y calcula la cámara local. El servidor procesa hasta 250 ms de pasos por fotograma para absorber caídas breves de FPS.
 
-El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.70 y picada de 1.95. Un cruce descendente válido hasta 2.20 fuera del centro hace rebotar al atacante y marea 0.35 s al rival. El contacto de lado conserva la componente tangencial. Hay que soltar y volver a pulsar picada tras un rebote. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura entrega un solo poder. El vuelo usa desgaste progresivo por altura.
+El contacto compara la posición al cruzar 2.55 studs de altura con velocidad vertical de −3 o menor. Radio normal de 1.70 y picada de 2.10. Un cruce descendente válido hasta 2.20 fuera del centro hace rebotar al atacante y marea 0.35 s al rival. El contacto de lado conserva la componente tangencial. Hay que soltar y volver a pulsar picada tras un rebote. El huevo gana 1.5 segundos de protección, puede escapar tras cinco y reaparece medio segundo después. La captura siempre da cinco puntos. Solo se equipa un poder. El vuelo usa desgaste progresivo por altura.
 
 ## Exploración
 
-Se empieza con Viento y cinco usos. X o F ejecuta al presionar. Cada uso consume un segmento de 20. Una alita o una captura recupera uno. La captura también sustituye la habilidad. Al renacer se garantiza al menos un uso. Sin regeneración pasiva.
+Se empieza con Viento y cinco usos. X o F ejecuta al presionar. Cada uso consume un segmento de 20. Una alita o una captura recupera uno. Si repites la habilidad se llenan los cinco segmentos. Si ya llevas otra, eliges entre las dos. Al renacer se garantiza al menos un uso. Sin regeneración pasiva.
 
 Las catarinas son blancos de práctica. El pisotón lanza al jinete a 16 studs/s hacia arriba. Se protege el impulso durante 200 ms y se descarta la orden de picada anterior hasta soltarla. La compresión, el sonido y las partículas avisan del rebote. Los roces, ondas de choque y ataques horizontales no las eliminan. Cada recurso y cada catarina se comparte entre jugadores y reaparece. El servidor decide los contactos.
 
@@ -44,7 +44,7 @@ El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el
 Isla Corona tiene radio 260, 34 plataformas principales, 17 superficies adicionales entre las rutas y la isla exterior, 176 pares de alas azules, 14 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
 
 - Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
-- El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan al entrar dentro de 3.4 studs del centro, desde tierra hasta 8 de altura. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
+- El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan tras 36 pasos continuos en tierra dentro de 3.4 studs, sin empujón, mareo ni ataque. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
 - En el centro, la zona de duelo tiene radio 29. El bot de la segunda plaza espera más, anticipa menos y evita los poderes. Deja pasar el primer huevo del jugador y en los siguientes comienza a perseguirlo a los 3 s. Tras verlo como huevo espera 14 s antes de volver a elegirlo como jinete.
 - En el este, la arena tiene radio 37. En solitario las plazas tres y cuatro se enfrentan entre sí. Cada jugador adicional sustituye a un bot, por lo que puede quedar una zona sin contrincante automático.
 
@@ -88,6 +88,19 @@ La sombra y la guía de caída quedan por encima del camino. Scene atenúa árbo
 
 Comparar tres intervalos de 30 s con P en Studio con la misma GPU, cuatro jinetes y calidad automática. Referencia local de 60 FPS y p95 de 18.0 a 18.2 ms. Revisar también los poderes en una copia temporal.
 
+## Poderes y cadenas · RBX-342 a 354 y 389 a 395
+
+Viento equipa directamente el primer poder del huevo. Sin selector, pausa de elección ni demostración. Repetir recarga los cinco usos. Un poder diferente añade un uso y ofrece dos botones con icono y nombre tras un acento visual local de 120 ms. No se detiene el servidor. El jugador puede seguir moviéndose y usando el poder actual.
+
+| Selección | Teclado | Mando | Táctil |
+|---|---|---|---|
+| Equipado | R | LB | Icono izquierdo |
+| Encontrado | Q | Y | Icono derecho |
+
+Q y Y recuperan sus funciones de cámara y ajustes al cerrar la elección. La decisión no vence. Cada huevo sustituye la elección anterior. El cliente devuelve el número de captura con signo y el servidor valida la identidad de la oferta. Si hay un ataque en curso, el cambio espera a que termine. Escapar conserva el poder. Ser devorado devuelve Viento. El perfil recuerda descubrimientos y el cristal mediante bits acumulativos. La ayuda animada aparece solo al elegir un poder nuevo por primera vez.
+
+Las catarinas y los jinetes comparten una cadena aérea. El aterrizaje o 2.5 s sin impacto la reinician. Las catarinas dan 3, 5, 8, 12 y hasta 15 puntos. El rebote del jinete alcanza 15 studs/s y el de la catarina 16.
+
 ## Validación
 
 En pantalla táctil, el marcador se ancla a la derecha y los avisos ocupan el espacio entre los indicadores o una segunda fila. Al girar la pantalla se sueltan los controles. Los sectores se montan por proximidad y cada cliente crea las catarinas y coleccionables al entrar por primera vez en su radio visual. El servidor conserva la simulación y la autoridad sobre cada objeto.
@@ -108,7 +121,7 @@ La presentación es local. El servidor mantiene la protección hasta 1.5 s, la c
 
 ## Movimiento y respuesta
 
-Simulation.motion reúne las velocidades del jugador (7, 16 y 19 studs/s al caminar, correr y volar). La gravedad de descenso es 36 studs/s² hasta 25 studs/s. La picada elimina la subida y converge a 46 studs/s. La mira estima la llegada con la misma curva. Las pulsaciones permiten un aleteo cada 160 ms, mantener usa 300 ms y se guarda una solicitud de aleteo hasta 240 ms. La zona muerta de palanca es 13 %. El rebote conserva la dirección tangencial y reduce el frenado inicial. Cámara, polvo y vibración en mandos compatibles solo se aplican en el cliente.
+Simulation.motion reúne las velocidades del jugador (7, 16 y 19 studs/s al caminar, correr y volar). La gravedad de descenso es 36 studs/s² hasta 25 studs/s. La picada arranca con impulso y converge a 54 studs/s. El seguimiento actualiza la posición del mismo rival durante el descenso. La mira estima la llegada con la misma curva. Las pulsaciones permiten un aleteo cada 160 ms, mantener usa 300 ms y se guarda una solicitud de aleteo hasta 240 ms. La zona muerta de palanca es 13 %. El rebote conserva la dirección tangencial y reduce el frenado inicial. Cámara, polvo y vibración en mandos compatibles solo se aplican en el cliente.
 
 Guía de aprendizaje por sesión. El jardín indica el progreso acumulado del nido y el puesto se calcula con los puntos de esta sesión. La pista del huevo pasa de seguimiento a captura al terminar la protección. Tras el robo, el icono viaja al HUD y el anuncio del nido espera. La guía deja de proponer poderes ya usados.
 
@@ -180,7 +193,7 @@ La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 c
 
 ## Isla principal · RBX-317 a 322
 
-El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 34). Desde la fase D se puede salir de la costa en vuelo. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
+El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 56). Desde la fase D se puede salir de la costa en vuelo. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
 
 El servidor elige una de 64 distribuciones antes de crear los jinetes. El atributo Layout de Flight replica la selección al entrar. Hay cuatro caminos de nidos, uno por plaza humana, con dos ubicaciones posibles por camino. Las plazas rotan y los nidos quedan separados al menos 36 studs. El portal verde regresa al nido de la plaza. La posición dura una sesión y no cambia el perfil.
 
@@ -188,9 +201,9 @@ El servidor elige una de 64 distribuciones antes de crear los jinetes. El atribu
 
 - Al norte, cruza el velo de agua entre las cascadas. La gruta forma una L, con techo a 12 studs, dos pozas, cinco plataformas, luciérnagas, cristales, una cámara con diamante y una salida lateral al este. La cámara se acerca al entrar. La cascada y la lámina azul exterior siguen siendo decorativas.
 - Al oeste del bosque, la caldera en (−198, −48) tiene cinco escalas de lava. El diamante está en la orilla norte. Las flechas hacia abajo y el viento indican un gasto de 25 de energía por segundo en el aire, además del coste de vuelo. Descansar permite recargar. No hay controles nuevos.
-- Al este, rodea la poza junto a la arena y despega en (254, 0). Seis escalas ascienden hasta Isla Celeste. Su borde comienza a 136 studs de la costa. Se pueden saltar escalas con suficiente impulso. El diamante está en el centro y el portal verde en (427, −7), de 16 a 24 studs de altura. Vuelve al nido.
-- La cuadrícula de colisiones y las rutas se inicializan con Sim.configure antes de construir el mundo cliente o servidor. La superficie del mar queda 9.5 studs bajo el terreno. Hay margen para remontar. Al cruzar el radio de emergencia de 470, tocar el mar, caer en una poza azul de borde blanco o tocar lava, el servidor resuelve la derrota antes de cualquier captura.
-- El jinete o huevo desaparece durante una transición de 1.5 s y conserva los puntos. Regresa como jinete con Viento, energía completa y 2 s de protección. Se usa el último suelo firme guardado lejos del borde o el centro de una escala visitada. Los encuentros activos devuelven al jugador a su zona. Los bots evitan el peligro y vuelven a su arena. Una catarina en agua se retira 3 s sin premio. Un empujón de poder en los últimos 2 s da 3 puntos una sola vez si la misma identidad sigue en la plaza, sin transferir poderes.
+- Al este, rodea la poza junto a la arena y despega en (254, 0). Siete escalas llevan a Isla Perdida, con 250 studs de diámetro y playa a 141 studs de la costa. El portal verde en (427, −12) vuelve al nido. Entra en la gruta por (506, 43) y cruza los lagos hasta el cristal en (590, −18). La primera visita otorga 50 puntos, recarga y adorno del nido. El retorno lateral está al este.
+- La cuadrícula de colisiones y las rutas se inicializan con Sim.configure antes de construir el mundo cliente o servidor. La superficie del mar queda 9.5 studs bajo el terreno. Hay margen para remontar. Al tocar agua, pulsa aleteo o brinco en 1.5 s para salir. El primer contacto con lava produce un rebote. Otro en menos de 2 s causa derrota. El límite de emergencia es de 680 studs.
+- El jinete o huevo desaparece durante una transición de 1.5 s y conserva los puntos. Tras una caída ambiental regresa como jinete con su poder, energía de vuelo completa y 2 s de protección. Se usa el último suelo firme guardado lejos del borde o el centro de una escala visitada. Los encuentros activos devuelven al jugador a su zona. Los bots evitan el peligro y vuelven a su arena. Una catarina en agua se retira 3 s sin premio. Un empujón de poder en los últimos 2 s da 3 puntos una sola vez si la misma identidad sigue en la plaza, sin transferir poderes.
 
 ## Hogar y progreso
 

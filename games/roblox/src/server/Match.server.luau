@@ -56,13 +56,14 @@ end)
 for _,player in Players:GetPlayers() do enter(player) end
 
 -- Accept intentions only. Positions, hit results and rewards never come from a client.
-remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,build)
+remote.OnServerEvent:Connect(function(player,x,z,tap,hold,dive,run,use,seq,build,accept)
     local id=player.UserId
     local state=controls[id]
     if not state or budgets[id]<1 then return end
     budgets[id]-=1
     if type(x)~="number" or type(z)~="number" or not (x*x+z*z<=1.01) then return end
     if type(seq)~="number" or not (seq>=0 and seq<2^31 and seq%1==0) then return end
+    if type(accept)=="number" and accept~=0 and accept%1==0 then state.accept=accept end
     state.seq=seq
     state.x,state.z=x,z
     state.tap=state.tap or tap==true

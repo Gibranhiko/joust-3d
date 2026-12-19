@@ -1,6 +1,7 @@
 -- All geometry is local. Only the confirmed escape counter authorizes a hatch.
 local Shell={}
 local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
+local tints={Color3.fromHex('69EEDD'),Color3.fromHex('FF9469'),Color3.fromHex('FFE259')}
 local cream,gold=Color3.fromHex("FFF2CD"),Color3.fromHex("FFCE58")
 local eggMesh,dropMesh
 
@@ -120,7 +121,7 @@ function Shell.new(root,model,part,sim)
         body.Size=half*2
         body.CFrame=cf
         body.Transparency=if age<1.5 then .2+.16*math.sin(now*22) else 0
-        body.Color=cream:Lerp(gold,opening)
+        body.Color=(tints[a.power] or cream):Lerp(gold,opening)
         body.Material=if opening>.55 then Enum.Material.Neon else Enum.Material.SmoothPlastic
         local tremble=math.sin(now*(if danger then 31 else 7))*(if danger then .09 else .035)
         local scale=(if danger then 1.3 else 1)+tremble

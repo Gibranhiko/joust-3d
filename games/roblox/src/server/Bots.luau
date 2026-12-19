@@ -69,7 +69,7 @@ function Bots.new(sim)
         if sim.routes.risk(a.x+a.vx*.25,a.z+a.vz*.25,3)~="" or sim.routes.risk(a.x,a.z,4)~="" then
             s.mode,s.nextTick,s.target="return",tick+6,nil
             s.cmd=steer(home.x-a.x,home.z-a.z)
-            s.cmd.tap=if a.egg then a.ground and a.hop==0 else a.y<5 and a.vy<=0
+            s.cmd.tap=if a.wet>0 then a.wet<55 else (if a.egg then a.ground and a.hop==0 else a.y<5 and a.vy<=0)
             return s.cmd
         end
         local easy=home==sim.duel

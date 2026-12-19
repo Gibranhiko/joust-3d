@@ -156,6 +156,7 @@ return function(ui,player,mix,effects,clear)
         local toggle=k==key.Tab or k==key.ButtonY
         if Gui.MenuIsOpen or User:GetFocusedTextBox() or (not state.open and not toggle) then return Enum.ContextActionResult.Pass end
         if phase==Enum.UserInputState.Begin then
+            if k==key.ButtonY and not state.open and state.accept and state.accept() then return Enum.ContextActionResult.Sink end
             if toggle then state.settings()
             elseif k==key.ButtonB or k==key.Backspace then
                 if page~="home" then back() end

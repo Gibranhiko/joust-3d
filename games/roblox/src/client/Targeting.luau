@@ -101,6 +101,12 @@ function Target.new(ui,sim,bugs)
         if not aim.point then return move,diving end
         local p=aim.point
         local b=list[aim.slot]
+        if diving and b and b.id==aim.owner then
+            -- Track only the chosen rider. Never snap to a second target mid-dive.
+            local lead=math.clamp(deadline-now,0,.24)
+            p=V(b.x+b.vx*lead,b.y+sim.reach.height,b.z+b.vz*lead)
+            aim.point=p
+        end
         local offset=V(p.X-a.x,0,p.Z-a.z)
         if (aim.bug and not bugs[aim.bug]) or (aim.slot and (not b or b.egg or b.id~=aim.owner
             or a.safe>0 or a.grace>0 or b.safe>0 or b.grace>0 or not sim.opponents(a,b))) or a.y<p.Y

@@ -19,7 +19,7 @@ function Meadow.new(sim)
         [24]=true,[26]=true,[28]=true,[33]=true}
     for i,p in sim.pads do
         if p.route then
-            add(if p==sim.routes.sky then "gem" else "wing",p.x,p.y+1.3,p.z)
+            add(if p.y>=40 or p.y==22 then "gem" else "wing",p.x,p.y+1.3,p.z)
             continue
         end
         add("wing",p.x-3,p.y+1.3,p.z)
@@ -37,12 +37,19 @@ function Meadow.new(sim)
         add("wing",p[1],p[2],p[3])
     end
     add("wing",0,1.4,sim.fallsZ-8)
+    add("gem",451,1.1,2)
+    self.items[#self.items].sealed=true
     add("gem",62,1.4,-239)
+    add("gem",590,1.4,-18)
+    self.items[#self.items].treasure=true
+    for _,pos in {{412,0},{433,12},{449,24},{467,35},{485,49},{506,47},{505,32},{507,23},{503,-24},{505,-43},{525,-41},{568,-16},{598,-29}} do
+        add("wing",pos[1],1.3,pos[2])
+    end
     add("gem",-195,1.4,-89)
     for _,p in {{0,-226},{9,-226},{23,-229},{59,-226},{215,-15},{235,-7},{253,0}} do
         add("wing",p[1],1.3,p[2])
     end
-    for _,home in {{0,174},{-46,176},{47,176},{7,7},{-60,16},{108,13},{-11,-54},{21,67},{-140,-30}} do
+    for _,home in {{0,174},{1,165},{-1,156},{-46,176},{47,176},{7,7},{-60,16},{108,13},{-11,-54},{21,67},{-140,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
     end
     self.current,self.active={},{}
@@ -81,11 +88,11 @@ function Meadow:target(a,tick)
     return nil
 end
 
-local function grant(a,gem,cost)
+local function grant(a,gem,cost,bug)
     a.loot+=1
     a.prize=if gem then 2 else 1
     if gem then a.mana,a.energy,a.primed=100,100,true else a.mana=math.min(100,a.mana+cost) end
-    a.points+=if gem then 5 else 1
+    if not bug then a.points+=if gem then 5 else 1 end
 end
 
 local function affects(sim,a,dx,dz)
@@ -142,7 +149,7 @@ function Meadow:step(list,tick)
             continue
         end
         for _,a in list do
-            if a.defeat>0 then continue end
+            if a.defeat>0 or a.wet>0 then continue end
             local dx,dz=a.x-x,a.z-z
             if bug and not stop and (a.pulse or a.boost>0) and affects(self.sim,a,dx,dz) then
                 stop=tick+Meadow.freeze
@@ -174,11 +181,19 @@ function Meadow:step(list,tick)
                 a.vy,a.y,a.ground,a.dive,a.meteor=16,p.y,false,false,false
                 self.stops[key]=nil
                 a.bugs+=1
-                a.points+=2
-                grant(a,a.bugs%6==0,self.sim.cost)
+                local gem=a.bugs%6==0
+                grant(a,gem,self.sim.cost,true)
+                self.sim.chain(a,true)
             else
-                if a.egg or dx*dx+dz*dz+(a.y+1.2-p.y)^2>2.25^2 then continue end
+                if p.sealed then
+                    if a.egg or a.power~=2 or not a.pulse or not a.ground or dx*dx+dz*dz>25 then continue end
+                elseif a.egg or dx*dx+dz*dz+(a.y+1.2-p.y)^2>2.25^2 then continue end
                 grant(a,p.kind=="gem",self.sim.cost)
+                if p.treasure and bit32.band(a.discovered,8)==0 and not a.savePending then
+                    a.points+=45
+                    a.discovered=bit32.bor(a.discovered,8)
+                    a.prize=3
+                end
             end
             self.untilTick[i]=tick+60*(if bug then 16 elseif p.kind=="gem" then 32 else 12)
             dirty=true

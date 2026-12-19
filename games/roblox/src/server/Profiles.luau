@@ -1,6 +1,6 @@
 -- The profile is monotone. A retry after a lost response must never count a session twice.
 local Profiles={}
-function Profiles.merge(old,session,points,level)
+function Profiles.merge(old,session,points,level,discovered)
     old=old or {version=1,total=0,level=1,receipts={}}
     assert(old.version==1 and old.total>=0 and old.total%1==0
         and old.level>=1 and old.level<=3 and old.level%1==0 and type(old.receipts)=="table")
@@ -12,7 +12,7 @@ function Profiles.merge(old,session,points,level)
     end
     table.insert(receipts,1,{key=session,value=math.max(previous,points)})
     local total=old.total+math.max(0,points-previous)
-    return {version=1,total=total,level=math.max(old.level,level),receipts=receipts}
+    return {version=1,discovered=bit32.bor(old.discovered or 0,discovered or 0),total=total,level=math.max(old.level,level),receipts=receipts}
 end
 
 function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any)
@@ -23,10 +23,10 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
         p.busy=true
         local a=p.actor
         repeat
-            local points,level=a.points,a.nest
-            if p.loaded and p.saved==points and p.level==level then break end
+            local points,level,known=a.points,a.nest,a.discovered or 0
+            if p.loaded and p.saved==points and p.level==level and p.known==known then break end
             local function update(old)
-                return Profiles.merge(old,p.token,points,level)
+                return Profiles.merge(old,p.token,points,level,known)
             end
             local ok,result=pcall(function()
                 if store then return store:UpdateAsync(p.key,update) end
@@ -43,6 +43,8 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
                 p.failures=0
                 a.savePending=false
                 a.history=result.total-points
+                a.discovered=bit32.bor(a.discovered or 0,result.discovered)
+                p.known=known
                 a.nest=math.max(a.nest,result.level)
                 p.saved,p.level,p.loaded=points,result.level,true
             end

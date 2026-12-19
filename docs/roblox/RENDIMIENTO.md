@@ -298,3 +298,17 @@ Los 36 roces restantes permiten un segundo intento. Es una comparación geométr
 Con servidor y cuatro clientes de Studio en una PC, movimiento y ataques programados en la arena, dos ventanas activas en turnos distintos dieron 60.04 y 60.01 FPS (p95 de 19.09 y 18.76 ms). Al perder foco bajaron a unos 15 FPS. Se recibieron unas 120 actualizaciones por cliente cada 6 s. Muestra simultánea tras el arranque de 1230, 1347, 1151 y 1471 MB según Stats, incluyendo el motor de cada cliente. Hubo pausas de segundos al abrir los cuatro procesos. Esta prueba corta no descarta fugas a largo plazo.
 
 **RBX-337.** El cliente monta sectores cercanos y reutiliza cada visual tras su primera visita. Revisados los perfiles de iPad Pro y Galaxy S22 Ultra en Studio, incluido giro y aleteo táctil en teléfono. Verificar en hardware real el inicio, el primer cruce a la gruta y la arena con cuatro jugadores. Comparar FPS, p95 y memoria tras varias vueltas. Las sondas temporales quedaron fuera de la compilación.
+
+## Combate, elección y travesía · F a K
+
+Copia local instrumentada, ventanas de 6 s con entradas y desplazamientos programados. La primera captura simulada equipó Dash directamente. R seleccionó Dash en la primera pareja. Q equipó Tornado en la segunda y un clic volvió a Dash. El servidor recibió el número de captura que correspondía a cada selección. Luau cubre el vencimiento eliminado, pulsaciones antiguas, recarga, salida del huevo, peligros, retorno, secreto de Meteorito y recompensa única. Los scripts temporales no forman parte del lugar.
+
+| Vista de Studio | FPS | p95 | Máximo | MB de Studio |
+|---|---:|---:|---:|---:|
+| Nido tras arranque | 59.99 | 18.20 ms | 20 ms | 2698 |
+| Playa de Isla Perdida | 60.00 | 18.54 ms | 21 ms | 2706 |
+| Gruta del lago | 60.00 | 18.26 ms | 19 ms | 2709 |
+| Cristal ancestral | 60.00 | 18.36 ms | 22 ms | 2712 |
+| Arena, activo entre cuatro clientes | 59.99 | 18.93 ms | 23 ms | 1431 |
+
+El inicio de un cliente dio 57.48 FPS y otro intervalo tuvo un cuadro de 95 ms. Con cuatro clientes, el activo pasó por 39.41 y 58.33 FPS antes de estabilizarse. Los de fondo rondaron 15 FPS. Medición anterior al último detalle de basalto y roca rompible. Queda probar la ruta completa sin teletransportes, sesiones largas, mando y dispositivos físicos. No inferir estabilidad térmica ni ausencia de fugas de estas muestras.

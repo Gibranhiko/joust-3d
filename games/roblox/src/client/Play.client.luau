@@ -87,6 +87,7 @@ local function sound(file,speed,volume)
     voice.Parent=ui
     return voice
 end
+local splash=sound("action_swim.mp3",1.05,.52)
 local chime=sound("volume_slider.ogg",1.55,.32)
 local warpTone=sound("volume_slider.ogg",1.18,.27)
 local bumpTone=sound("action_jump.mp3",.72,.18)
@@ -161,12 +162,25 @@ for id,rows in shapes do
         end
     end
 end
+local choice=require(script.Parent.PowerChoice)(ui,icons,names,tones,actions)
+local chain=panel(ui,0,0,178,29,"",14)
+chain.AnchorPoint=Vector2.new(.5,.5)
+chain.TextColor3=gold
+chain.Visible=false
+local chainAt=-10
+local streaks={"¡Buen golpe!","¡Doble!","¡Triple!","¡Imparable!","¡Legendario!"}
 local rewardIcon,wonAt
 local eggTip=panel(ui,0,0,134,24,"",13)
 eggTip.AnchorPoint=Vector2.new(.5,1)
 eggTip.Visible=false
 local function rewardFrame(now)
     if not rewardIcon then return end
+    if rewardIcon.preview then
+        rewardIcon.view.Position=UDim2.fromScale(.5,.38)
+        rewardIcon.scale.Scale=2.7
+        if now-wonAt>=.12 then rewardIcon.view:Destroy();rewardIcon=nil end
+        return
+    end
     local t=math.clamp((now-wonAt-.2)/.55,0,1)
     local u=t*t*(3-2*t)
     local target=icons[rewardIcon.id]
@@ -178,14 +192,15 @@ local function rewardFrame(now)
     rewardIcon.view.Rotation=20*math.sin(t*math.pi)
     if t>=1 then rewardIcon.view:Destroy();rewardIcon=nil end
 end
-local function transfer(id,now)
+local function transfer(id,now,preview)
     if rewardIcon then rewardIcon.view:Destroy() end
     local view=icons[id]:Clone()
     view.AnchorPoint=Vector2.new(.5,.5)
     view.Visible=true
     view.ZIndex=6
+    for _,pixel in view:GetChildren() do if pixel:IsA('GuiObject') then pixel.ZIndex=7 end end
     view.Parent=ui
-    rewardIcon={view=view,id=id,scale=Instance.new("UIScale",view)}
+    rewardIcon={view=view,id=id,preview=preview,scale=Instance.new("UIScale",view)}
     wonAt=now
 end
 local function trackEgg(a,list,camera)
@@ -204,7 +219,8 @@ local function trackEgg(a,list,camera)
     eggTip.Position=UDim2.fromOffset(p.X,p.Y-18)
     local ready=closest.age>=1.5
     eggTip.TextColor3=if ready then gold else blue
-    eggTip.Text=if ready then string.format("¡Atrápalo!  %.1f",5-closest.age) else "Síguelo…"
+    eggTip.Text=names[closest.power]..(if ready then string.format("  ·  %.1f",5-closest.age) else "  ·  Síguelo")
+    eggTip.TextColor3=tones[closest.power]
 end
 local priority,homePending=0,false
 local msg,untilTime="",0
@@ -261,7 +277,12 @@ local function hud(a,list)
             tip="Guardado pendiente"
         end
     end
-    if a.stun>0 then
+    if a.wet>0 or a.heat>0 or a.gateTime>0 then
+        local jump=if touch then (if a.egg then "Brincar" else "Aletear") elseif pad then "A" else "Espacio"
+        hint.Text=if a.wet>0 then "¡Sal del agua!  ·  "..jump elseif a.heat>0 then "¡Lava!  ·  Busca tierra firme" else "Portal  ·  "..math.floor(a.gateTime*100/36).."%"
+        hint.TextColor3=gold
+        hint.Visible=true
+    elseif a.stun>0 then
         hint.Text=if Sim.canShake(a) then "¡Reacciona!  ·  Pulsa "..(if touch then "Aletear" elseif pad then "A" else "Espacio").." varias veces" else "¡Mareo!"
         hint.TextColor3=gold
         hint.Visible=true
@@ -356,6 +377,8 @@ local function rotate(dx,dy)
     manual=os.clock()+1.5
 end
 local function clear()
+    choice.clear()
+    chain.Visible=false
     if resetTouch then resetTouch() end
     aim.clear()
     buildKey=nil
@@ -382,6 +405,8 @@ local function press(k)
     if k==key.Tab then menu.settings();return end
     if own and own.defeat>0 then return end
     if down[k] then return end
+    if k==key.Q and choice.accept() then return end
+    if (k==key.R or k==key.ButtonL1) and choice.keep() then return end
     down[k]=true
     if k==key.Space or k==key.ButtonA or k==key.ButtonR2 then tap=true end
     local a=shown or own
@@ -436,7 +461,7 @@ local function gamepad(_,state,input)
 end
 game:GetService("ContextActionService"):BindActionAtPriority("EggboundControls",gamepad,false,
     Enum.ContextActionPriority.High.Value,key.ButtonA,key.ButtonX,key.ButtonB,key.ButtonR1,
-    key.ButtonR2,key.ButtonL2,key.ButtonR3,key.Thumbstick1,key.Thumbstick2)
+    key.ButtonR2,key.ButtonL2,key.ButtonL1,key.ButtonR3,key.Thumbstick1,key.Thumbstick2)
 
 
 User.InputBegan:Connect(function(input,processed)
@@ -466,6 +491,7 @@ resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,sco
     function(v) stick=v end,rotate,
     function() return menu and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
 menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear)
+menu.accept=choice.accept
 User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
     clear()
     pad=User.PreferredInput==Enum.PreferredInput.Gamepad
@@ -483,6 +509,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
             diveTap=false
         end
         synced=os.clock()
+        choice.change(a,own,synced)
         if a.defeat>0 and (not own or own.defeat==0) then
             clear()
             eggTip.Visible=false
@@ -508,6 +535,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
         local gate=Sim.gate(a.z,a.x)
         local close=a.defeat==0 and not a.egg and a.y>=(gate.y or 0)-1 and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
         if close and not nearGate and a.lockout==0 then
+            notice("Quédate en el portal para viajar",1.6)
             warpTone.PlaybackSpeed=.94
             warpTone:Play()
         end
@@ -526,26 +554,44 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
             bumpTone:Play()
             if not a.egg and not Sim.garden(a.x,a.z) then notice("−10 de vuelo",.7) end
         end
-        if own and not menu.title then mix.events(a,own) end
+        if own and not menu.title then
+            mix.events(a,own)
+            if a.wet>0 and own.wet==0 then splash:Play() end
+            if a.heat>0 and own.heat==0 then stomp:Play() end
+        end
         if own and a.loot~=own.loot then
             chime.PlaybackSpeed=if a.prize==2 then 2.35 elseif a.bugs~=own.bugs then 1.14 else 1.55
             chime.TimePosition=0;chime:Play()
             local gained=a.mana>own.mana
-            if a.prize==2 then notice("¡Poder dorado!   Todo al máximo",1.3)
-            elseif a.bugs~=own.bugs then notice(if gained then "+3 pts   ·   +1 uso" else "+3 pts",.95)
+            if a.prize==3 then notice("Cristal ancestral  ·  +50 pts y adorno de nido",2,3)
+            elseif a.prize==2 then notice("¡Poder dorado!   Todo al máximo",1.3)
+            elseif a.bugs~=own.bugs and a.combo<2 then notice(if gained then "+3 pts   ·   +1 uso" else "+3 pts",.95)
             elseif gained then notice("Alas azules   ·   +1 uso",.7) end
         end
-        if own and (a.hit>own.hit or a.kills>own.kills or a.reward>own.reward) then
+        if own and (a.hit>own.hit or a.kills>own.kills or (a.reward>own.reward and a.offer>0)) then
             buzz(if a.reward>own.reward then .85 else .55)
             impact=synced
             impactScale=if a.hit>own.hit then 5 elseif a.kills>own.kills then 3.4 else 5.5
             if a.reward==own.reward then stomp:Play() end
         end
         if own and a.reward>own.reward then
-            transfer(a.power,synced)
-            notice("¡"..names[a.power].." robado!   +5 pts"..(if a.mana>own.mana then "   +1 uso" else ""),1.65,3)
+            if a.offer>0 then transfer(a.offer,synced,true)
+            elseif own.power==a.power then notice("¡Recarga completa!   +5 pts",1.4,3)
+            end
         elseif own and a.kills>own.kills then notice("¡Derribo!  Persigue el huevo",1.4,2)
         elseif own and a.escaped>own.escaped then notice("¡Escapaste!   +5",1.3) end
+        if own and own.offer>0 and a.power==own.offer and not a.egg and a.power~=own.power then
+            transfer(a.power,synced)
+            chime.PlaybackSpeed=1.35
+            chime:Play()
+            task.delay(.12,function() chime.PlaybackSpeed=2;chime:Play() end)
+        end
+        if own and a.combo>1 and (a.kills>own.kills or a.bugs>own.bugs) then
+            chainAt=synced
+            chain.Text=streaks[math.min(a.combo,5)].." ×"..a.combo.."   +"..a.bonus
+            chime.PlaybackSpeed=math.min(2.8,1.5+a.combo*.23)
+            chime:Play()
+        end
         if own and a.nest>own.nest and own.building>0 then
             notice(if a.nest==3 then "¡Tu casita está lista!" else "¡Nido mejorado!",1.8)
             for i=1,3 do
@@ -601,8 +647,11 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local audible=focused and not gui.MenuIsOpen
     mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
     shown=view
+    choice.draw(own,now,touch,pad,menu.open)
+    chain.Visible=not menu.open and not out and not own.egg and now-chainAt<.8
+    if chain.Visible then chain.Position=UDim2.new(.5,0,.4,-22*(now-chainAt)) end
     if stepped and (now-lastSend>=1/30 or tap or use or sentDive~=diving or sentBuild~=building) then
-        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building)
+        remote:FireServer(input.x,input.z,tap,input.hold,input.dive,input.run,use,seq,building,choice.take())
         sentBuild=building
         sentDive=diving
         lastSend=now
@@ -651,11 +700,11 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     local camera=workspace.CurrentCamera
     camera.CameraType=Enum.CameraType.Scriptable
     local warp=math.max(0,1-(now-arrived)/.35)
-    local elapsed=now-impact
+    local elapsed=if choice.paused(now) then .045 else now-impact
     -- Hold just the camera accent, never the simulation or the controls.
     local kick=impactScale*math.sin(math.pi*.5*math.clamp(math.min(elapsed/.045,(.22-elapsed)/.135),0,1))
     local speed=math.sqrt(view.vx^2+view.vz^2+math.min(0,view.vy)^2)
-    speedZoom+=((if own.egg then 0 else math.clamp((speed-13)*.16,0,5))-speedZoom)*(1-math.exp(-dt*9))
+    speedZoom+=((if own.egg then 0 elseif view.dive then 6 else math.clamp((speed-13)*.16,0,5))-speedZoom)*(1-math.exp(-dt*9))
     camera.FieldOfView=64+speedZoom+warp*9-kick
     flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
@@ -670,7 +719,10 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         eye=eye:Lerp(pos+V(drift,5.7+.4*math.sin(now*.36),10.8),intro)
         if intro==0 then menu.launch=nil end
     end
-    if inside then eye=V(eye.X,math.clamp(eye.Y,1,11.4),eye.Z) end
+    if inside then eye=V(eye.X,math.clamp(eye.Y,1,if pos.X>400 then 15.4 else 11.4),eye.Z) end
+    if view.wet>0 then eye=V(eye.X,math.max(eye.Y,if Sim.routes.land(pos.X,pos.Z,0) then 2 else Sim.routes.sea+2),eye.Z) end
+    local terrain=Sim.routes.height(eye.X,eye.Z)
+    if terrain>0 and eye.Y<terrain+1 then eye=V(eye.X,terrain+1,eye.Z) end
     Scene.sight(eye,pos,own.egg,dt)
     local subject=if intro>0 then focus:Lerp(pos+V(-3.75,2.4,0),intro) else focus
     camera.CFrame=CF(eye,subject)
