@@ -29,6 +29,9 @@ for i=1,4 do actors[i] = Sim.new(i,0) end
 local function neutral()
     return {x=0,z=0}
 end
+local function restoreHome(a)
+    Sim.assignHome(actors,a,true)
+end
 local function enter(player)
     local id=player.UserId
     if controls[id] then return end
@@ -36,7 +39,8 @@ local function enter(player)
         if a.id==0 then
             actors[i]=Sim.new(i,id)
             clients[id]={player=player,actor=actors[i],cache={},lastEdit=0}
-            loadProfile(actors[i])
+            Sim.assignHome(actors,actors[i],false)
+            loadProfile(actors[i],restoreHome)
             controls[id]=neutral()
             last[id]=os.clock()
             budgets[id]=6
@@ -61,12 +65,19 @@ for _,player in Players:GetPlayers() do enter(player) end
 
 local profile=Instance.new("RemoteEvent")
 profile.Name="Profile"
-profile.OnServerEvent:Connect(function(player,prefs,learned)
+profile.OnServerEvent:Connect(function(player,prefs,value,decor)
     local client=clients[player.UserId]
     if not client or client.player~=player then return end
     if prefs==nil then client.listening=true;return end
     local a=client.actor
+    if prefs=="nest" then
+        if os.clock()-(client.lastHome or -1)<.25 then return end
+        client.lastHome=os.clock()
+        profile:FireClient(player,Sim.chooseHome(actors,a,value,decor))
+        return
+    end
     if a.profileState~="ready" or os.clock()-client.lastEdit<.1 then return end
+    local learned=value
     if type(prefs)~="number" or prefs%1~=0 or prefs<0 or prefs>35 then return end
     if type(learned)~="number" or learned%1~=0 or learned<0 or learned>255 then return end
     client.lastEdit=os.clock()

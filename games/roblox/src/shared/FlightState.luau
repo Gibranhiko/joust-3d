@@ -1,7 +1,7 @@
 -- Each packet stands alone, even after joining mid-match or replacing a bot.
 -- Only omit scalar values equal to the shared initial state, never the last packet.
 local FlightState={}
-local private={history=true,discovered=true,profileState=true,savePending=true,
+local private={history=true,discovered=true,profileState=true,savePending=true,favorite=true,
     prefs=true,learned=true,best=true,returning=true,started=true}
 
 -- Reliable Flight events carry a private snapshot on the first packet and on changes.

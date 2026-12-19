@@ -471,4 +471,14 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - DONE RBX-405 · Mostrar puntos históricos, mejor combo y descubrimientos.
 - DONE RBX-406 · Permitir que cada amiga recoja sus propios tesoros de exploración.
 
-RBX-396 a 406 implementados y comprobados en local. [Contrato y límites](roblox/MVP.md#contrato-de-guardado-local-y-publicado). El terreno elegible y los adornos adicionales quedan para la fase C. RBX-195, 294 y 295 requieren un piloto autorizado.
+RBX-396 a 406 implementados y comprobados en local. [Contrato y límites](roblox/MVP.md#contrato-de-guardado-local-y-publicado).
+
+## C · Mi nido
+
+- DONE RBX-407 · Elegir entre ocho terrenos del jardín desde el menú inicial. Mostrar una vista previa y validar disponibilidad en servidor.
+- DONE RBX-408 · Recuperar el terreno favorito. Si está ocupado, asignar uno temporal sin sobrescribir la preferencia ni desplazar a otra persona.
+- DONE RBX-409 · Previsualizar y equipar un adorno por nido con desbloqueos por progreso existente.
+
+## D · Piloto privado de guardado y nidos
+
+Requiere autorización. Se reutilizan RBX-195 (persistencia entre servidores), RBX-294 (acceso privado) y RBX-295 (partidas con amigas en dispositivos reales). Probar dos favoritas iguales y el regreso cuando se libere el terreno. Este bloque termina en D. Las fases de combate y movimiento pertenecen a otro incremento.

@@ -5,7 +5,7 @@ local Identity=require(script.Parent.Identity)
 return function(root,sim,model,part,disc)
     local slots={}
     local function create(a)
-        local n=sim.nests[a.i]
+        local n=sim.sites[a.site]
         local home=model(root,"Nido "..a.i)
         local color=Identity.colors[a.i]
         local function box(parent,x,y,z,w,h,d,tint,angle,roll)
@@ -90,9 +90,42 @@ return function(root,sim,model,part,disc)
             end
             return layer
         end
-        return {id=a.id,home=home,level=1,add=add,tag=label,glow=glow}
+        local ornament
+        local function decorate(id)
+            if ornament then ornament:Destroy();ornament=nil end
+            if id==0 then return end
+            ornament=model(home,"Adorno")
+            local x,z=-2.25,1.85
+            box(ornament,x,1.05,z,.13,1.95,.13,if id==1 then "429457" else "884831")
+            if id==1 then
+                for j=1,8 do
+                    local t=j*math.pi/4
+                    oval(ornament,x+.47*math.cos(t),2.15+.47*math.sin(t),z,.56,.56,.21,"FFCF35")
+                end
+                oval(ornament,x,2.15,z+.13,.69,.69,.27,"954126")
+                oval(ornament,x+.3,1.22,z,.72,.28,.35,"6EC748")
+            elseif id==2 then
+                box(ornament,x,2.21,z,.85,1.08,.85,"FFAB45").Material=Enum.Material.Neon
+                for side=-1,1,2 do
+                    box(ornament,x,2.21+side*.59,z,1.09,.16,1.09,"B33243")
+                    box(ornament,x+side*.42,2.21,z+.42,.09,1.12,.09,"852942")
+                end
+                oval(ornament,x,2.96,z,.31,.31,.31,"FFE183")
+            elseif id==3 then
+                for j=1,5 do
+                    local t=j*math.pi*.4
+                    box(ornament,x+.34*math.sin(t),2.32+.34*math.cos(t),z,.48,.48,.27,"72EFFF",0,.785-t).Material=Enum.Material.Neon
+                end
+                oval(ornament,x,2.32,z+.18,.56,.56,.3,"FFF4C9")
+            end
+        end
+        local function relocate(site)
+            home:PivotTo(home:GetPivot()+V(site.x-n.x,0,site.z-n.z))
+            n=site
+        end
+        return {id=a.id,home=home,level=1,add=add,tag=label,glow=glow,site=a.site,relocate=relocate,decorate=decorate}
     end
-    return function(list,viewer,title)
+    return function(list,viewer,title,preview)
         local now=os.clock()
         for i,a in list do
             local s=slots[i]
@@ -103,8 +136,12 @@ return function(root,sim,model,part,disc)
             if a.id==0 then continue end
             local first=not s
             if not s then s=create(a); slots[i]=s end
-            local n=sim.nests[i]
-            local close=(viewer.x-n.x)^2+(viewer.z-n.z)^2<85^2
+            local choice=if a==viewer and preview then preview else a
+            local n=sim.sites[choice.site]
+            if s.site~=choice.site then s.relocate(n);s.site=choice.site end
+            if s.decor~=choice.decor then s.decorate(choice.decor);s.decor=choice.decor end
+            local from=preview and sim.sites[preview.site] or viewer
+            local close=(from.x-n.x)^2+(from.z-n.z)^2<85^2
             if close~=s.close then
                 s.home.Parent=if close then root else nil
                 s.close=close
@@ -126,7 +163,11 @@ return function(root,sim,model,part,disc)
                 s.tag.Visible=true
             end
             if not s.crystal and bit32.band(a.discovered,8)~=0 then
-                s.crystal=part(s.home,"Block",V(.85,.85,.85),C(n.x+2.7,1.6,n.z)*R(.615,0,.785),"FFCB46",Enum.Material.Neon)
+                local base=C(n.x+2.85,0,n.z+1.45)
+                disc(s.home,n.x+2.85,.42,n.z+1.45,.48,.72,"9D5933")
+                disc(s.home,n.x+2.85,.81,n.z+1.45,.55,.12,"FFE299")
+                s.crystal=part(s.home,"Block",V(.63,.63,.63),base*C(0,1.4,0)*R(.615,0,.785),"FFB522")
+                part(s.home,"Block",V(.16,.16,.05),base*C(-.08,1.53,.39)*R(0,0,.785),"FFF5CE",Enum.Material.Neon)
             end
             s.tag.Parent.Enabled=not title
             s.glow.Enabled=not title and close and viewer==a and sim.unlocked(a)

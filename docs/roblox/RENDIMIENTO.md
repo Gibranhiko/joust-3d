@@ -331,3 +331,9 @@ Studio local en primer plano, un jugador y bots. Ventanas de 6 s de juego con tr
 | Nuevo con reintentos, versión final | 60 s | 59.98 | 19.65 ms | 32 ms |
 
 El primer recorrido precede a los ajustes de activación por primer movimiento y pausa durante pérdida de reserva. En el segundo se provocaron cuatro fallos de carga antes de jugar y un fallo de guardado en la gruta. Se observó la recuperación en el menú y la transición de guardado pendiente a confirmado. Sin errores de script en la repetición final. El recorrido no mide latencia de DataStore, varios clientes simultáneos ni rendimiento móvil.
+
+## Terrenos y adornos · RBX-407 a 409
+
+Studio local, un cliente en primer plano, ventanas de 6 s y traslados programados. Con la estrella equipada, 10 ventanas dieron 59.98 FPS de media, peor p95 de 19.81 ms y máximo de 32 ms. En una segunda corrida con un terreno ocupado por una plaza simulada y un farol, las primeras cinco ventanas dieron 60.01 FPS, peor p95 de 19.19 ms y máximo de 33 ms. Mediciones anteriores al retoque del pedestal del cristal. El selector mueve el modelo ya construido y reemplaza solo el adorno. No se midió en dispositivos físicos ni con dos clientes reales.
+
+Se probaron vista previa, cancelación, confirmación, conservación de favorito al cambiar solo el adorno y retorno por portal al sitio temporal. Luau cubre además la reconexión en otra plaza, el desbloqueo y los conflictos en 64 distribuciones con cuatro perfiles. Queda comprobar persistencia entre servidores en RBX-195.

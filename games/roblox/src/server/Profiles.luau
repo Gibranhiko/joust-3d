@@ -33,6 +33,7 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
             local final=p.leaving
             local points,level,known=a.points,a.nest,a.discovered
             local prefs,learned,best,played=a.prefs,a.learned,a.best,a.started
+            local favorite,decor=a.favorite,a.decor
             local denied=false
             local function update(old)
                 denied=false
@@ -49,6 +50,7 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
                 local row=Profiles.merge(old,p.token,points,level,known)
                 if p.loaded then
                     row.prefs=prefs
+                    row.favorite,row.decor=favorite,decor
                     row.learned=bit32.bor(row.learned or 0,learned)
                     row.best=math.max(row.best or 0,best)
                     row.played=row.played or played or false
@@ -90,12 +92,15 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
                     a.prefs=result.prefs or 35
                     a.learned=result.learned or 0
                     a.best=result.best or 0
+                    a.favorite,a.decor=result.favorite or 0,result.decor or 0
                     a.returning=result.played==true or result.total>0 or result.level>1 or result.discovered>0
                 end
                 p.failures,p.retry=0,nil
                 a.history=result.total-points
                 a.discovered=bit32.bor(a.discovered,result.discovered)
                 a.nest=math.max(a.nest,result.level)
+                p.favorite,p.decor=result.favorite or 0,result.decor or 0
+                if not p.loaded and not p.leaving and p.onLoad then p.onLoad(a) end
                 p.saved,p.level,p.known=points,result.level,result.discovered
                 p.prefs,p.learned,p.best=prefs or a.prefs,learned or a.learned,best or a.best
                 p.played=played
@@ -109,8 +114,8 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
         p.busy=false
         if p.done then active[a]=nil end
     end
-    local function join(a)
-        local p={actor=a,key="user_"..a.id,token=makeToken(),failures=0}
+    local function join(a,onLoad)
+        local p={actor=a,key="user_"..a.id,token=makeToken(),failures=0,onLoad=onLoad}
         a.profileState="loading"
         active[a]=p
         scheduler.spawn(flush,p)
@@ -132,6 +137,7 @@ function Profiles.start(store:any,makeToken:()->string,scheduler:any,onError:any
                 local due=p.retry and t>=p.retry
                 if not p.retry and p.loaded then
                     local dirty=a.points~=p.saved or a.nest~=p.level or a.discovered~=p.known
+                        or a.favorite~=p.favorite or a.decor~=p.decor
                         or a.prefs~=p.prefs or a.learned~=p.learned or a.best~=p.best or a.started~=p.played
                     due=t>=p.renew or (dirty and (t>=p.nextSave or a.nest>p.level
                         or bit32.band(a.discovered,8)~=bit32.band(p.known,8)))

@@ -195,7 +195,7 @@ La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 c
 
 El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 56). Desde la fase D se puede salir de la costa en vuelo. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
 
-El servidor elige una de 64 distribuciones antes de crear los jinetes. El atributo Layout de Flight replica la selección al entrar. Hay cuatro caminos de nidos, uno por plaza humana, con dos ubicaciones posibles por camino. Las plazas rotan y los nidos quedan separados al menos 36 studs. El portal verde regresa al nido de la plaza. La posición dura una sesión y no cambia el perfil.
+El servidor parte de una de 64 distribuciones. Cada uno de los cuatro caminos dispone de un terreno de jardín y otro de costa. La separación mínima al elegir libremente es de 30 studs. El portal verde vuelve al terreno asignado en la sesión.
 
 ## Exploración y caídas · RBX-323 a 332 y 338 a 341
 
@@ -210,6 +210,14 @@ El servidor elige una de 64 distribuciones antes de crear los jinetes. El atribu
 
 ## Hogar y progreso
 
+### Mi nido · RBX-407 a 409
+
+Antes de jugar, abre Mi nido para recorrer los terrenos libres y probar un adorno. Aplicar confirma ambos cambios. Volver descarta la vista previa. La construcción sigue usando un botón en casa. Se limita la mudanza al inicio para evitar teletransportes durante las partidas.
+
+El servidor conserva el favorito por cuenta. Si alguien ya vive ahí, se usa otro terreno esa partida. Cambiar solo la decoración conserva el favorito. Elegir otro lugar libre lo reemplaza. Si dos personas confirman el mismo lugar, la primera conserva el terreno y la segunda puede volver a elegir. Los bots no reservan terreno.
+
+Sin adorno, girasol desde el inicio, farol al construir el nivel 2 y estrella al encontrar el cristal ancestral. Son opciones visuales sin coste ni ventajas. El cristal de la expedición sigue siendo un trofeo independiente.
+
 Cada plaza humana dispone de un nido en el jardín. El jugador comienza ahí y vuelve con el portal verde. Una captura conserva la reaparición dentro de la zona de combate. Al descansar en su propio nido, el jinete se sienta y recupera el vuelo y los cinco usos. Descansar nunca otorga el multiplicador de diamante.
 
 | Nivel | Puntos históricos requeridos | Apariencia |
@@ -218,7 +226,7 @@ Cada plaza humana dispone de un nido en el jardín. El jugador comienza ahí y v
 | 2 | 100 | Flores y cojín |
 | 3 | 500 | Casita con bandera |
 
-Al alcanzar el umbral se ilumina el nido. En casa, con la mejora disponible, mantener X o F durante un segundo construye un nivel. Soltar o salir cancela el avance. Cada mejora requiere otra pulsación. Se conservan todos los puntos. La clasificación usa únicamente lo ganado en la sesión. Sin plumas coleccionables, inventario ni menú.
+Al alcanzar el umbral se ilumina el nido. En casa, con la mejora disponible, mantener X, F o el botón táctil Nido durante un segundo construye un nivel. Soltar o salir cancela el avance. Cada mejora requiere otra pulsación. Se conservan todos los puntos. La clasificación usa únicamente lo ganado en la sesión.
 
 El letrero local muestra el progreso hacia la siguiente mejora. Los visitantes ven el nombre de su dueño. El color se asigna por plaza. El nido es decorativo y permite despegar en cualquier nivel. Se oculta a más de 85 studs. El servidor verifica propiedad, radio de 2.35 studs, contacto con el suelo y velocidad horizontal de hasta un stud por segundo. Tras 45 pasos quieto se llenan ambas barras. Se transmite la intención de mantener el botón con Flight y se cancela ante pérdida de foco o entrada obsoleta. El servidor valida 60 pasos de construcción.
 
@@ -226,7 +234,9 @@ El letrero local muestra el progreso hacia la siguiente mejora. Los visitantes v
 
 Match usa Profiles por UserId. En Studio el perfil vive en la memoria del servidor local, incluso al reconectar dentro del mismo servidor. Detener la prueba lo elimina. En servidores publicados el adaptador usa DataStoreService con la colección EggboundHome_v1. No se han realizado escrituras en línea.
 
-RBX-396 a 406. El perfil se reserva antes de jugar. Solo la sesión propietaria puede guardar y liberar la reserva. Los puntos de sesión se acumulan por diferencia y los descubrimientos se unen. El nivel del nido y el mejor combo nunca bajan. Al volver se restauran los ajustes y las pistas aprendidas. El marcador, el poder equipado, las barras, los tiempos de reaparición y la ubicación del nido siguen siendo de sesión.
+RBX-396 a 409. El perfil se reserva antes de jugar. Solo la sesión propietaria puede guardar y liberar la reserva. Los puntos de sesión se acumulan por diferencia y los descubrimientos se unen. El nivel del nido y el mejor combo nunca bajan. Al volver se restauran los ajustes y las pistas aprendidas. El marcador, el poder equipado, las barras y los tiempos de reaparición siguen siendo de sesión.
+
+El perfil v1 incorpora `favorite` (1 a 8) y `decor` (0 a 3). Para perfiles anteriores, el primer terreno libre asignado pasa a ser el favorito y se empieza sin adorno. Solo el propietario recibe la preferencia. El campo público `site` indica dónde está realmente el nido. Aplicar confirma el cambio en el servidor y usa el ciclo de guardado existente.
 
 La ayuda queda disponible desde el menú. El jugador ve su progreso histórico al regresar. Los demás ven su nido y su adorno. Cada visitante puede recoger los tesoros de exploración sin esperar a sus amigas. El cristal ancestral da 5 puntos más un bono único de 45. El piloto entre servidores requiere autorización aparte.
 
@@ -235,7 +245,7 @@ La ayuda queda disponible desde el menú. El jugador ve su progreso histórico a
 - Profiles usa la clave `user_<UserId>` y conserva la versión 1. Una operación UpdateAsync reserva la cuenta por 150 s. Si sigue activa, otro ingreso espera en el menú. El servidor renueva a los 90 s sin cambios o guarda a los 45 s si hay cambios. La mejora y el primer cristal adelantan el guardado al siguiente ciclo de un segundo. Se conservan 12 recibos para reintentos. Una escritura de otra sesión no puede reemplazar al propietario actual.
 - Si falla la carga, se permite leer Cómo jugar. Se reintenta con espera creciente. Durante la partida el marcador muestra Guardado pendiente. Se suspenden las acciones si faltan 5 s para vencer la reserva sin renovar. Si ya hay otro propietario se pide volver a entrar. Al salir se reintenta durante unos 90 s mientras el servidor siga vivo. Al cerrar se espera hasta 25 s. Un cierre forzado o una caída prolongada puede perder cambios sin confirmar.
 - `prefs` codifica volumen de música y efectos con tres niveles cada uno, vibración y cámara automática. `learned` registra movimiento, carrera, aleteo, picada, poder, altura, catarina y cámara. `best` es el mayor combo y `played` registra que se inició una partida. Los perfiles anteriores conservan sus logros y reciben ajustes iniciales. La primera partida muestra el objetivo de 100 puntos. Al volver se muestran nivel, puntos totales, récord, poderes descubiertos y cristal.
-- Profile admite solo preferencias y pistas acotadas del cliente. Flight mantiene la simulación a 20 envíos por segundo, comparte los datos visibles del jinete e incluye los datos personales solo para su dueño al cambiar. El servidor controla puntuación, combo, nido y descubrimientos.
+- Profile admite preferencias, pistas y solicitudes de terreno y adorno antes de jugar. El selector omite terrenos ocupados y adornos bloqueados. Usa izquierda y derecha o toca la opción para cambiar. Flight mantiene la replicación a 20 envíos por segundo, comparte los datos visibles del jinete e incluye los datos personales solo para su dueño al cambiar. El servidor controla puntuación, combo, nido y descubrimientos.
 
 ## Captura y visibilidad
 

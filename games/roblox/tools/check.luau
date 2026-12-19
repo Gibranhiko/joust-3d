@@ -623,6 +623,58 @@ do
     print("Profile fencing, retry, legacy restore, privacy and individual treasure OK")
 end
 
+do
+    local roster={Sim.new(1,41),Sim.new(2,42),Sim.new(3,0),Sim.new(4,0)}
+    local function restore(actor) Sim.assignHome(roster,actor,true) end
+    local enterHome,exitHome=Profiles.start(nil,function()
+        sessions+=1
+        return "nest"..sessions
+    end,scheduler,error)
+    local host,guest=roster[1],roster[2]
+    enterHome(host,restore)
+    enterHome(guest,restore)
+    assert(not Sim.chooseHome(roster,host,0,0) and not Sim.chooseHome(roster,host,1.5,0))
+    assert(not Sim.chooseHome(roster,host,8,2) and not Sim.chooseHome(roster,host,8,3))
+    assert(Sim.chooseHome(roster,host,8,1))
+    assert(not Sim.chooseHome(roster,guest,8,1) and guest.site~=8)
+    host.nest,host.discovered=2,8
+    assert(Sim.chooseHome(roster,host,8,2) and Sim.chooseHome(roster,host,8,3))
+    host.started=true
+    assert(not Sim.chooseHome(roster,host,7,0))
+    host.x,host.z=Sim.returnGate.x,Sim.returnGate.z
+    for _=1,36 do Sim.preview(host,{x=0,z=0}) end
+    assert(host.warps==1 and Sim.atHome(host) and host.x==54 and host.z==241)
+    exitHome(host)
+    roster[1]=Sim.new(1,0)
+    assert(Sim.chooseHome(roster,guest,8,1))
+    local returningOwner=Sim.new(3,41)
+    roster[3]=returningOwner
+    enterHome(returningOwner,restore)
+    assert(returningOwner.site~=8 and returningOwner.favorite==8 and returningOwner.decor==3 and Sim.atHome(returningOwner))
+    assert(Sim.chooseHome(roster,returningOwner,returningOwner.site,2) and returningOwner.favorite==8)
+    local packed=require("../src/shared/FlightState").new(Sim)(roster)[3]
+    assert(packed.site==returningOwner.site and packed.decor==2 and not packed.favorite)
+    exitHome(returningOwner);exitHome(guest)
+    roster[2],roster[3],roster[4]=Sim.new(2,0),Sim.new(3,0),Sim.new(4,41)
+    enterHome(roster[4],restore)
+    assert(roster[4].site==8 and roster[4].decor==2 and Sim.atHome(roster[4]))
+    exitHome(roster[4])
+    for seed=0,63 do
+        Sim.layout(seed)
+        local group={}
+        for slot=1,4 do
+            local owner=Sim.new(slot,slot)
+            group[slot]=owner
+            Sim.assignHome(group,owner,false)
+            owner.favorite=seed%8+1
+            Sim.assignHome(group,owner,true)
+            assert(Sim.available(group,owner,owner.site) and Sim.atHome(owner))
+        end
+    end
+    Sim.layout(0)
+    print("Nest conflict, restore, portal, privacy and decoration gates OK")
+end
+
 -- RBX-250: measured at fixed simulation steps, independent of render rate.
 do
     local probe=Sim.new(1,1)

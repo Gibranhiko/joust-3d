@@ -213,22 +213,27 @@ function Sim.floor(x:number,y:number,z:number):number
     return routes.floor(x,y,z,h)
 end
 -- One site per lane. The server chooses a row in each lane and rotates ownership.
+Sim.sites={}
+for id=1,8 do
+    local lane=(id-1)%4
+    Sim.sites[id]={id=id,x=lane*36-54,z=if id<=4 then 211 else 241}
+end
 Sim.nests={}
 function Sim.layout(seed)
     for i=1,4 do
         local lane=(i-1+seed//16)%4
         local row=bit32.extract(seed,lane)
-        Sim.nests[i]={x=lane*36-54,z=211+row*30}
+        Sim.nests[i]=Sim.sites[1+lane+4*row]
     end
 end
 Sim.layout(0)
 Sim.threshold={100,500}
 -- Leave clear sky for takeoff, including after egg capture.
-local function spawnPoint(i,id,zone)
+local function spawnPoint(i,id,zone,site)
     if id and id~=0 then
         local x=({0,-4,4,-8})[i]
         if zone then return zone.x+x,zone.z+21,0 end
-        local nest=Sim.nests[i]
+        local nest=Sim.sites[site] or Sim.nests[i]
         return nest.x,nest.z,0
     end
     local home=Sim.home(i)
@@ -241,6 +246,7 @@ function Sim.new(i:number,id:number?)
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
         cause="",lastPush=0,pusher=0,pusherId=0,checkpointX=x,checkpointY=0,checkpointZ=z,
         history=0,nest=1,rest=0,building=0,needsRelease=false,
+        site=if id and id~=0 then Sim.nests[i].id else 0,decor=0,favorite=0,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         stun=0,guard=0,shake=0,skim=0,impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
         wet=0,heat=0,gateTime=0,power=0,offer=0,queued=false,discovered=0,original=0,bonus=0,chainTime=0,mana=100,primed=false,strong=false,boost=0,meteor=false,
@@ -249,8 +255,47 @@ function Sim.new(i:number,id:number?)
 end
 export type Rider=typeof(Sim.new(1,0))
 export type Input={x:number,z:number,tap:boolean?,hold:boolean?,run:boolean?,dive:boolean?,use:boolean?,build:boolean?,accept:number?}
+function Sim.available(list,a,site)
+    if type(site)~="number" or not Sim.sites[site] then return false end
+    for _,other in list do
+        if other~=a and other.id~=0 and other.site==site then return false end
+    end
+    return true
+end
+function Sim.hasDecor(a,id)
+    return id==0 or id==1 or (id==2 and a.nest>=2) or (id==3 and bit32.btest(a.discovered,8))
+end
+local function place(a,site)
+    local n=Sim.sites[site]
+    a.site,a.x,a.z=site,n.x,n.z
+    a.px,a.pz,a.checkpointX,a.checkpointZ=n.x,n.z,n.x,n.z
+end
+function Sim.assignHome(list,a,loaded)
+    local site=a.site
+    if loaded and Sim.available(list,a,a.favorite) then site=a.favorite end
+    if not Sim.available(list,a,site) then
+        for id=1,#Sim.sites do
+            if Sim.available(list,a,id) then site=id;break end
+        end
+    end
+    place(a,site)
+    if loaded then
+        if not Sim.sites[a.favorite] then a.favorite=site end
+        if not Sim.hasDecor(a,a.decor) then a.decor=0 end
+    end
+end
+function Sim.chooseHome(list,a,site,decor)
+    if a.id==0 or a.started or a.profileState~="ready" or not Sim.hasDecor(a,decor) then return false end
+    if not Sim.available(list,a,site) then return false end
+    if site~=a.site then
+        place(a,site)
+        a.favorite=site
+    end
+    a.decor=decor
+    return true
+end
 function Sim.atHome(a:Rider):boolean
-    local n=Sim.nests[a.i]
+    local n=Sim.sites[a.site] or Sim.nests[a.i]
     return a.id~=0 and a.defeat==0 and not a.egg and a.ground and a.y<.1
         and (n.x-a.x)^2+(n.z-a.z)^2<=2.35^2
 end
@@ -300,7 +345,7 @@ end
 local function fall(a,cause)
     if a.fight~=0 then
         -- A knockout inside a live fight should not send a player across the island.
-        a.checkpointX,a.checkpointZ=spawnPoint(a.i,a.id,Sim.territory(a))
+        a.checkpointX,a.checkpointZ=spawnPoint(a.i,a.id,Sim.territory(a),a.site)
         a.checkpointY=0
     end
     a.wet,a.heat,a.gateTime=0,0,0
@@ -327,7 +372,7 @@ local function integrate(a)
         if a.gateTime>=36 then
             a.gateTime=0
             local destination=if gate==Sim.portal then Sim.arena else nil
-            a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination)
+            a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination,a.site)
             a.y,a.vx,a.vy,a.vz=0,0,0,0
             a.px,a.py,a.pz=a.x,0,a.z
             a.safe,a.lockout,a.warps=2,2,a.warps+1
@@ -391,7 +436,7 @@ function Sim.returnPoint(a)
     if a.cause~="" and a.id~=0 then
         return a.checkpointX,a.checkpointZ,if a.checkpointX>Sim.coast then -math.pi/2 else 0,a.checkpointY
     end
-    return spawnPoint(a.i,a.id,Sim.territory(a) or Sim.zone(a.x,a.z))
+    return spawnPoint(a.i,a.id,Sim.territory(a) or Sim.zone(a.x,a.z),a.site)
 end
 local idle=table.freeze({x=0,z=0})
 local function move(a,input,preview)

@@ -492,7 +492,8 @@ end)
 resetTouch,updateTouch=require(script.Parent:WaitForChild("Touch"))(ui,power,score,hint,press,release,
     function(v) stick=v end,rotate,
     function() return menu and not menu.open and focused and not gui.MenuIsOpen and not User:GetFocusedTextBox() end)
-menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear)
+local profileRemote=Storage:WaitForChild("Profile")
+menu=require(script.Parent:WaitForChild("Menu"))(ui,player,mix,effects,clear,Sim,profileRemote)
 guide=makeGuide(Sim,Scene.bugs,aim,menu)
 menu.accept=choice.accept
 User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
@@ -500,7 +501,6 @@ User:GetPropertyChangedSignal("PreferredInput"):Connect(function()
     pad=User.PreferredInput==Enum.PreferredInput.Gamepad
     touch=User.PreferredInput==Enum.PreferredInput.Touch
 end)
-local profileRemote=Storage:WaitForChild("Profile")
 local private,nextEdit={},0
 remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
     unpackState(list)
@@ -508,6 +508,7 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
         if a.id~=player.UserId then continue end
         if change then private=change end
         for k,v in private do a[k]=v end
+        if menu.title then menu.homes(a,list) end
         if change then menu.profile(a) end
         if menu.ready and os.clock()>=nextEdit then
             local prefs=menu.preferences()
@@ -619,7 +620,13 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops,change)
             homePending=true
         end
         Scene.sync(tick,mask,a,stops)
-        Scene.nests(list,a,menu.title)
+        Scene.nests(list,a,menu.title,menu.preview)
+        if menu.preview then
+            local site=Sim.sites[menu.preview.site]
+            local preview=table.clone(a)
+            preview.x,preview.z=site.x,site.z
+            menu.preview.view=preview
+        end
         own=a
         latest=list
         if not menu.open then hud(a,list) end
@@ -658,7 +665,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         run=(touch and own.ground and stick.Magnitude>=.88) or (down[key.ButtonR1] or shift)==true,
     }
     if out or menu.open then input={x=0,z=0} end
-    local view,seq,stepped=own,0,false
+    local view,seq,stepped=menu.preview and menu.preview.view or own,0,false
     if not menu.title and menu.ready then view,seq,stepped=predict(own,input,dt) end
     local audible=focused and not gui.MenuIsOpen
     mix.update(view,dt,audible and not out and not menu.title,latest,menu.title,audible)
