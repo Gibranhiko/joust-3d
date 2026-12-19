@@ -33,12 +33,14 @@ return function(ui,sim,panel,sound)
     local bite=sound("action_jump_land.mp3",1.42,.65)
     local fall=sound("action_jump.mp3",.82,.38)
     local chime=sound("volume_slider.ogg",1.75,.35)
+    local splash=sound("action_swim.mp3",1.24,.6)
+    local hazard=false
     local origin,destination,fromYaw,turn,pitch0
     local played,returned=false,false
     local function start(a,list,yaw,pitch)
         origin=V(a.x,a.y+1.4,a.z)
-        local x,z,heading=sim.returnPoint(a)
-        destination=V(x,2.25,z)
+        local x,z,heading,y=sim.returnPoint(a)
+        destination=V(x,(y or 0)+2.25,z)
         fromYaw,pitch0=yaw,pitch
         turn=math.atan2(math.sin(heading-yaw),math.cos(heading-yaw))
         local rival=list[a.captor]
@@ -46,15 +48,24 @@ return function(ui,sim,panel,sound)
         local name=if owner then owner.DisplayName elseif rival and a.captorId==0 then
             Identity.names[a.captor] else "Un rival"
         detail.TextScaled=true
-        detail.Text=name.." te capturó  ·  Reapareciendo…"
+        hazard=a.cause~=""
         played,returned=false,false
-        bite:Play()
+        if hazard then
+            title.Text=if a.cause=="lava" then "¡La lava quema!" elseif a.cause=="void" then "¡Fuera de la isla!" else "¡Al agua!"
+            detail.Text="Regresando a salvo  ·  Conservas tus puntos"
+            if a.cause=="water" then splash:Play() else bite:Play() end
+        else
+            title.Text="¡Se comieron tu huevo!"
+            detail.Text=name.." te capturó  ·  Reapareciendo…"
+            bite:Play()
+        end
     end
     local function finish()
         banner.Visible=false
         for _,edge in edges do edge.Visible=false end
     end
     local function render(camera,flash,elapsed)
+        if hazard then elapsed*=2.15/(sim.dt*(sim.fallSteps-sim.revealSteps)) end
         local travel=smooth((elapsed-1.65)/.5)
         local shade=smooth(elapsed/.18)*(1-smooth((elapsed-1.64)/.43))
         for _,edge in edges do
@@ -67,7 +78,7 @@ return function(ui,sim,panel,sound)
         if played then fall.PlaybackSpeed=.84-.42*smooth((elapsed-.22)/.62) end
         if not returned and elapsed>=2.15 then returned=true;chime:Play() end
         local zoom=smooth((elapsed-.15)/.48)*(1-travel)
-        local center=origin:Lerp(destination,travel)
+        local center=if hazard then (if travel<.5 then origin else destination) else origin:Lerp(destination,travel)
         local angle=pitch0+(.38-pitch0)*travel+.12*(1-travel)
         local distance=14+3*travel-2*zoom
         local eye=center+R(0,fromYaw+turn*travel,0):VectorToWorldSpace(V(0,distance*math.sin(angle),distance*math.cos(angle)))

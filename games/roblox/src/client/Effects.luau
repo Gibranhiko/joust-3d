@@ -230,7 +230,13 @@ function Effects.new(root,part,sim)
         prev,beat,reward,egg,meteor=power,a.beat,a.reward,a.egg,a.meteor
         active,run,glide,origin=action,running,fast,base.Position
     end
-    return {land=function(force) dust:Emit(math.ceil(13*force)) end,sleep=sleep,rebirth=rebirth,update=update,destroy=function()
+    local function splash(base,lava)
+        hub.CFrame=base
+        cloud:Emit(10)
+        burst(hex(if lava then "FF6224" else "39E4FF"),32)
+        if lava then flame:Emit(17) else feather:Emit(12) end
+    end
+    return {splash=splash,land=function(force) dust:Emit(math.ceil(13*force)) end,sleep=sleep,rebirth=rebirth,update=update,destroy=function()
         wave:Destroy()
         hub:Destroy()
         for _,m in marks do m:Destroy() end

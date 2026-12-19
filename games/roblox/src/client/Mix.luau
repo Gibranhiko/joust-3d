@@ -10,6 +10,7 @@ return function(sound,sim)
     end
     local wind=loop("action_falling.ogg",.93)
     local water=loop("action_swim.mp3",.68)
+    local drops=loop("action_swim.mp3",1.52)
     local steps=loop("action_footsteps_plastic.mp3",1)
     local flap,land,knock=sound(air,1.67,.11),sound(thud,1,.24),sound(thud,.8,.26)
     local dizzy=sound(bell,.72,.26)
@@ -65,7 +66,9 @@ return function(sound,sim)
         steps.Volume=if run and speed>2 then .085 else 0
         steps.PlaybackSpeed=math.clamp(speed*.095,.84,1.55)
         wind.Volume=if active then math.clamp(down*.004,0,.19) else 0
-        water.Volume=if active then .13*math.max(0,1-math.sqrt(a.x^2+(a.z+100)^2)/34) else 0
+        local inside=active and sim.routes.cave(a.x,a.y,a.z)
+        water.Volume=if active then .13*math.max(0,1-math.sqrt(a.x^2+(a.z-sim.fallsZ)^2)/34) else 0
+        drops.Volume=if inside then .09+.04*math.sin(os.clock()*1.8) else 0
         duck=math.max(0,duck-dt)
         music.update(a,list,dt,title,focused,duck,pulse)
     end

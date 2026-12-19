@@ -1,5 +1,6 @@
 -- Run locally with the standalone Luau CLI.
 local Sim=require('../src/shared/Simulation')
+Sim.configure(require("../src/shared/Routes"))
 local Bots=require("../src/server/Bots")
 local drive=Bots.new(Sim)
 local function verdict(d,dive)
@@ -438,7 +439,7 @@ for i,p in field.items do
         assert(actor.energy==energy)
     end
 end
-assert(counts.bug==18 and counts.wing==153 and counts.gem==12)
+assert(counts.bug==18 and counts.wing==176 and counts.gem==14)
 print("Garden, bump immunity, eggs and route inventory OK")
 
 -- A power press outside an eligible home must keep its normal meaning.
@@ -685,7 +686,7 @@ do
             locations[n.x..","..n.z]=true
             local actor=Sim.new(i,i)
             assert(Sim.atHome(actor) and Sim.garden(n.x,n.z))
-            assert(n.x^2+n.z^2<(Sim.travelLimit-8)^2 and Sim.floor(n.x,100,n.z)==0)
+            assert(n.x^2+n.z^2<(Sim.coast-8)^2 and Sim.floor(n.x,100,n.z)==0)
             for j=1,i-1 do
                 local other=Sim.nests[j]
                 assert((n.x-other.x)^2+(n.z-other.z)^2>=30^2)
@@ -698,7 +699,7 @@ do
     Sim.layout(0)
     local sites=0
     for _ in locations do sites+=1 end
-    assert(sites==8 and #Sim.pads==34)
+    assert(sites==8 and #Sim.pads==51)
     for _,p in Sim.pads do
         for j=1,16 do
             local theta=math.pi*j/8
@@ -722,4 +723,95 @@ do
     w:step({},999)
     assert(#w.active==0)
     print("64 layouts, returns, platform edges, sector handoff and item clearance OK")
+end
+
+do
+    local swimmer,shellRider,c,d=Sim.new(1,1),Sim.new(2,2),Sim.new(3),Sim.new(4,4)
+    local riders={swimmer,shellRider,c,d}
+    local keys={[1]={x=0,z=0},[2]={x=0,z=0},[4]={x=0,z=0}}
+    local ai=Bots.new(Sim)
+    swimmer.x,swimmer.z,swimmer.y,swimmer.points,swimmer.ground,swimmer.safe=270,30,-9.4,27,false,0
+    swimmer.vy=-12
+    shellRider.x,shellRider.z,shellRider.egg,shellRider.age,shellRider.safe,shellRider.fight=185,1,true,4,0,2
+    c.x,c.z,c.stun,c.safe=185,-1,12,0
+    d.x,d.z,d.safe,d.fight=175,0,0,2
+    c.pusher,c.pusherId,c.lastPush=4,4,.4
+    local preview=table.clone(swimmer)
+    Sim.preview(preview,keys[1])
+    Sim.step(riders,keys,1,nil,ai)
+    assert(swimmer.cause=="water" and swimmer.defeat==preview.defeat and swimmer.defeat==90 and shellRider.cause=="water")
+    assert(c.cause=="water" and d.points==3 and d.reward==0 and not shellRider.egg)
+    for t=2,91 do
+        keys[1].tap,keys[1].use=true,true
+        Sim.step(riders,keys,t,nil,ai)
+    end
+    assert(swimmer.defeat==0 and swimmer.points==27 and swimmer.energy==100 and swimmer.safe==2 and swimmer.casts==0)
+    assert(Sim.atHome(swimmer) and Sim.zone(shellRider.x,shellRider.z)==Sim.arena and Sim.zone(c.x,c.z)==Sim.arena and d.points==3)
+    shellRider.x,shellRider.z,shellRider.lastPush,shellRider.pusher,shellRider.pusherId=186,0,1,4,999
+    Sim.step(riders,keys,92,nil,ai)
+    assert(d.points==3 and shellRider.cause=="water")
+    swimmer.x,swimmer.z,swimmer.y,swimmer.safe=-193,-48,8,0
+    Sim.step({swimmer},keys,1)
+    swimmer.x,swimmer.y=-182,0
+    Sim.step({swimmer},keys,2)
+    assert(swimmer.cause=="lava")
+    for t=3,92 do Sim.step({swimmer},keys,t) end
+    assert(swimmer.y==8 and swimmer.x==-193 and swimmer.z==-48 and swimmer.safe==2)
+    swimmer.x,swimmer.y,swimmer.z=471,18,0
+    Sim.step({swimmer},keys,93)
+    assert(swimmer.cause=="void")
+    local bird=Sim.new(1,1)
+    bird.x,bird.y,bird.z=427,16,-7
+    Sim.preview(bird,idle)
+    assert(bird.warps==1 and Sim.atHome(bird))
+    bird.x,bird.y,bird.z,bird.ground,bird.vy=0,8.5,-195,false,16
+    Sim.preview(bird,idle)
+    assert(bird.vy<0 and bird.y<8.61)
+    bird.x,bird.y,bird.z,bird.vx=12.95,0,-193,18
+    Sim.preview(bird,{x=1,z=0})
+    assert(bird.x==13 and bird.vx==0)
+    local bugField=Meadow.new(Sim)
+    bugField.items={{kind="bug",x=186,z=0,y=.97}}
+    bird.x,bird.z=184,2
+    bugField:step({bird},12)
+    assert(bugField.untilTick[1]==192 and bird.bugs==0)
+    print("Falls, prediction, simultaneous deaths, disconnected pusher, bot, bug, lava, sky gate and cave OK")
+end
+
+do
+    -- Traverse the six stepping stones with normal inputs and wait for recharge on each.
+    local pilot=Sim.new(1,1)
+    pilot.x,pilot.z,pilot.safe=254,0,0
+    for _,p in Sim.routes.pads do
+        if p.route~="sky" then continue end
+        local landed=false
+        for t=1,240 do
+            local dx,towardZ=p.x-pilot.x,p.z-pilot.z
+            local cmd={x=dx/4,z=towardZ/4,tap=pilot.vy<5 and (pilot.y<p.y or (pilot.y<p.y+1 and dx*dx+towardZ*towardZ>p.r^2))}
+            Sim.preview(pilot,cmd)
+            if pilot.ground and pilot.y==p.y and dx*dx+towardZ*towardZ<p.r^2 then landed=true;break end
+            assert(pilot.defeat==0)
+        end
+        assert(landed,"unreachable sky pad "..p.x)
+        for t=1,80 do Sim.preview(pilot,idle) end
+        assert(pilot.energy==100)
+    end
+    print("Sky route via ordinary flaps OK")
+end
+
+do
+    local hunter2,egg2=Sim.new(1,1),Sim.new(2,2)
+    hunter2.x,hunter2.z,hunter2.safe,hunter2.fight=175.7,0,0,2
+    egg2.x,egg2.z,egg2.safe,egg2.fight,egg2.age,egg2.egg=176.3,0,0,2,2,true
+    Sim.step({hunter2,egg2},{{x=0,z=0},{x=0,z=0}},1)
+    assert(egg2.cause=="water" and hunter2.reward==0 and hunter2.points==0)
+    local rescuer=Sim.new(4)
+    rescuer.x,rescuer.z,rescuer.vx,rescuer.vy,rescuer.y,rescuer.ground=175,0,10,-1,1,false
+    local avoidance=Bots.new(Sim)(rescuer,{rescuer},1)
+    assert(avoidance.tap and avoidance.x<0)
+    local explorer=Sim.new(1,1)
+    explorer.x,explorer.z,explorer.vy,explorer.y,explorer.ground=266,50,-9,-3,false
+    Sim.preview(explorer,{x=-1,z=0,tap=true})
+    assert(explorer.vy>0 and explorer.defeat==0)
+    print("Water precedes capture, AI rescue and below-coast recovery OK")
 end

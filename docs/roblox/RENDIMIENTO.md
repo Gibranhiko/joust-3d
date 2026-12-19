@@ -259,3 +259,22 @@ Una prueba en Studio con un cliente en primer plano, tres bots y ventanas de och
 - El cliente organiza elementos estáticos y plataformas en celdas de 32 studs. Activa a 156 y conserva hasta 168 para evitar cambios al bordear una celda. La cámara consulta obstáculos de sectores cercanos. Las partículas de cascada se apagan a 65. Las catarinas, alas y diamantes se muestran hasta 72, 98 y 136 studs respectivamente.
 - La simulación conserva colisiones aunque el objeto esté oculto. Indexar cada obstáculo en todas las celdas que toca con margen. El servidor recompone una lista de recursos cercana a los cuatro jinetes cuando alguno cambia de celda. Conserva reapariciones y orden de recogida. No se suspende la IA de un rival por estar fuera de la vista de otro jugador.
 - Quitar modelos de la escena conserva memoria. Hoy los modelos se crean al iniciar. Antes de multiplicar otra vez el área, medir el arranque, memoria, llamadas de dibujo y p95 al cruzar sectores en móvil. Si crece la memoria, crear decoración al entrar y reutilizar modelos con un límite. Si crece el tiempo de dibujo, probar versiones simplificadas de árboles y edificios lejanos. Evitar añadir efectos, luces o ciclos por copia.
+
+## Fase D · RBX-323 a 332 y 338 a 341
+
+Studio en primer plano con un cliente y tres bots. Una copia temporal dirigió al jugador a pie desde el estanque a través de la cortina de agua. Para aislar otras zonas se colocó al jugador en puntos de prueba, incluyendo una caída en lava, un chapuzón en el mar y el portal de regreso. Cada ventana duró 8 s.
+
+| Tramo | FPS | p95 por cuadro | Peor cuadro |
+|---|---:|---:|---:|
+| Arranque de prueba | 41.46 | 19.01 ms | 92.16 ms |
+| Entrada a la gruta, primera visita | 59.51 | 18.42 ms | 87.42 ms |
+| Cámara de cristal | 60.01 | 18.28 ms | 19.45 ms |
+| Caldera y reaparición | 60.00 | 18.52 ms | 20.87 ms |
+| Escalas aéreas | 59.99 | 18.31 ms | 21.42 ms |
+| Isla Celeste | 60.03 | 17.96 ms | 19.23 ms |
+| Mar y regreso | 60.00 | 18.00 ms | 19.38 ms |
+| Entrada a la gruta, segunda visita | 60.00 | 18.30 ms | 23.57 ms |
+
+No se aisló la causa del pico inicial. El promedio de arranque incluye la espera previa al primer cuadro de la sonda. Los resultados no garantizan 60 FPS constantes. Quedan las pruebas de cuatro clientes y dispositivos físicos en RBX-336 y 337. Las zonas decorativas se retiran por distancia y los emisores locales se apagan a 72 studs. No hay sondas en el lugar de juego.
+
+Luau verificó las seis escalas y la llegada a Isla Celeste con aleteos y descansos, la prioridad de caída sobre captura, la predicción, derrotas simultáneas, rescate del bot, sustitución del atacante, retirada de catarinas y retorno seguro sin cobro doble.

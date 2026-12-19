@@ -41,7 +41,7 @@ El empuje reduce el frenado durante 210 ms. Tornado cubre desde la base hasta el
 
 ## Primer vuelo
 
-Isla Corona tiene radio 260, 34 plataformas, 153 pares de alas azules, 12 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
+Isla Corona tiene radio 260, 34 plataformas principales, 17 superficies adicionales entre las rutas y la isla exterior, 176 pares de alas azules, 14 diamantes y 18 catarinas en nueve parejas. Se puede explorar indefinidamente. Las pistas de Guide se adaptan al teclado o mando y dejan de mostrarse al detectar la acción en la sesión. Los avisos de recompensa y huevo tienen prioridad. El perfil solo conserva los puntos históricos y el nivel del nido.
 
 - Al sur, la ruta dorada atraviesa el jardín seguro y sube por plataformas a 4, 8, 12 y 16 studs. Hay desvíos laterales y un diamante detrás de las cascadas.
 - El portal rojo lleva a la arena. El verde al sur de la arena vuelve al jardín. Se activan al entrar dentro de 3.4 studs del centro, desde tierra hasta 8 de altura. Se llega mirando hacia la ruta, con dos segundos de protección y bloqueo de portales. Bots y huevos quedan fuera. La señal, el remolino y la luz identifican el acceso. El sonido de proximidad y el cambio breve del campo de visión confirman el cruce.
@@ -176,17 +176,17 @@ La fuente es assets/blender/Valle.blend. Las ocho mallas enlazadas aportan 100 c
 
 ## Isla principal · RBX-317 a 322
 
-El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 34). La costa visual y el límite temporal de desplazamiento de 258.5 son independientes. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
+El duelo permanece en el centro. La arena se trasladó a X 140, los cerezos a X −142, las cascadas a Z −186 y el valle de Blender avanzó 56 studs hacia el sur. El portal rojo está en (10, 188) y el verde en (145.5, 34). Desde la fase D se puede salir de la costa en vuelo. Las plataformas y el molino usan las mismas coordenadas para la física y la presentación.
 
 El servidor elige una de 64 distribuciones antes de crear los jinetes. El atributo Layout de Flight replica la selección al entrar. Hay cuatro caminos de nidos, uno por plaza humana, con dos ubicaciones posibles por camino. Las plazas rotan y los nidos quedan separados al menos 36 studs. El portal verde regresa al nido de la plaza. La posición dura una sesión y no cambia el perfil.
 
-## Exploración prevista · RBX-323 a 341
+## Exploración y caídas · RBX-323 a 332 y 338 a 341
 
-Mantener el jardín seguro y añadir rutas con lava, agua profunda, corrientes y retorno sin perder puntos. Isla Celeste a 130–150 studs de la costa con cinco o seis descansos, atajo, diamante y portal de vuelta. Caverna de 45–90 s detrás de la cascada, techos bajos, cristales, luciérnagas, plataformas, cámara secreta y salida alta. Validar distancias antes del arte final y medir cuatro jugadores y móviles.
-
-### Agua profunda · propuesta para la fase D
-
-Conservar el tope actual hasta tener retorno seguro. Al abrir la costa, permitir volar sobre el mar y remontar antes del contacto. Solo el agua profunda o el límite de emergencia activan la derrota. La espuma marca la zona peligrosa. El servidor resuelve primero la caída y bloquea la captura doble. Jinete y huevo vuelven como jinete tras un chapuzón breve, con protección, vuelo lleno y puntos intactos, al último suelo firme validado o al jardín. Un empujón rival reciente puede recibir crédito una sola vez, sin otorgar el poder del huevo. Los bots intentan remontar y vuelven a su arena, sin perseguir blancos hundidos. Las catarinas patrullan tierra y reaparecen en origen sin premio si se hunden. Sin pérdidas de progreso ni recompensas por caídas repetidas.
+- Al norte, cruza el velo de agua entre las cascadas. La gruta forma una L, con techo a 12 studs, dos pozas, cinco plataformas, luciérnagas, cristales, una cámara con diamante y una salida lateral al este. La cámara se acerca al entrar. La cascada y la lámina azul exterior siguen siendo decorativas.
+- Al oeste del bosque, la caldera en (−198, −48) tiene cinco escalas de lava. El diamante está en la orilla norte. Las flechas hacia abajo y el viento indican un gasto de 25 de energía por segundo en el aire, además del coste de vuelo. Descansar permite recargar. No hay controles nuevos.
+- Al este, rodea la poza junto a la arena y despega en (254, 0). Seis escalas ascienden hasta Isla Celeste. Su borde comienza a 136 studs de la costa. Se pueden saltar escalas con suficiente impulso. El diamante está en el centro y el portal verde en (427, −7), de 16 a 24 studs de altura. Vuelve al nido.
+- La cuadrícula de colisiones y las rutas se inicializan con Sim.configure antes de construir el mundo cliente o servidor. La superficie del mar queda 9.5 studs bajo el terreno. Hay margen para remontar. Al cruzar el radio de emergencia de 470, tocar el mar, caer en una poza azul de borde blanco o tocar lava, el servidor resuelve la derrota antes de cualquier captura.
+- El jinete o huevo desaparece durante una transición de 1.5 s y conserva los puntos. Regresa como jinete con Viento, energía completa y 2 s de protección. Se usa el último suelo firme guardado lejos del borde o el centro de una escala visitada. Los encuentros activos devuelven al jugador a su zona. Los bots evitan el peligro y vuelven a su arena. Una catarina en agua se retira 3 s sin premio. Un empujón de poder en los últimos 2 s da 3 puntos una sola vez si la misma identidad sigue en la plaza, sin transferir poderes.
 
 ## Hogar y progreso
 

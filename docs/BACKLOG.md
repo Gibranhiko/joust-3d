@@ -351,16 +351,16 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 
 ## D · Exploración
 
-- TODO RBX-323 · Abismos y agua profunda.
-- TODO RBX-324 · Regreso a puntos seguros.
-- TODO RBX-325 · Corrientes descendentes visibles.
-- TODO RBX-326 · Ruta de lava.
-- TODO RBX-327 · Isla Celeste y escalas aéreas.
-- TODO RBX-328 · Diamante y portal de regreso.
-- TODO RBX-329 · Caverna tras la cascada.
-- TODO RBX-330 · Parkour interior y cámara secreta.
-- TODO RBX-331 · Luciérnagas y audio interior.
-- TODO RBX-332 · Cámara, transparencia y colisiones interiores.
+- DONE RBX-323 · Abismos y agua profunda.
+- DONE RBX-324 · Regreso a puntos seguros.
+- DONE RBX-325 · Corrientes descendentes visibles.
+- DONE RBX-326 · Ruta de lava.
+- DONE RBX-327 · Isla Celeste y escalas aéreas.
+- DONE RBX-328 · Diamante y portal de regreso.
+- DONE RBX-329 · Caverna tras la cascada.
+- DONE RBX-330 · Parkour interior y cámara secreta.
+- DONE RBX-331 · Luciérnagas y audio interior.
+- DONE RBX-332 · Cámara, transparencia y colisiones interiores.
 
 ## E · Validación
 
@@ -370,9 +370,9 @@ Meta de la primera prueba familiar. De dos a cuatro amigas entran en la misma is
 - TODO RBX-336 · Medir FPS y memoria con cuatro jugadores.
 - TODO RBX-337 · Optimizar celulares y tabletas.
 
-## Agua · Integrar con RBX-317, 323 y 324 antes de abrir la costa
+## Agua · Integrada en la fase D
 
-- TODO RBX-338 · Retirar el tope circular para vuelo libre. Validar agua profunda y límite exterior de emergencia en servidor y predicción.
-- TODO RBX-339 · Caída de jinete o huevo, chapuzón, breve pausa, retorno seguro y protección. Resolver una sola vez frente a captura simultánea.
-- TODO RBX-340 · Bots con rutas seguras, rescate tras empujón y retorno a su zona. Catarinas con patrulla en tierra y reaparición si caen.
-- TODO RBX-341 · Probar caídas simultáneas, atribución de empujón, desconexión, bordes, controles y rendimiento.
+- DONE RBX-338 · Retirar el tope circular para vuelo libre. Validar agua profunda y límite exterior de emergencia en servidor y predicción.
+- DONE RBX-339 · Caída de jinete o huevo, chapuzón, breve pausa, retorno seguro y protección. Resolver una sola vez frente a captura simultánea.
+- DONE RBX-340 · Bots con rutas seguras, rescate tras empujón y retorno a su zona. Catarinas con patrulla en tierra y reaparición si caen.
+- DONE RBX-341 · Probar caídas simultáneas, atribución de empujón, desconexión, bordes, controles y rendimiento.

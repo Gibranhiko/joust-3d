@@ -1,0 +1,151 @@
+-- Local art for route geometry. Sleep whole landmarks outside the fog.
+local V,C,R=Vector3.new,CFrame.new,CFrame.Angles
+local tau=2*math.pi
+local neon=Enum.Material.Neon
+return function(root,map,part,disc,model,sign,trees)
+    local zones,emitters={},{}
+    local function zone(name,x,z,r)
+        local group=model(root,name)
+        table.insert(zones,{group=group,x=x,z=z,r=r})
+        return group
+    end
+    local function motes(group,x,y,z,w,d,color,rate,life,down)
+        local base=part(group,"Block",V(w,.1,d),C(x,y,z),color)
+        base.Transparency=1
+        local fx=Instance.new("ParticleEmitter")
+        fx.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        fx.Color=ColorSequence.new(Color3.fromHex(color))
+        fx.LightEmission=.95
+        fx.Size=NumberSequence.new(if down then .5 else .34)
+        fx.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.2,.1),NumberSequenceKeypoint.new(.8,.2),NumberSequenceKeypoint.new(1,1)})
+        fx.Lifetime=NumberRange.new(life)
+        fx.Rate=rate
+        fx.Speed=if down then NumberRange.new(12,16) else NumberRange.new(.5,1.5)
+        fx.SpreadAngle=Vector2.new(16,16)
+        if down then
+            fx.EmissionDirection=Enum.NormalId.Bottom
+            fx.Orientation=Enum.ParticleOrientation.VelocityParallel
+            fx.Squash=NumberSequence.new(-1.65)
+        end
+        fx.Enabled=false
+        fx.Parent=base
+        table.insert(emitters,{fx=fx,x=x,z=z})
+    end
+    local function crystals(group,x,y,z,k,tint)
+        local tip
+        for j=-1,1 do
+            local s=k*(if j==0 then 1 else .64)
+            local stem=C(x+j*k*.74,y+s*1.1,z)*R(.09,.6,-j*.36)
+            part(group,"Block",V(s,2.2*s,s),stem,tint).CastShadow=false
+            tip=part(group,"Block",V(.8*s,.8*s,.8*s),stem*C(0,1.06*s,0)*R(.62,0,.79),tint,neon)
+            tip.CastShadow=false
+        end
+        return tip
+    end
+    for _,p in map.pools do
+        local hot=p.kind=="lava"
+        local m=zone(if hot then "Caldera" else "Poza",p.x,p.z,p.r+142)
+        disc(m,p.x,.09,p.z,p.r+.65,.08,if hot then "54293F" else "D2FFFF")
+        disc(m,p.x,.15,p.z,p.r,.07,if hot then "FF5121" else "137AA9")
+        disc(m,p.x,.19,p.z,p.r*.82,.04,if hot then "D52626" else "253476")
+        for i=1,(if hot then 26 else 14) do
+            local t=tau*i/(if hot then 26 else 14)
+            local d=p.r*(.71+.22*math.cos(t*5))
+            local cf=C(p.x+math.sin(t)*d,.24,p.z+math.cos(t)*d)*R(0,t+.35,0)
+            part(m,"Block",V(p.r*.18,.06,.32),cf,if hot then "FFB028" else "79ECF9",neon).CastShadow=false
+        end
+        motes(m,p.x,.3,p.z,p.r,p.r,if hot then "FFB329" else "57F3FF",9,1.6,false)
+        if hot then
+            sign(p.x,6,p.z+p.r+3,"Caldera  ·  Evita la lava","FFAF74",64)
+            for i=1,12 do
+                local t=tau*i/12
+                if math.abs(math.sin(t))>.4 then
+                    crystals(m,p.x+math.sin(t)*36,0,p.z+math.cos(t)*36,1.5,"FF743A")
+                end
+            end
+        elseif p.x>170 then sign(p.x,4,p.z+9,"Agua profunda","92EDFF",37) end
+    end
+    local shore=zone("Costa",0,0,430)
+    for j=1,72 do
+        local t=j*tau/72
+        local a=C(0,-9.38,0)*R(0,t,0)
+        part(shore,"Block",V(19,.1,1.4),a*C(0,0,261.5+math.sin(t*16)),"D0FFFF").CastShadow=false
+    end
+    local sky=zone("Isla Celeste",418,0,192)
+    sign(246,6,0,"Isla Celeste  →","A6FAFF",88)
+    sign(418,25,0,"Isla Celeste","ABFFFF",96)
+    for i=1,10 do
+        local t=tau*i/10
+        if math.sin(t)>-.8 then
+            local x,z=418+math.sin(t)*18,math.cos(t)*18
+            crystals(sky,x,16,z,1.5+.6*math.sin(i*4),if i%2==0 then "46EAFB" else "A989FF")
+        end
+    end
+    for _,p in map.currents do
+        local high=if p.x<0 then 16 else 23
+        local m=zone("Corriente",p.x,p.z,115)
+        motes(m,p.x,high,p.z,19,25,"E2FAFF",17,1.25,true)
+        for _,side in {-1,1} do
+            for j=1,2 do
+                local cf=C(p.x,high-j*2,side*15)*R(0,math.pi/2,0)
+                for dir=-1,1,2 do
+                    part(m,"Block",V(1.7,.22,.26),cf*C(dir*.7,0,0)*R(0,0,dir*.56),"ACF5FF",neon).CastShadow=false
+                end
+            end
+        end
+    end
+    local cave=zone("Gruta",28,-216,192)
+    -- Two adjoining stone floors, with an inlaid route to the crystal chamber.
+    part(cave,"Block",V(26,.06,58),C(0,.012,-214),"564E82")
+    part(cave,"Block",V(60,.06,24),C(43,.012,-231),"564E82")
+    for _,p in {{0,-192},{0,-196},{0,-222},{5,-226},{10,-226},{19,-226},{23,-226},{51,-237},{56,-237},{60,-238}} do
+        disc(cave,p[1],.06,p[2],1.15,.032,"8376AD").CastShadow=false
+    end
+    for j=1,8 do
+        local x=if j<=4 then -10+j*4 else 20+(j-5)*14
+        local z=if j<=4 then -192 else -241
+        part(cave,"Block",V(1.35,2+j%3,1.35),C(x,11.9,z)*R(.3,j,.35),"595084").CastShadow=false
+    end
+    crystals(cave,57,0,-241,1.7,"7EACFF")
+    crystals(cave,67,0,-241,1.25,"98EFFF")
+    disc(cave,62,.08,-239,3,.08,"B390DE")
+    disc(cave,62,.14,-239,2.5,.06,"7553A7")
+    for _,b in map.blocks do
+        local group=model(root,"Basalto de gruta")
+        local size=V(b[2]-b[1],b[6]-b[5],b[4]-b[3])
+        local pos=V(b[1],b[5],b[3])+size*.5
+        local rock=part(group,"Block",size,C(pos),if b[5]>0 then "383256" else "494066")
+        local pieces={rock}
+        if b[5]>0 then
+            table.insert(pieces,part(group,"Block",V(size.X,.16,size.Z),C(pos.X,15,pos.Z),"79CE74"))
+        end
+        table.insert(trees,{center=pos,radius=size.Magnitude*.5,parts=pieces})
+    end
+    for j=1,13 do
+        local x,z=if j<=5 then (if j%2==0 then 11 else -11) else (j-6)*8,if j<=5 then -189-j*9 else (if j%2==0 then -241 else -221)
+        local tip=crystals(cave,x,0,z,1.1+.4*math.sin(j),if j%2==0 then "7B6FFF" else "2FEADD")
+        if j%3==1 then
+            local lamp=Instance.new("PointLight")
+            lamp.Color=Color3.fromHex(if j%2==0 then "9676FF" else "38FFEA")
+            lamp.Brightness,lamp.Range=1.5,18
+            lamp.Parent=tip
+        end
+    end
+    motes(cave,0,1,-208,21,38,"FCFF81",8,3.4,false)
+    motes(cave,39,1,-230,56,17,"FCFF81",12,3.4,false)
+    sign(0,6,-195,"Gruta de luciérnagas","79FFEB",21)
+    sign(61,6,-238,"Cámara de cristal","CFACFF",18)
+    local nextUpdate=0
+    return function(pos,now)
+        if now<nextUpdate then return end
+        nextUpdate=now+.18
+        for _,s in zones do
+            local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<s.r^2
+            if on~=s.on then s.on=on;s.group.Parent=if on then root else nil end
+        end
+        for _,s in emitters do
+            local on=(pos.X-s.x)^2+(pos.Z-s.z)^2<72^2
+            if s.fx.Enabled~=on then s.fx.Enabled=on end
+        end
+    end
+end

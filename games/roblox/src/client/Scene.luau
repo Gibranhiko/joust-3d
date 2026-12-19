@@ -228,11 +228,13 @@ function Scene.rider(i,localSlot,id)
                 fx.sleep()
                 bird.Parent=nil
                 shadow.Transparency=1
+                shell.hide()
+                if a.cause~="" then fx.splash(CF(target),a.cause=="lava") end
                 if tag then tag(a,target,now) end
                 prevEgg,pos,yaw=nil,nil,nil
                 missing=true
             end
-            shell.swallow(a,target,(Sim.defeatSteps-a.defeat)*Sim.dt+offset,list,now)
+            if a.cause=="" then shell.swallow(a,target,(Sim.defeatSteps-a.defeat)*Sim.dt+offset,list,now) end
             return target,a.yaw
         end
         if missing then

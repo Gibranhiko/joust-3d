@@ -10,6 +10,7 @@ starter:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
 local Scene=require(script.Parent:WaitForChild("Scene"))
 local Sim=require(Storage:WaitForChild("Eggbound"):WaitForChild("Simulation"))
 local remote=Storage:WaitForChild("Flight")
+Sim.configure(require(Storage.Eggbound:WaitForChild("Routes")))
 Sim.layout(remote:GetAttribute("Layout"))
 local _,unpackState=require(Storage.Eggbound:WaitForChild("FlightState")).new(Sim)
 local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
@@ -264,6 +265,10 @@ local function hud(a,list)
         hint.Text=if Sim.canShake(a) then "¡Reacciona!  ·  Pulsa "..(if touch then "Aletear" elseif pad then "A" else "Espacio").." varias veces" else "¡Mareo!"
         hint.TextColor3=gold
         hint.Visible=true
+    elseif not a.egg and not a.ground and Sim.routes.wind(a.x,a.z) then
+        hint.Text="Corriente ↓  ·  Aterriza para recargar"
+        hint.TextColor3=gold
+        hint.Visible=true
     elseif a.egg then
         hint.Text=string.format("¡Modo huevo!  ·  %s  ·  %.1f s",if touch then "Mueve y pulsa Brincar" elseif pad then "Palanca + A" else "WASD + Espacio",math.max(0,5-a.age))
         hint.TextColor3=gold
@@ -313,7 +318,7 @@ local defeat=require(script.Parent.Defeat)(cinema,Sim,panel,sound)
 local synced,impact,impactScale=0,-10,0
 local stomp=sound("action_jump_land.mp3",1.8,.27)
 local lastPointer
-local tilt,speedZoom=0,0
+local tilt,speedZoom,mixCave=0,0,0
 local haptics=game:GetService("HapticService")
 local buzzId=0
 local function buzz(strength)
@@ -500,8 +505,8 @@ remote.OnClientEvent:Connect(function(list,tick,mask,stops)
             warpTone:Play()
             notice(if arena then "Arena  ·  2 s de protección" else "Jardín  ·  Zona segura",1.9)
         end
-        local gate=Sim.gate(a.z)
-        local close=a.defeat==0 and not a.egg and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
+        local gate=Sim.gate(a.z,a.x)
+        local close=a.defeat==0 and not a.egg and a.y>=(gate.y or 0)-1 and a.y<gate.h+3 and (a.x-gate.x)^2+(a.z-gate.z)^2<9^2
         if close and not nearGate and a.lockout==0 then
             warpTone.PlaybackSpeed=.94
             warpTone:Play()
@@ -618,7 +623,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if out then
         local camera=workspace.CurrentCamera
         camera.CameraType=Enum.CameraType.Scriptable
-        local elapsed=(Sim.defeatSteps-own.defeat)*Sim.dt+offset
+        local elapsed=((if own.cause~="" then Sim.fallSteps else Sim.defeatSteps)-own.defeat)*Sim.dt+offset
         local eye,subject=defeat.render(camera,flash,elapsed)
         Scene.sight(eye,subject,elapsed<2.15,dt)
         ring.Transparency=1
@@ -654,7 +659,10 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     camera.FieldOfView=64+speedZoom+warp*9-kick
     flash.BackgroundTransparency=1-.46*warp*warp
     extraDistance+=((if tracking then 1.4 else 0)-extraDistance)*(1-math.exp(-dt*5))
+    local inside=Sim.routes.cave(pos.X,pos.Y,pos.Z)
+    mixCave+=((if inside then 1 else 0)-mixCave)*(1-math.exp(-dt*12))
     local dist=if own.egg then 14 else 17+extraDistance
+    dist+=(9-dist)*mixCave
     tilt+=(steep-tilt)*(1-math.exp(-dt*13))
     local eye=focus+rot(0,yaw,0):VectorToWorldSpace(V(0,dist*math.sin(pitch+tilt),dist*math.cos(pitch+tilt)))
     if menu.title or menu.launch then
@@ -662,6 +670,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
         eye=eye:Lerp(pos+V(drift,5.7+.4*math.sin(now*.36),10.8),intro)
         if intro==0 then menu.launch=nil end
     end
+    if inside then eye=V(eye.X,math.clamp(eye.Y,1,11.4),eye.Z) end
     Scene.sight(eye,pos,own.egg,dt)
     local subject=if intro>0 then focus:Lerp(pos+V(-3.75,2.4,0),intro) else focus
     camera.CFrame=CF(eye,subject)
@@ -669,7 +678,7 @@ Run:BindToRenderStep("EggboundFlight",Enum.RenderPriority.Camera.Value+1,functio
     if menu.open then ring.Transparency=1;return end
     ring.Transparency=if own.egg or view.vy>=0 or height<.25 then 1 else .5
     ring.CFrame=CF(pos.X,floor+.18,pos.Z)*rot(0,0,math.pi/2)
-    ring.Color=green
+    ring.Color=if floor<=0 and Sim.routes.risk(pos.X,pos.Z,0)~="" then Color3.fromHex("FF6547") else green
     rewardFrame(now)
     trackEgg(own,latest,camera)
     aim.draw(pos)

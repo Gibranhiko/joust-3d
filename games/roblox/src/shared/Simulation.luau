@@ -32,9 +32,8 @@ function Sim.diveTime(gap,v)
     end
     return 40*dt
 end
--- The coast is visual. Phase D will replace the temporary travel boundary with water.
-Sim.coast=260
-Sim.travelLimit=258.5
+local routes
+Sim.fallSteps=90
 Sim.valleyOffset=56
 Sim.forest={x=-142,z=-5}
 Sim.fallsZ=-186
@@ -42,7 +41,8 @@ Sim.duel={x=0,z=0,r=29}
 Sim.arena={x=140,z=0,r=37}
 Sim.portal={x=10,z=132+Sim.valleyOffset,r=3.4,h=8}
 Sim.returnGate={x=Sim.arena.x+5.5,z=34,r=3.4,h=8}
-function Sim.gate(z)
+function Sim.gate(z,x)
+    if x and x>390 then return routes.gate end
     return if z>(Sim.portal.z+Sim.returnGate.z)*.5 then Sim.portal else Sim.returnGate
 end
 function Sim.garden(x,z)
@@ -159,6 +159,14 @@ end
 for _,p in Sim.pads do index(p,Sim.depth) end
 for _,p in Sim.rocks do index(p,p.y+1) end
 index(mill,mill.y+1)
+function Sim.configure(map)
+    if routes then return end
+    routes,Sim.routes,Sim.coast=map,map,map.coast
+    for _,p in map.pads do
+        table.insert(Sim.pads,p)
+        index(p,Sim.depth)
+    end
+end
 local function length(x,z)
     return math.sqrt(x*x+z*z)
 end
@@ -166,11 +174,11 @@ local function damp(a,b,rate)
     return a+(b-a)*(1-math.exp(-rate*dt))
 end
 function Sim.floor(x:number,y:number,z:number):number
-    local h=0
+    local h=if x*x+z*z>Sim.coast^2 then routes.sea else 0
     for _,p in cells[Sim.cell(x,z)] or empty do
         if p.y<=y+.01 and (x-p.x)^2+(z-p.z)^2<p.r^2 then h=math.max(h,p.y) end
     end
-    return h
+    return routes.floor(x,y,z,h)
 end
 -- One site per lane. The server chooses a row in each lane and rotates ownership.
 Sim.nests={}
@@ -199,6 +207,7 @@ function Sim.new(i:number,id:number?)
     return {
         i=i,fight=0,chase=0,ack=0,id=id or 0,x=x,y=0,z=z,
         px=0,py=0,pz=0,vx=0,vy=0,vz=0,yaw=theta,energy=100,ground=true,dive=false,
+        cause="",lastPush=0,pusher=0,pusherId=0,checkpointX=x,checkpointY=0,checkpointZ=z,
         history=0,nest=1,rest=0,building=0,needsRelease=false,
         points=0,kills=0,combo=0,egg=false,age=0,safe=2,grace=0,
         stun=0,guard=0,shake=0,skim=0,impactId=0,strike=0,knock=0,windY=0,spring=0,releaseDive=false,nextBeat=0,beat=0,buffer=0,hop=0,hit=0,reward=0,escaped=0,
@@ -256,6 +265,18 @@ local function collide(a,p,old,ht,depth)
     a.vx-=nx*inward
     a.vz-=nz*inward
 end
+local function fall(a,cause)
+    if a.fight~=0 then
+        -- A knockout inside a live fight should not send a player across the island.
+        a.checkpointX,a.checkpointZ=spawnPoint(a.i,a.id,Sim.territory(a))
+        a.checkpointY=0
+    end
+    a.cause,a.defeat,a.egg,a.ground=cause,Sim.fallSteps,false,false
+    a.combo,a.fight,a.chase,a.stun,a.shake,a.guard,a.grace=0,0,0,0,0,0,0
+    a.vx,a.vy,a.vz,a.boost,a.meteor,a.pulse,a.dive=0,0,0,0,false,false,false
+    a.buffer,a.hop,a.spring,a.bump,a.knock,a.releaseDive=0,0,0,0,0,false
+    a.captor,a.captorId=0,0
+end
 local function integrate(a)
     local old=a.y
     a.x+=a.vx*dt
@@ -263,25 +284,47 @@ local function integrate(a)
     a.y+=a.vy*dt
     local ht=if a.egg then 2.2 else 3.4
     for _,p in cells[Sim.cell(a.x,a.z)] or empty do collide(a,p,old,ht,p.depth) end
+    routes.walls(a,old,ht)
     if a.id~=0 and not a.egg and a.lockout==0 then
-        local gate=Sim.gate(a.z)
-        if a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
+        local gate=Sim.gate(a.z,a.x)
+        if old>=(gate.y or 0)-.01 and a.y<=gate.h and Sim.inside(gate,a.x,a.z) then
             local destination=if gate==Sim.portal then Sim.arena else nil
             a.x,a.z,a.yaw=spawnPoint(a.i,a.id,destination)
             a.y,a.vx,a.vy,a.vz=0,0,0,0
             a.px,a.py,a.pz=a.x,0,a.z
             a.safe,a.lockout,a.warps=2,2,a.warps+1
+            a.checkpointX,a.checkpointY,a.checkpointZ=a.x,0,a.z
+            a.lastPush,a.pusher,a.pusherId=0,0,0
             a.boost,a.meteor,a.dive,a.buffer=0,false,false,0
         end
     end
-    local scale=math.max(1,length(a.x,a.z)/Sim.travelLimit)
-    a.x/=scale
-    a.z/=scale
+    if a.x^2+a.z^2>routes.limit^2 then fall(a,"void");return end
+    -- The shoreline has a solid face below grass level.
+    if old<0 and a.x^2+a.z^2<=Sim.coast^2 then
+        a.x,a.z,a.vx,a.vz=a.px,a.pz,0,0
+    end
     track(a)
     local floor=Sim.floor(a.x,old,a.z)
     a.ground=a.y<=floor and a.vy<=0
     if a.ground then
         a.y=floor
+        if floor<=0 then
+            local cause=routes.risk(a.x,a.z,0)
+            if cause~="" then fall(a,cause);return end
+        end
+        if not a.egg and a.id~=0 and a.stun==0 and a.fight==0 and a.lastPush==0 and a.safe==0 then
+            if floor==0 and routes.risk(a.x,a.z,5)=="" and not routes.cave(a.x,a.y,a.z) then
+                if (a.x-a.checkpointX)^2+(a.z-a.checkpointZ)^2>25 or a.checkpointY~=0 then
+                    a.checkpointX,a.checkpointY,a.checkpointZ=a.x,0,a.z
+                end
+            elseif floor>0 then
+                for _,p in cells[Sim.cell(a.x,a.z)] or empty do
+                    if p.route and p.y==floor and (a.x-p.x)^2+(a.z-p.z)^2<(p.r-1)^2 then
+                        a.checkpointX,a.checkpointY,a.checkpointZ=p.x,p.y,p.z
+                    end
+                end
+            end
+        end
         a.vy=0
         a.combo=0
     end
@@ -297,6 +340,9 @@ local function hatch(a,caught)
     a.safe,a.egg,a.power,a.energy,a.buffer=2,false,0,100,0
 end
 function Sim.returnPoint(a)
+    if a.cause~="" and a.id~=0 then
+        return a.checkpointX,a.checkpointZ,if a.checkpointX>Sim.coast then -math.pi/2 else 0,a.checkpointY
+    end
     return spawnPoint(a.i,a.id,Sim.territory(a) or Sim.zone(a.x,a.z))
 end
 local idle=table.freeze({x=0,z=0})
@@ -305,19 +351,22 @@ local function move(a,input,preview)
         if preview then return end
         a.defeat-=1
         if a.defeat==Sim.revealSteps then
-            a.x,a.z,a.yaw=Sim.returnPoint(a)
-            a.y,a.ground=0,true
-            a.px,a.py,a.pz=a.x,0,a.z
+            local x,z,yaw,y=Sim.returnPoint(a)
+            a.x,a.z,a.yaw=x,z,yaw
+            a.y,a.ground=y or 0,true
+            a.px,a.py,a.pz=a.x,a.y,a.z
         elseif a.defeat==0 then
             hatch(a,true)
-            a.captor,a.captorId=0,0
+            a.captor,a.captorId,a.cause=0,0,""
+            track(a)
         end
         return
     end
     a.px,a.py,a.pz=a.x,a.y,a.z
-    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock'} do
+    for _,key in {'safe','grace','nextBeat','recovery','boost','hop','buffer','bump','lockout','chase','spring','knock','lastPush'} do
         a[key]=math.max(0,a[key]-dt)
     end
+    if a.lastPush==0 then a.pusher,a.pusherId=0,0 end
     if a.guard>0 then a.guard-=1 end
     if a.stun>0 then
         if input.tap and Sim.canShake(a) then
@@ -343,7 +392,7 @@ local function move(a,input,preview)
         a.vy-=21*dt
         integrate(a)
         if a.ground then a.vx,a.vz=0,0 end
-        if a.age>=5.5 and not preview then hatch(a,false);track(a) end
+        if a.defeat==0 and a.age>=5.5 and not preview then hatch(a,false);track(a) end
         return
     end
     if length(x,z)>.1 and a.boost==0 then a.yaw=math.atan2(-x,-z) end
@@ -398,6 +447,10 @@ local function move(a,input,preview)
         else a.vy=math.max(-motion.terminal,a.vy-motion.gravity*dt) end
         a.energy=math.max(0,a.energy-dt*3*(cost-1))
     end
+    if not a.ground and routes.wind(a.x,a.z) then
+        a.energy=math.max(0,a.energy-25*dt)
+        a.vy-=dt*(if a.energy>0 then 8 else 38)
+    end
     integrate(a)
     if a.ground then
         a.energy=math.min(100,a.energy+dt*(if input.run then 32 else 85))
@@ -432,6 +485,7 @@ local function connect(a,b,nx,nz,vy)
     b.knock,b.grace=.21,0
     dizzy(b,durations[a.power]+(if a.strong then 12 else 0))
     -- One persistent confirmation per victim, even when a snapshot skips the hit.
+    b.pusher,b.pusherId,b.lastPush=a.i,a.id,2
     a.strike+=1
 end
 function Sim.dashRebound(a)
@@ -494,7 +548,8 @@ local function duel(a,b)
     b.pulse,b.strong=false,false
     b.buffer,b.recovery,b.boost,b.meteor,b.combo=0,0,0,false,0
     if b.power==0 then b.power=(b.i-1)%3+1 end
-    local angle=if length(b.x,b.z)>Sim.travelLimit-16.5 then math.atan2(-b.x,-b.z) else a.yaw+math.pi
+    local angle=a.yaw+math.pi
+    b.lastPush=0
     b.vx,b.vy,b.vz=21*math.sin(angle),11.5,21*math.cos(angle)
 end
 function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bot:any?)
@@ -503,6 +558,14 @@ function Sim.step(list:{Rider},inputs:{[number]:Input},tick:number,world:any?,bo
         if a.defeat==0 then
             input=input or bot(a,list,tick,world)
             move(a,input,false)
+            if a.defeat>0 then
+                if a.lastPush>0 then
+                    for _,other in list do
+                        if other.i==a.pusher and other.id==a.pusherId then other.points+=3;break end
+                    end
+                end
+                a.lastPush,a.pusher,a.pusherId=0,0,0
+            end
             if a.id~=0 then restAtHome(a,input) end
         else
             move(a,nil,false)

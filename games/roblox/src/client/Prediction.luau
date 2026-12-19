@@ -49,7 +49,7 @@ function Prediction.new(sim)
         local decay=math.exp(-dt*20)
         dx,dy,dz=dx*decay,dy*decay,dz*decay
         local view=table.clone(rider)
-        view.x,view.y,view.z=view.x+dx,math.max(0,view.y+dy),view.z+dz
+        view.x,view.y,view.z=view.x+dx,math.max(sim.routes.sea,view.y+dy),view.z+dz
         return view,seq,not first
     end
     return advance

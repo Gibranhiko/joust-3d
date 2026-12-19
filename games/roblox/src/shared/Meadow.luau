@@ -12,12 +12,16 @@ function Meadow.new(sim)
         for _,d in {20,36,58,82,108,134,161,190} do
             local x,z=math.sin(a)*d,math.cos(a)*d
             if route==0 and d>135 or route==4 and d>161 then continue end
-            if sim.floor(x,40,z)==0 then add("wing",x,1.2,z) end
+            if sim.floor(x,40,z)==0 and sim.routes.risk(x,z,2)=="" then add("wing",x,1.2,z) end
         end
     end
     local summit={[5]=true,[8]=true,[12]=true,[14]=true,[16]=true,[17]=true,[18]=true,
         [24]=true,[26]=true,[28]=true,[33]=true}
     for i,p in sim.pads do
+        if p.route then
+            add(if p==sim.routes.sky then "gem" else "wing",p.x,p.y+1.3,p.z)
+            continue
+        end
         add("wing",p.x-3,p.y+1.3,p.z)
         add(if summit[i] then "gem" else "wing",p.x+3,p.y+1.3,p.z)
     end
@@ -32,7 +36,12 @@ function Meadow.new(sim)
         {-5,2,-173},{-90,1.2,1},{-112,1.2,0},{101,1.2,0}} do
         add("wing",p[1],p[2],p[3])
     end
-    add("gem",0,1.4,sim.fallsZ-10)
+    add("wing",0,1.4,sim.fallsZ-8)
+    add("gem",62,1.4,-239)
+    add("gem",-195,1.4,-89)
+    for _,p in {{0,-226},{9,-226},{23,-229},{59,-226},{215,-15},{235,-7},{253,0}} do
+        add("wing",p[1],1.3,p[2])
+    end
     for _,home in {{0,174},{-46,176},{47,176},{7,7},{-60,16},{108,13},{-11,-54},{21,67},{-140,-30}} do
         for side=-1,1,2 do add("bug",home[1]+side*3,.97,home[2]+side*2) end
     end
@@ -126,6 +135,12 @@ function Meadow:step(list,tick)
         local key=if bug then tostring(i) else ""
         local stop=self.stops[key]
         local x,z=Meadow.position(p,i,tick,stop)
+        if bug and self.sim.routes.risk(x,z,0)~="" then
+            self.stops[key]=nil
+            self.untilTick[i]=tick+180
+            dirty=true
+            continue
+        end
         for _,a in list do
             if a.defeat>0 then continue end
             local dx,dz=a.x-x,a.z-z

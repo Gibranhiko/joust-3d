@@ -52,7 +52,8 @@ return function(root,model,trees,floating,sim)
         local size=padInfo.r/pad.r
         local island=tile:Clone()
         island.Size=tile.Size*Vector3.new(size,1,size)
-        island.Color=Color3.fromHex(palette[(i-1)%4+1])
+        local tint=if padInfo.route=="lava" then "FF9870" elseif padInfo.route=="cave" then "8BA5FF" elseif padInfo.route=="sky" then "B1F8FF" else palette[(i-1)%4+1]
+        island.Color=Color3.fromHex(tint)
         island.CFrame=CFrame.new(padInfo.x,padInfo.y,padInfo.z)
             *CFrame.Angles(0,i*2.4,0)*CFrame.new(.0664*size,-1.5108,-.0473*size)
         island.Parent=lawn

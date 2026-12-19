@@ -57,21 +57,23 @@ return function(root,Sim,part,disc,model,floating,trees)
             table.insert(floating,{center=V(x,y-1.9,z),radius=r,parts=land:GetChildren()})
         end
     end
-    box(root,0,-10,0,700,1,700,"42CDE1")
+    box(root,0,Sim.routes.sea-.5,0,1100,1,1100,"42CDE1")
     island(0,0,0,Sim.coast)
     for _,p in Sim.pads do
         if not valley then island(p.x,p.y,p.z,p.r) end
     end
 
-    -- Distant cloud banks and little keeps beyond the playable rim.
+    -- With open flight, keep decorative castles beyond the emergency boundary.
     for i=1,20 do
         local a=i*tau/20
         local x,z=math.sin(a)*(Sim.coast+43),math.cos(a)*(Sim.coast+43)
+        if x>Sim.coast and math.abs(z)<60 then continue end
         local y=rng:NextNumber(-5,24)
         for j=-1,1 do
             tuft(root,x+j*8,y-math.abs(j)*2,z,if j==0 then 9 else 6,"FFFAFF")
         end
         if i%5==1 then
+            x,z=math.sin(a)*(Sim.routes.limit+32),math.cos(a)*(Sim.routes.limit+32)
             local b=math.max(9,y+9)
             disc(root,x,b-3,z,11,5,"736086")
             disc(root,x,b,z,12,1.3,"9ED951")
@@ -117,8 +119,10 @@ return function(root,Sim,part,disc,model,floating,trees)
         end
         sign(zone.x-9,5,zone.z+zone.r,if easy then "Duelo  ·  Fácil" else "Arena  ·  Libre",color,55)
     end
+    local expedition=require(script.Parent.Expedition)(root,Sim.routes,part,disc,model,sign,trees)
     local gates={}
-    for i,gate in {Sim.portal,Sim.returnGate} do
+    for i,gate in {Sim.portal,Sim.returnGate,Sim.routes.gate} do
+        local level=gate.y or 0
         local outbound=i==1
         local color=if outbound then "FF4739" else "29EB99"
         local x,z=gate.x,gate.z
@@ -128,15 +132,16 @@ return function(root,Sim,part,disc,model,floating,trees)
             box(arch,x+side*3.7,1,z,1.18,1.9,1.2,color)
             tuft(arch,x+side*3.93,7,z,.67,color).Material=Enum.Material.Neon
             for j=1,3 do
-                box(root,x+side*1.08,.18,z+(3-j*1.7)*(if outbound then 1 else -1),2.6,.06,.55,
+                box(root,x+side*1.08,level+.18,z+(3-j*1.7)*(if outbound then 1 else -1),2.6,.06,.55,
                     "FFFABD",side*(if outbound then -.52 else .52)).Material=Enum.Material.Neon
             end
         end
 
-        disc(root,x,.11,z,gate.r,.08,color)
+        if level>0 then arch:PivotTo(arch:GetPivot()+V(0,level,0)) end
+        disc(root,x,level+.11,z,gate.r,.08,color)
         local rotor=model(root,"Espiral")
-        rotor.WorldPivot=C(x,4,z)
-        local core=box(rotor,x,4,z,.1,.1,.1,color)
+        rotor.WorldPivot=C(x,level+4,z)
+        local core=box(rotor,x,level+4,z,.1,.1,.1,color)
         core.Transparency=1
         local lamp=Instance.new("PointLight")
         lamp.Color=core.Color
@@ -145,16 +150,16 @@ return function(root,Sim,part,disc,model,floating,trees)
         for j=1,20 do
             local a=j*.64
             local radius=1+j*.11
-            local dot=box(rotor,x+math.cos(a)*radius,4+math.sin(a)*radius,z,.18,.28+j*.025,.2,
+            local dot=box(rotor,x+math.cos(a)*radius,level+4+math.sin(a)*radius,z,.18,.28+j*.025,.2,
                 if j%4==0 then "FFF9CB" else color,0,a)
             dot.Material=Enum.Material.Neon
             dot.CastShadow=false
         end
         local pieces=arch:GetChildren()
         for _,p in rotor:GetChildren() do table.insert(pieces,p) end
-        table.insert(trees,{center=V(x,4,z),radius=4.6,parts=pieces})
+        table.insert(trees,{center=V(x,level+4,z),radius=4.6,parts=pieces})
         gates[i]={rotor=rotor,light=lamp,base=rotor.WorldPivot}
-        sign(x,9,z,if outbound then "Arena  ·  Combate" else "Volver al jardín",if outbound then "FFAC82" else "ABFFAA",(if outbound then 68 else 52))
+        sign(x,level+9,z,if outbound then "Arena  ·  Combate" else "Volver al jardín",if outbound then "FFAC82" else "ABFFAA",(if outbound then 68 else 52))
     end
     sign(forest.x,9,forest.z,"Bosque de cerezos","FFA6CC",42)
     sign(0,17,fallsZ+2,"Cascadas","9FEAFF",50)
@@ -278,7 +283,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,68 do
         local a=tau*i/68
         local x,z=math.sin(a)*Sim.coast,math.cos(a)*Sim.coast
-        if z< -245 then continue end
+        if z< -245 or (x>250 and math.abs(z)<19) then continue end
         local h=rng:NextNumber(3.5,7)
         if i%2==0 then
             local tree=model(root,"Arboleda")
@@ -295,7 +300,7 @@ return function(root,Sim,part,disc,model,floating,trees)
     for i=1,81 do
         local a,d=i*2.4,rng:NextNumber(9,196)
         local x,z=math.sin(a)*d,math.cos(a)*d
-        if math.abs(x-4*math.sin(z*.14))<4 or z< fallsZ+18 then continue end
+        if math.abs(x-4*math.sin(z*.14))<4 or z< fallsZ+18 or Sim.routes.risk(x,z,1)~="" then continue end
         box(root,x,.27,z,.26,.64,.19,"30AC59",a,.6).CastShadow=false
         tuft(root,x+.33,.43,z,.26,if i%2==0 then "FFFAEB" else "FFB52D")
         tuft(root,x-.34,.21,z+.32,.17,"FFF6C2")
@@ -304,11 +309,15 @@ return function(root,Sim,part,disc,model,floating,trees)
     local foam,sprays={},{}
     local falls=model(root,"Cascadas")
     for i=-4,4 do
+        if math.abs(i)<=1 then continue end
         local h=16-math.abs(i)*2+rng:NextNumber(-1,1)
         local x=i*3.65
         box(falls,x,h/2,fallsZ,4,h,6,if i%2==0 then "665982" else "79628C",i*.05)
         box(falls,x,h,fallsZ,4.2,.85,6.3,"9CDD50",i*.05)
     end
+    local veil=box(falls,0,6,fallsZ+4.1,7,12,.18,"69E8FF")
+    veil.Transparency=.62
+    veil.CastShadow=false
     for side=-1,1,2 do
         local x=side*6.5
         disc(root,x,.064,fallsZ+7,6.8,.026,"36C9CC").CastShadow=false
@@ -339,6 +348,7 @@ return function(root,Sim,part,disc,model,floating,trees)
         table.insert(sprays,spray)
     end
     return falls:GetChildren(),geometry or {},function(pos,now)
+        expedition(pos,now)
         local near=(pos.Z-fallsZ)^2+pos.X^2<65^2
         if sprays[1].Enabled~=near then
             for _,spray in sprays do spray.Enabled=near end
